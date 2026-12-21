@@ -4,8 +4,8 @@
 <head>
     <meta name="game-id" content="spellingbee">
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>NEURO_HUB: SPELLING_BEE</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Spelling Bee | NEURO_HUB</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
     <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
@@ -150,28 +150,24 @@
             { id: 9, name: "Champion", desc: "12+ letter loanwords, anomalies & elite bee terms" }
         ];
 
-        // Custom buzzer / incorrect sound
+        // Custom buzzer / incorrect sound (reuses shared AudioContext singleton)
         const playIncorrectChime = () => {
             try {
                 if (window.GameSettings && !window.GameSettings.get().sound) return;
-                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-                if (!AudioContextClass) return;
-                const audioCtx = new AudioContextClass();
+                window.GameSettings?.vibrate(45);
+                const audioCtx = window.NeuroAudio?.getContext();
+                if (!audioCtx) return;
                 const now = audioCtx.currentTime;
-                
+
                 const osc = audioCtx.createOscillator();
                 const gainNode = audioCtx.createGain();
-                
                 osc.type = 'sawtooth';
                 osc.frequency.setValueAtTime(140, now);
                 osc.frequency.linearRampToValueAtTime(80, now + 0.35);
-                
-                gainNode.gain.setValueAtTime(0.12, now);
+                gainNode.gain.setValueAtTime(0.11, now);
                 gainNode.gain.exponentialRampToValueAtTime(0.005, now + 0.35);
-                
                 osc.connect(gainNode);
                 gainNode.connect(audioCtx.destination);
-                
                 osc.start(now);
                 osc.stop(now + 0.35);
             } catch (e) {
@@ -286,10 +282,34 @@
                     if (saved) setStats(JSON.parse(saved));
                 } catch (e) {}
 
-                // Warm up SpeechSynthesis voices
+                // Warm up SpeechSynthesis voices & clean up audio on navigation
+                const stopAllAudio = () => {
+                    try {
+                        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+                        if (window.currentAudioElement) {
+                            window.currentAudioElement.pause();
+                            window.currentAudioElement = null;
+                        }
+                    } catch (e) {}
+                };
+
                 if ('speechSynthesis' in window) {
                     window.speechSynthesis.getVoices();
+                    window.speechSynthesis.onvoiceschanged = () => {
+                        window.speechSynthesis.getVoices();
+                    };
                 }
+
+                window.addEventListener('pagehide', stopAllAudio);
+                window.addEventListener('beforeunload', stopAllAudio);
+                return () => {
+                    stopAllAudio();
+                    window.removeEventListener('pagehide', stopAllAudio);
+                    window.removeEventListener('beforeunload', stopAllAudio);
+                    if ('speechSynthesis' in window) {
+                        window.speechSynthesis.onvoiceschanged = null;
+                    }
+                };
             }, []);
 
             const initializeWordPool = () => {
@@ -322,10 +342,15 @@
                 const pools = {};
                 GRADES.forEach(g => { pools[g.id] = []; });
 
+                // Precompute O(1) lookup set once (avoids 180M+ comparisons on startup!)
+                const COMMON_WORDS_SET = new Set(
+                    (window.COMMON_WORDS_SEED || '').split(' ').map(w => w.trim().toUpperCase()).filter(Boolean)
+                );
+
                 // School curriculum matching algorithm based on length, complexity, and familiarity
                 const getCurriculumGrade = (word, score) => {
                     const len = word.length;
-                    const isCommon = window.COMMON_WORDS_SEED && window.COMMON_WORDS_SEED.split(' ').includes(word);
+                    const isCommon = COMMON_WORDS_SET.has(word);
                     
                     // 1. Establish base grade level strictly matching standard school curriculum word lists
                     let baseGrade = 1;
@@ -506,9 +531,9 @@
                 window.speechSynthesis.speak(utterance);
             };
 
-            // Main entry point: orchestrate the TTS tiers
+            // Main entry point: orchestrate the TTS tiers with race-condition token guard
             const speakText = async (text, rate = 0.85) => {
-                // Cancel any in-progress speech
+                const token = (window.__beeSpeakToken = (window.__beeSpeakToken || 0) + 1);
                 if ('speechSynthesis' in window) window.speechSynthesis.cancel();
                 if (window.currentAudioElement) {
                     window.currentAudioElement.pause();
@@ -516,32 +541,40 @@
                 }
 
                 setIsSpeaking(true);
-
+                const safeRate = Math.max(0.5, Math.min(1.5, rate));
                 const cleanText = text.trim().toLowerCase();
                 const isSingleWord = /^[a-z]+$/.test(cleanText);
                 const isElectron = navigator.userAgent.toLowerCase().includes('electron');
 
-                // === ELECTRON: local caching proxy (offline-capable, Google Translate quality) ===
+                // Safety watchdog so isSpeaking can never stick true on iOS Safari
+                if (window.__beeSpeakWatchdog) clearTimeout(window.__beeSpeakWatchdog);
+                window.__beeSpeakWatchdog = setTimeout(() => {
+                    if (window.__beeSpeakToken === token) setIsSpeaking(false);
+                }, 9000);
+
                 if (isElectron) {
                     const localUrl = `app://hub/tts?text=${encodeURIComponent(cleanText)}`;
-                    playAudioUrl(localUrl, rate, () => playNativeSpeech(text, rate));
+                    playAudioUrl(localUrl, safeRate, () => {
+                        if (window.__beeSpeakToken === token) playNativeSpeech(text, safeRate);
+                    });
                     return;
                 }
 
-                // === BROWSER / MOBILE ===
-                const nativeFallback = () => playNativeSpeech(text, rate);
-                const proxyFallback = () => playServerProxyTts(cleanText, rate, nativeFallback);
+                const nativeFallback = () => {
+                    if (window.__beeSpeakToken === token) playNativeSpeech(text, safeRate);
+                };
+                const proxyFallback = () => {
+                    if (window.__beeSpeakToken === token) playServerProxyTts(cleanText, safeRate, nativeFallback);
+                };
 
-                // Tier 1: Free Dictionary human recordings (single words only)
                 if (isSingleWord) {
-                    const played = await tryFreeDictionary(cleanText, rate, proxyFallback);
+                    const played = await tryFreeDictionary(cleanText, safeRate, proxyFallback);
+                    if (window.__beeSpeakToken !== token) return;
                     if (played) return;
                 }
 
-                // Tier 2: Netlify serverless proxy (works on all mobile browsers, no CORS)
                 proxyFallback();
             };
-
 
             const speakCurrentWord = (rate = null) => {
                 if (!currentWord) return;
@@ -551,17 +584,25 @@
 
             const readDefinitionAloud = () => {
                 if (!currentDefinition || !currentWord) return;
-                
-                // Construct spelling bee format
-                const cleanDef = currentDefinition.replace(/\[Plural of [^\]]+\]\s*/g, '');
-                const text = `The word is: ${currentWord.toLowerCase()}. Definition: ${cleanDef}.`;
-                speakText(text, 0.85);
+                let cleanDef = currentDefinition
+                    .replace(/\[[^\]]*\]\s*/g, '')
+                    .replace(/\s+/g, ' ')
+                    .trim();
+                // Mask the target word inside the spoken definition
+                const wordRegex = new RegExp(`\\b${currentWord}\\b`, 'gi');
+                cleanDef = cleanDef.replace(wordRegex, 'blank');
+                // Truncate at word boundary under ~180 chars so Google Translate TTS never 400s
+                if (cleanDef.length > 165) {
+                    const cut = cleanDef.lastIndexOf(' ', 165);
+                    cleanDef = cleanDef.slice(0, cut > 80 ? cut : 165) + '.';
+                }
+                speakText(`Definition: ${cleanDef}`, 0.85);
             };
 
             const spellWordAloud = () => {
                 if (!currentWord) return;
-                const spellingStr = currentWord.toUpperCase().split('').join(' . . ');
-                speakText(`Spelled: ${spellingStr}`, 0.65);
+                const letters = currentWord.toUpperCase().split('').join(', ');
+                speakText(letters, 0.72);
             };
 
             // Select a new word and fetch its definition
@@ -704,8 +745,9 @@
             };
 
             const showToast = (msg) => {
+                if (window.__beeToastTimer) clearTimeout(window.__beeToastTimer);
                 setToastMessage(msg);
-                setTimeout(() => setToastMessage(null), 2500);
+                window.__beeToastTimer = setTimeout(() => setToastMessage(null), 2500);
             };
 
             return (
@@ -851,7 +893,7 @@
                                         </div>
                                         <input 
                                             type="range" 
-                                            min="0.3" 
+                                            min="0.5" 
                                             max="1.2" 
                                             step="0.05" 
                                             value={ttsRate} 

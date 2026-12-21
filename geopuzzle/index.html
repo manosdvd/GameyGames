@@ -5,8 +5,8 @@
     <meta name="game-id" content="geosnap">
     <meta charset="UTF-8">
     <meta name="viewport"
-        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>GeoSnap - Geometric Puzzle</title>
+        content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>GeoSnap | NEURO_HUB</title>
     <script src="../timeLimit.js"></script>
     <script src="../shared/settings.js"></script>
     <link rel="stylesheet" href="../shared/theme.css">
@@ -21,7 +21,6 @@
 
         * {
             box-sizing: border-box;
-            touch-action: none;
             user-select: none;
             -webkit-tap-highlight-color: transparent;
         }
@@ -143,12 +142,14 @@
             display: flex;
             align-items: center;
             justify-content: center;
+            touch-action: none;
         }
 
         svg#game-svg {
             width: 100%;
             height: 100%;
             display: block;
+            touch-action: none;
         }
 
         /* --- SVG Styling --- */
@@ -177,6 +178,7 @@
             filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.5));
             transform-origin: center;
             will-change: transform, filter;
+            touch-action: none;
         }
 
         /* Snap transition animation */
@@ -472,7 +474,7 @@
             <div class="help-title">SYSTEM_INSTRUCTIONS:</div>
             Drag and drop the procedurally sliced geometric pieces into the board silhouette.
             <br>
-            All pieces **snap to the global grid** in real-time. Arrange pieces on the grid steps, align them together, and snap them into the dashed target slot at <b>(0, 0) relative offset</b> to restore structural integrity!
+            All pieces <strong>snap to the global grid</strong> in real-time. Arrange pieces on the grid steps, align them together, and snap them into the dashed target slot at <b>(0, 0) relative offset</b> to restore structural integrity!
         </div>
 
         <!-- Controls panel -->
@@ -1069,6 +1071,8 @@
             dragStartOffset = { x: piece.dx, y: piece.dy };
         }
 
+        let winOverlayTimeout = null;
+
         window.addEventListener("pointermove", (e) => {
             if (!draggedPiece) return;
             e.preventDefault();
@@ -1077,49 +1081,40 @@
             const deltaX = pt.x - pointerStartPos.x;
             const deltaY = pt.y - pointerStartPos.y;
             
-            // Calculate real-time dragging position
-            const nextDx = dragStartOffset.x + deltaX;
-            const nextDy = dragStartOffset.y + deltaY;
+            // Clamp displacement so pieces cannot be dragged permanently off-board
+            const nextDx = Math.max(-420, Math.min(420, dragStartOffset.x + deltaX));
+            const nextDy = Math.max(-420, Math.min(420, dragStartOffset.y + deltaY));
             
             draggedPiece.piece.dx = nextDx;
             draggedPiece.piece.dy = nextDy;
-            
-            // Follow cursor instantly (transition is disabled in CSS for .dragging class)
             draggedPiece.element.style.transform = `translate(${nextDx}px, ${nextDy}px)`;
         });
 
-        window.addEventListener("pointerup", (e) => {
+        function finishDrag(e) {
             if (!draggedPiece) return;
-            e.preventDefault();
-            
             const { piece, element } = draggedPiece;
-            element.releasePointerCapture(e.pointerId);
+            try { element.releasePointerCapture(e.pointerId); } catch (_) {}
             element.classList.remove("dragging");
+
+            const movedDist = Math.hypot(piece.dx - dragStartOffset.x, piece.dy - dragStartOffset.y);
             
-            // Snap displacement offset to grid
             const g = gridStep;
             const targetDx = Math.round(piece.dx / g) * g;
             const targetDy = Math.round(piece.dy / g) * g;
-            
-            const diffX = Math.abs(piece.dx - targetDx);
-            const diffY = Math.abs(piece.dy - targetDy);
-            
             const hadOffsetChange = (piece.dx !== targetDx || piece.dy !== targetDy);
             
             piece.dx = targetDx;
             piece.dy = targetDy;
-            
-            // Smoothly snap using transition
             element.classList.add("snapping");
             element.style.transform = `translate(${targetDx}px, ${targetDy}px)`;
             
-            totalMoves++;
+            if (movedDist > 4) {
+                totalMoves++;
+            }
             
-            // Solved slot snap: offset becomes EXACTLY (0, 0)
             const wasSolved = piece.solved;
             const distanceToTarget = Math.hypot(targetDx, targetDy);
             
-            // If offset is within 1 snap grid step of correct slot (0,0), lock it in!
             if (distanceToTarget < g * 0.9) {
                 piece.dx = 0;
                 piece.dy = 0;
@@ -1127,44 +1122,42 @@
                 element.style.transform = `translate(0px, 0px)`;
                 element.classList.add("solved-placed");
                 
-                // Play snap victory slot sound + pulse animation
                 if (!wasSolved) {
                     playSynthSound('snap_solved');
+                    window.GameSettings?.vibrate(25);
                     element.classList.add("pulse-on-snap");
                     setTimeout(() => element.classList.remove("pulse-on-snap"), 400);
                     
-                    // Spawn neon cyber particle burst
                     const centroid = getCentroid(piece.originalPoints);
                     const rect = gameSvg.getBoundingClientRect();
                     const scale = rect.width / 600;
-                    const canvasX = rect.left + centroid.x * scale;
-                    const canvasY = rect.top + centroid.y * scale;
-                    spawnParticles(canvasX, canvasY, 'var(--cyber-cyan)', 15);
+                    spawnParticles(rect.left + centroid.x * scale, rect.top + centroid.y * scale, '#00f3ff', 15);
                 }
             } else {
                 piece.solved = false;
                 element.classList.remove("solved-placed");
                 
-                // Standard grid snapping tactile click + particle burst
-                if (hadOffsetChange) {
+                if (hadOffsetChange && movedDist > 4) {
                     playSynthSound('snap_generic');
-                    
-                    // Micro snapping particles
                     const centroid = getCentroid(piece.originalPoints);
                     const rect = gameSvg.getBoundingClientRect();
                     const scale = rect.width / 600;
-                    const canvasX = rect.left + (centroid.x + piece.dx) * scale;
-                    const canvasY = rect.top + (centroid.y + piece.dy) * scale;
-                    spawnParticles(canvasX, canvasY, 'var(--cyber-magenta)', 6);
+                    spawnParticles(rect.left + (centroid.x + piece.dx) * scale, rect.top + (centroid.y + piece.dy) * scale, '#ff00ff', 6);
                 }
             }
             
             draggedPiece = null;
             updateHUD();
             checkWinCondition();
-        });
+        }
 
-        // Maps mouse/touch client coordinates accurately into SVG viewBox coordinate system
+        window.addEventListener("pointerup", (e) => {
+            if (!draggedPiece) return;
+            e.preventDefault();
+            finishDrag(e);
+        });
+        window.addEventListener("pointercancel", finishDrag);
+
         function getSVGCoordinates(e) {
             const rect = gameSvg.getBoundingClientRect();
             const x = (e.clientX - rect.left) / rect.width * 600;
@@ -1172,28 +1165,22 @@
             return { x, y };
         }
 
-        // --- Scoring & Game State Management ---
-
         function checkWinCondition() {
             const solvedCount = pieces.filter(p => p.solved).length;
             if (solvedCount === pieces.length && !isSolved) {
                 isSolved = true;
                 stopTimer();
                 playSynthSound('victory');
+                window.GameSettings?.vibrate([40, 30, 60]);
                 
-                // Award XP points (scales dynamically with difficulty)
                 let xp = 200;
                 if (difficulty === "easy") xp = 100;
                 else if (difficulty === "hard") xp = 350;
                 else if (difficulty === "expert") xp = 500;
                 
-                // Register score to hub
-                if (window.GlobalScore) {
-                    window.GlobalScore.add(xp);
-                }
+                if (window.GlobalScore) window.GlobalScore.add(xp);
                 
-                // Victory Screen display
-                setTimeout(() => {
+                winOverlayTimeout = setTimeout(() => {
                     winStatsText.innerHTML = `
                         MAP SHAPE: ${baseBoardShape.toUpperCase()}<br>
                         TIME ELAPSED: ${formatTime(secondsElapsed)}<br>
@@ -1202,34 +1189,23 @@
                     `;
                     winOverlay.classList.add("show");
                     
-                    // Massive final screen particle confetti
                     for (let burst = 0; burst < 5; burst++) {
                         setTimeout(() => {
                             const px = window.innerWidth * (0.2 + Math.random() * 0.6);
                             const py = window.innerHeight * (0.3 + Math.random() * 0.4);
-                            const color = burst % 2 === 0 ? 'var(--cyber-cyan)' : 'var(--cyber-magenta)';
-                            spawnParticles(px, py, color, 30);
+                            spawnParticles(px, py, burst % 2 === 0 ? '#00f3ff' : '#ff00ff', 30);
                         }, burst * 200);
                     }
                 }, 500);
             }
         }
 
-        // HUD Dashboard updater
         function updateHUD() {
             moveCount.innerText = totalMoves;
-            
             const solved = pieces.filter(p => p.solved).length;
             pieceCountDisplay.innerText = `${solved} / ${pieces.length}`;
-            
-            if (window.GlobalScore) {
-                const currentLevel = window.GlobalScore.getLevel();
-                const globalLevel = document.getElementById("globalLevel");
-                if (globalLevel) globalLevel.innerText = currentLevel;
-            }
         }
 
-        // --- Core Timer Utilities ---
         function startTimer() {
             if (timerInterval) clearInterval(timerInterval);
             timerInterval = setInterval(() => {
@@ -1249,8 +1225,6 @@
             return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
         }
 
-        // --- Listeners & Initiations ---
-
         shapeSelect.addEventListener("change", startNewGame);
         snapSelect.addEventListener("change", () => {
             gridStep = parseInt(snapSelect.value, 10);
@@ -1258,20 +1232,30 @@
         });
         diffSelect.addEventListener("change", startNewGame);
         
-        btnNew.addEventListener("click", startNewGame);
+        btnNew.addEventListener("click", () => {
+            if (winOverlayTimeout) { clearTimeout(winOverlayTimeout); winOverlayTimeout = null; }
+            startNewGame();
+        });
         btnReset.addEventListener("click", () => {
+            if (winOverlayTimeout) { clearTimeout(winOverlayTimeout); winOverlayTimeout = null; }
+            isSolved = false;
             totalMoves = 0;
+            secondsElapsed = 0;
+            gameTimer.innerText = '00:00';
+            winOverlay.classList.remove("show");
             jumblePieces();
             renderPieces();
             updateHUD();
-            // brief jumble particles
+            startTimer();
             const rect = gameSvg.getBoundingClientRect();
-            spawnParticles(rect.left + rect.width / 2, rect.top + rect.height / 2, 'var(--cyber-magenta)', 20);
+            spawnParticles(rect.left + rect.width / 2, rect.top + rect.height / 2, '#ff00ff', 20);
         });
         
-        btnWinRestart.addEventListener("click", startNewGame);
+        btnWinRestart.addEventListener("click", () => {
+            if (winOverlayTimeout) { clearTimeout(winOverlayTimeout); winOverlayTimeout = null; }
+            startNewGame();
+        });
 
-        // Standard setup trigger
         window.addEventListener("load", () => {
             startNewGame();
         });

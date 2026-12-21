@@ -4,8 +4,8 @@
 <head>
     <meta name="game-id" content="dyslexia">
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Dyslexia - Word Hunt</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Dyslexia | NEURO_HUB</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
     <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
@@ -326,62 +326,74 @@
                 }
             }, []);
 
-            // Audio Context
+            // Audio Context (lazy singleton via NeuroAudio)
             useEffect(() => {
-                if (!audioCtx.current) audioCtx.current = new (window.AudioContext || window.webkitAudioContext)();
+                if (window.GameSettings) {
+                    const s = window.GameSettings.get();
+                    setSettings(prev => ({ ...prev, sound: s.sound, haptics: s.haptics }));
+                    return window.GameSettings.subscribe((ns) => {
+                        setSettings(prev => ({ ...prev, sound: ns.sound, haptics: ns.haptics }));
+                    });
+                }
             }, []);
 
             // High Score Persistence
             useEffect(() => {
                 if (score > highScore) {
                     setHighScore(score);
-                    localStorage.setItem('dyslexia_highscore', score.toString());
+                    try { localStorage.setItem('dyslexia_highscore', score.toString()); } catch (e) {}
                 }
             }, [score, highScore]);
 
             // Helpers
             const playSound = (type) => {
-                if (!settings.sound || !audioCtx.current) return;
-                const ctx = audioCtx.current;
-                const osc = ctx.createOscillator();
-                const gain = ctx.createGain();
-                osc.connect(gain);
-                gain.connect(ctx.destination);
+                const soundOn = window.GameSettings ? window.GameSettings.get().sound : settings.sound;
+                if (!soundOn) return;
+                try {
+                    const ctx = window.NeuroAudio ? window.NeuroAudio.getContext() : (audioCtx.current || (audioCtx.current = new (window.AudioContext || window.webkitAudioContext)()));
+                    if (!ctx) return;
+                    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
 
-                const now = ctx.currentTime;
-                if (type === 'select') {
-                    osc.type = 'sine'; osc.frequency.setValueAtTime(440, now); osc.frequency.exponentialRampToValueAtTime(880, now + 0.1);
-                    gain.gain.setValueAtTime(0.1, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
-                    osc.start(now); osc.stop(now + 0.1);
-                } else if (type === 'submit') {
-                    osc.type = 'triangle'; osc.frequency.setValueAtTime(440, now); osc.frequency.exponentialRampToValueAtTime(880, now + 0.2);
-                    gain.gain.setValueAtTime(0.2, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
-                    osc.start(now); osc.stop(now + 0.2);
-                } else if (type === 'error') {
-                    osc.type = 'sawtooth'; osc.frequency.setValueAtTime(100, now); osc.frequency.linearRampToValueAtTime(50, now + 0.2);
-                    gain.gain.setValueAtTime(0.2, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
-                    osc.start(now); osc.stop(now + 0.2);
-                } else if (type === 'tick') {
-                    osc.type = 'square'; osc.frequency.setValueAtTime(800, now);
-                    gain.gain.setValueAtTime(0.05, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
-                    osc.start(now); osc.stop(now + 0.05);
-                } else if (type === 'drop') {
-                    osc.type = 'sine'; osc.frequency.setValueAtTime(200, now); osc.frequency.exponentialRampToValueAtTime(50, now + 0.3);
-                    gain.gain.setValueAtTime(0.2, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
-                    osc.start(now); osc.stop(now + 0.3);
-                } else if (type === 'levelup') {
-                    osc.type = 'sine'; osc.frequency.setValueAtTime(440, now); osc.frequency.setValueAtTime(554, now + 0.1); osc.frequency.setValueAtTime(659, now + 0.2);
-                    gain.gain.setValueAtTime(0.2, now); gain.gain.linearRampToValueAtTime(0, now + 0.5);
-                    osc.start(now); osc.stop(now + 0.5);
-                } else if (type === 'gameover') {
-                    osc.type = 'sawtooth'; osc.frequency.setValueAtTime(200, now); osc.frequency.exponentialRampToValueAtTime(50, now + 1);
-                    gain.gain.setValueAtTime(0.3, now); gain.gain.linearRampToValueAtTime(0, now + 1);
-                    osc.start(now); osc.stop(now + 1);
-                }
+                    const now = ctx.currentTime;
+                    if (type === 'select') {
+                        osc.type = 'sine'; osc.frequency.setValueAtTime(440, now); osc.frequency.exponentialRampToValueAtTime(880, now + 0.1);
+                        gain.gain.setValueAtTime(0.08, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                        osc.start(now); osc.stop(now + 0.1);
+                    } else if (type === 'submit') {
+                        osc.type = 'triangle'; osc.frequency.setValueAtTime(440, now); osc.frequency.exponentialRampToValueAtTime(880, now + 0.2);
+                        gain.gain.setValueAtTime(0.15, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                        osc.start(now); osc.stop(now + 0.2);
+                    } else if (type === 'error') {
+                        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(100, now); osc.frequency.linearRampToValueAtTime(50, now + 0.2);
+                        gain.gain.setValueAtTime(0.15, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                        osc.start(now); osc.stop(now + 0.2);
+                    } else if (type === 'tick') {
+                        osc.type = 'square'; osc.frequency.setValueAtTime(800, now);
+                        gain.gain.setValueAtTime(0.03, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.05);
+                        osc.start(now); osc.stop(now + 0.05);
+                    } else if (type === 'drop') {
+                        osc.type = 'sine'; osc.frequency.setValueAtTime(200, now); osc.frequency.exponentialRampToValueAtTime(50, now + 0.3);
+                        gain.gain.setValueAtTime(0.15, now); gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                        osc.start(now); osc.stop(now + 0.3);
+                    } else if (type === 'levelup') {
+                        osc.type = 'sine'; osc.frequency.setValueAtTime(440, now); osc.frequency.setValueAtTime(554, now + 0.1); osc.frequency.setValueAtTime(659, now + 0.2);
+                        gain.gain.setValueAtTime(0.15, now); gain.gain.linearRampToValueAtTime(0, now + 0.5);
+                        osc.start(now); osc.stop(now + 0.5);
+                    } else if (type === 'gameover') {
+                        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(200, now); osc.frequency.exponentialRampToValueAtTime(50, now + 1);
+                        gain.gain.setValueAtTime(0.22, now); gain.gain.linearRampToValueAtTime(0, now + 1);
+                        osc.start(now); osc.stop(now + 1);
+                    }
+                } catch (e) {}
             };
 
             const triggerHaptic = (pattern) => {
-                if (settings.haptics && navigator.vibrate) navigator.vibrate(pattern);
+                if (window.GameSettings) window.GameSettings.vibrate(pattern);
+                else if (settings.haptics && navigator.vibrate) navigator.vibrate(pattern);
             };
 
             const getThresholdForLevel = (lvl) => lvl * 500;
@@ -396,20 +408,12 @@
                     letter,
                     score: LETTER_SCORES[letter],
                     color: COLORS[Math.floor(Math.random() * COLORS.length)],
-                    isFalling: true
+                    isFalling: false
                 };
             };
 
             const initGame = () => {
-                if (audioCtx.current && audioCtx.current.state === 'suspended') audioCtx.current.resume();
-                // Full screen trigger
-                try {
-                    if (document.documentElement.requestFullscreen) {
-                        document.documentElement.requestFullscreen();
-                    } else if (document.documentElement.webkitRequestFullscreen) {
-                        document.documentElement.webkitRequestFullscreen();
-                    }
-                } catch (e) { console.warn("Fullscreen denied", e); }
+                if (window.NeuroAudio) window.NeuroAudio.getContext();
 
                 const newBoard = [];
                 for (let r = 0; r < ROWS; r++) {
@@ -468,15 +472,15 @@
                 setTimeout(() => setFloatingTexts(prev => prev.filter(t => t.id !== id)), 1200);
             };
 
-            // Leveling Logic
+            // Leveling & Timer Logic (properly halted when paused or gameOver!)
             useEffect(() => {
-                if (!gameStarted) return;
+                if (!gameStarted || gameOver || isPaused) return;
                 const threshold = getThresholdForLevel(level);
 
                 if (levelScore >= threshold) {
                     const newLevel = level + 1;
                     setLevel(newLevel);
-                    setLevelScore(0);
+                    setLevelScore(prev => Math.max(0, prev - threshold));
                     setLevelAnim(true); setTimeout(() => setLevelAnim(false), 500);
                     setTickRate(getTickRateForLevel(newLevel));
                     playSound('levelup');
@@ -690,8 +694,14 @@
 
             // --- UI Handlers ---
             const togglePause = () => setIsPaused(prev => !prev);
-            const toggleSound = () => setSettings(s => ({ ...s, sound: !s.sound }));
-            const toggleHaptics = () => setSettings(s => ({ ...s, haptics: !s.haptics }));
+            const toggleSound = () => {
+                if (window.GameSettings) window.GameSettings.toggle('sound');
+                else setSettings(s => ({ ...s, sound: !s.sound }));
+            };
+            const toggleHaptics = () => {
+                if (window.GameSettings) window.GameSettings.toggle('haptics');
+                else setSettings(s => ({ ...s, haptics: !s.haptics }));
+            };
             const toggleCRT = () => setSettings(s => ({ ...s, crt: !s.crt }));
             const toggleColorBlind = () => setSettings(s => ({ ...s, colorBlind: !s.colorBlind }));
             const toggleInputPos = () => setSettings(s => ({ ...s, inputPos: s.inputPos === 'top' ? 'bottom' : 'top' }));

@@ -5,8 +5,8 @@
     <meta name="game-id" content="pixeldecode">
     <meta charset="UTF-8">
     <meta name="viewport"
-        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Pixel Decode</title>
+        content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Pixel Decode | NEURO_HUB</title>
     <script src="../timeLimit.js"></script>
     <script src="../shared/settings.js"></script>
     <link rel="stylesheet" href="../shared/theme.css">
@@ -80,6 +80,7 @@
             justify-content: center;
             padding: 10px;
             z-index: 10;
+            overflow: auto;
         }
 
         #game-container {
@@ -140,12 +141,12 @@
             align-items: center;
             justify-content: flex-end;
             font-family: 'Orbitron', monospace;
-            font-size: 0.9rem;
+            font-size: clamp(0.65rem, 2.5vw, 0.9rem);
             color: var(--cyber-cyan);
             text-shadow: 0 0 5px var(--cyber-cyan);
             padding: 2px;
-            min-width: 30px;
-            min-height: 30px;
+            min-width: clamp(18px, 6vw, 30px);
+            min-height: clamp(18px, 6vw, 30px);
         }
 
         .row-hints .hint-box {
@@ -290,7 +291,7 @@
 <body>
     <div class="scanlines"></div>
 
-    <header class="cyber-header" style="width: 100%;">
+    <header class="cyber-header" style="width: 100%; position: relative; z-index: 100;">
         <a href="../index.html" class="back-btn" id="btnBack"> &lt; HUB </a>
         <div class="hud-pill">
             <span>PROTOCOL</span>
@@ -525,26 +526,53 @@
             }
         }
 
+        function computeLineRuns(arr) {
+            const runs = [];
+            let count = 0;
+            for (const v of arr) {
+                if (v === 1) count++;
+                else if (count > 0) { runs.push(count); count = 0; }
+            }
+            if (count > 0) runs.push(count);
+            return runs.length > 0 ? runs : [0];
+        }
+
+        function arraysEqual(a, b) {
+            if (a.length !== b.length) return false;
+            for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+            return true;
+        }
+
+        function updateCellVisual(r, c) {
+            const cell = gridEl.querySelector(`[data-r="${r}"][data-c="${c}"]`);
+            if (!cell) return;
+            cell.classList.toggle('filled', playerGrid[r][c] === 1);
+            cell.classList.toggle('marked-x', playerGrid[r][c] === 2);
+        }
+
         function renderGrid() {
             gridEl.innerHTML = '';
-            for(let r=0; r<N; r++){
-                for(let c=0; c<N; c++){
+            for (let r = 0; r < N; r++) {
+                for (let c = 0; c < N; c++) {
                     const cell = document.createElement('div');
                     cell.className = 'pixel-cell';
+                    cell.dataset.r = r;
+                    cell.dataset.c = c;
                     if (playerGrid[r][c] === 1) cell.classList.add('filled');
                     else if (playerGrid[r][c] === 2) cell.classList.add('marked-x');
                     
                     const handleInput = (e) => {
                         if (hasWon) return;
-                        if (e.type === 'touchstart') e.preventDefault(); // prevent mousedown from firing
-                        if (e.button === 2 || inputMode === 'x') { // Right click or X mode
+                        if (e.type === 'mousedown' && e.button === 1) return; // Ignore middle click
+                        if (e.type === 'touchstart') e.preventDefault();
+                        if (e.button === 2 || inputMode === 'x') {
                             toggleCell(r, c, 2);
                         } else {
                             toggleCell(r, c, 1);
                         }
                     };
                     cell.addEventListener('mousedown', handleInput);
-                    cell.addEventListener('touchstart', handleInput, {passive: false});
+                    cell.addEventListener('touchstart', handleInput, { passive: false });
                     gridEl.appendChild(cell);
                 }
             }
@@ -552,31 +580,39 @@
 
         function toggleCell(r, c, targetState) {
             if (playerGrid[r][c] === targetState) {
-                playerGrid[r][c] = 0; // Clear
+                playerGrid[r][c] = 0;
                 playSound('clear');
             } else {
                 playerGrid[r][c] = targetState;
                 if (targetState === 1) playSound('fill');
                 else playSound('x');
             }
-            renderGrid();
+            window.GameSettings?.vibrate(10);
+            updateCellVisual(r, c);
             checkWin();
         }
 
         function checkWin() {
+            // Accept ANY grid whose row & column run-length clues match the puzzle clues!
             let win = true;
-            for(let r=0; r<N; r++){
-                for(let c=0; c<N; c++){
-                    if (solution[r][c] === 1 && playerGrid[r][c] !== 1) win = false;
-                    if (solution[r][c] === 0 && playerGrid[r][c] === 1) win = false;
-                }
+            for (let r = 0; r < N && win; r++) {
+                const targetRuns = computeLineRuns(solution[r]);
+                const playerRuns = computeLineRuns(playerGrid[r]);
+                if (!arraysEqual(targetRuns, playerRuns)) win = false;
+            }
+            for (let c = 0; c < N && win; c++) {
+                const targetCol = solution.map(row => row[c]);
+                const playerCol = playerGrid.map(row => row[c]);
+                if (!arraysEqual(computeLineRuns(targetCol), computeLineRuns(playerCol))) win = false;
             }
             if (win && !hasWon) {
                 hasWon = true;
-                if (window.GlobalScore) window.GlobalScore.add(200);
+                const xp = N >= 10 ? 350 : N >= 8 ? 200 : 100;
+                if (window.GlobalScore) window.GlobalScore.add(xp);
                 playSound('win');
+                window.GameSettings?.vibrate([40, 30, 60]);
                 puzzlesSolved++;
-                localStorage.setItem('pixelDecodeScore', puzzlesSolved);
+                try { localStorage.setItem('pixelDecodeScore', String(puzzlesSolved)); } catch (e) {}
                 scoreCountEl.innerText = puzzlesSolved;
                 winOverlayEl.classList.add('show');
             }

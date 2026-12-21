@@ -4,11 +4,13 @@
 <head>
     <meta name="game-id" content="hexenergy">
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Hex Energy</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>HexEnergy | NEURO_HUB</title>
     <script src="../timeLimit.js"></script>
     <script src="../shared/settings.js"></script>
     <link rel="stylesheet" href="../shared/theme.css">
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
     <style>
         :root {
             --bg-color: transparent;
@@ -329,6 +331,7 @@
 </head>
 
 <body>
+    <div class="scanlines" aria-hidden="true"></div>
 
     <canvas id="bg-canvas"></canvas>
 
@@ -338,7 +341,9 @@
             <span id="level-lbl">Level 1</span>
             <span id="status-lbl" class="hud-value">0% Lit</span>
         </div>
-        <div style="width: 70px;"></div> <!-- spacer -->
+        <button class="icon-btn" id="btnSoundToggle" aria-label="Toggle Sound">
+            <span class="material-symbols-outlined" id="soundIcon">volume_up</span>
+        </button>
     </header>
 
     <div id="game-container">
@@ -435,17 +440,20 @@
 
             init() {
                 if (!this.enabled) return;
+                if (window.NeuroAudio) {
+                    this.ctx = window.NeuroAudio.getContext();
+                    return;
+                }
                 const AudioContext = window.AudioContext || window.webkitAudioContext;
                 if (!AudioContext) return;
                 if (!this.ctx) this.ctx = new AudioContext();
             }
 
             playTone(freq, type, duration, vol = 0.1) {
-                if (!this.ctx) this.init();
-                if (!this.ctx || this.ctx.state === 'suspended') {
-                    if (this.ctx) this.ctx.resume();
-                }
+                if (!this.enabled) return;
+                this.init();
                 if (!this.ctx) return;
+                if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
 
                 const osc = this.ctx.createOscillator();
                 const gain = this.ctx.createGain();
@@ -622,12 +630,15 @@
                 let [dims, sVal] = seedCode.split(':');
                 let [w, h] = dims.split('x').map(Number);
 
-                if (!w || !h || !sVal) throw new Error("Invalid Seed");
+                if (!Number.isFinite(w) || !Number.isFinite(h) || !sVal) throw new Error("Invalid Seed");
+                // Clamp grid dimensions to prevent DOM freezes or degenerate 1x1 grids
+                w = Math.max(2, Math.min(12, Math.round(w)));
+                h = Math.max(2, Math.min(12, Math.round(h)));
 
                 GRID_W = w;
                 GRID_H = h;
-                currentSeedCode = seedCode;
-                seedInput.value = seedCode;
+                currentSeedCode = `${w}x${h}:${sVal}`;
+                seedInput.value = currentSeedCode;
 
                 seedRNG(sVal);
                 generateLevel();
@@ -636,7 +647,21 @@
                 isInputLocked = false;
             } catch (e) {
                 console.error("Seed Error", e);
+                window.showNeuroToast?.('INVALID SEED', 'Format: WxH:seed (2–12)', 2400);
             }
+        }
+
+        function startHexTimer() {
+            if (timerInterval) clearInterval(timerInterval);
+            startTime = Date.now();
+            if (timeEl) timeEl.innerText = '00:00';
+            timerInterval = setInterval(() => {
+                if (isInputLocked) return;
+                const secs = Math.floor((Date.now() - startTime) / 1000);
+                const m = String(Math.floor(secs / 60)).padStart(2, '0');
+                const s = String(secs % 60).padStart(2, '0');
+                if (timeEl) timeEl.innerText = `${m}:${s}`;
+            }, 1000);
         }
 
         // --- Generator ---
@@ -644,6 +669,11 @@
             grid = [];
             gridEl.innerHTML = '';
             endNodes = [];
+            moves = 0;
+            moveHistory = [];
+            if (movesEl) movesEl.innerText = '0';
+            if (statusEl) statusEl.style.color = '';
+            startHexTimer();
 
             // 1. Grid
             for (let y = 0; y < GRID_H; y++) {
@@ -887,8 +917,41 @@
         }
 
         function scramble() {
-            for (let row of grid) for (let t of row) {
-                if (!t.isAnchor) t.setRotation(Math.floor(rand() * 6));
+            for (let attempt = 0; attempt < 5; attempt++) {
+                let changed = false;
+                for (let row of grid) for (let t of row) {
+                    if (!t.isAnchor) {
+                        const r = Math.floor(rand() * 6);
+                        if (r !== t.rotation) changed = true;
+                        t.setRotation(r);
+                    }
+                }
+                if (changed) break;
+            }
+        }
+
+        function undoLastMove() {
+            if (isInputLocked || moveHistory.length === 0) return;
+            const last = moveHistory.pop();
+            const tile = grid[last.y]?.[last.x];
+            if (!tile || tile.isAnchor) return;
+            if (typeof last.prevRot === 'number') {
+                tile.setRotation(last.prevRot);
+            } else {
+                for (let i = 0; i < 5; i++) tile.rotate();
+            }
+            moves = Math.max(0, moves - 1);
+            if (movesEl) movesEl.innerText = moves;
+            audio.playClick();
+            triggerFlowCalc();
+        }
+
+        function openSetup() {
+            if (typeof toggleSettings === 'function') {
+                toggleSettings();
+            } else {
+                const modal = document.getElementById('settings-modal');
+                if (modal) modal.style.display = modal.style.display === 'flex' ? 'none' : 'flex';
             }
         }
 
@@ -896,10 +959,8 @@
             if (isInputLocked) return;
             if (window.GameSettings?.get().haptics && navigator.vibrate) navigator.vibrate(5);
 
-            // Record history before move? No, we record the tile coord so we can reverse it.
-            // Actually, we just need to know WHICH tile was rotated.
             if (!tile.isAnchor) {
-                moveHistory.push({ x: tile.x, y: tile.y });
+                moveHistory.push({ x: tile.x, y: tile.y, prevRot: tile.rotation });
                 moves++;
                 movesEl.innerText = moves;
                 audio.playClick();
@@ -1013,6 +1074,7 @@
         }
 
         function victorySequence() {
+            if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
             isInputLocked = true;
             clearInterval(timerInterval);
             audio.playVictory();
@@ -1082,7 +1144,7 @@
             bgCanvas.width = window.innerWidth;
             bgCanvas.height = window.innerHeight;
             const columns = Math.ceil(bgCanvas.width / 20);
-            bgDrops = new Array(columns).fill(0).map(() => Math.random() * bgCanvas.height);
+            bgDrops = new Array(columns).fill(0).map(() => Math.random() * (bgCanvas.height / 20));
         }
 
         function drawBg() {
@@ -1149,6 +1211,22 @@
                 overlay.style.pointerEvents = 'none';
             }
         }
+
+        const btnSoundToggle = document.getElementById('btnSoundToggle');
+        const soundIconEl = document.getElementById('soundIcon');
+        function updateSoundButtonDisplay() {
+            if (!btnSoundToggle || !soundIconEl) return;
+            const enabled = window.GameSettings ? window.GameSettings.get().sound : true;
+            soundIconEl.innerText = enabled ? 'volume_up' : 'volume_off';
+            btnSoundToggle.style.color = enabled ? 'var(--cyber-cyan)' : '#666';
+        }
+        if (btnSoundToggle) {
+            btnSoundToggle.addEventListener('click', () => {
+                if (window.GameSettings) window.GameSettings.toggle('sound');
+                updateSoundButtonDisplay();
+            });
+        }
+        updateSoundButtonDisplay();
 
         window.onload = () => {
             initBg();

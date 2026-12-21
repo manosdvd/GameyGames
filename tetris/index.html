@@ -5,8 +5,8 @@
     <meta name="game-id" content="tetris">
     <meta charset="UTF-8">
     <meta name="viewport"
-        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Tetraflow</title>
+        content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Tetraflow | NEURO_HUB</title>
     <script src="../timeLimit.js"></script>
     <script src="../shared/settings.js"></script>
     <link rel="stylesheet" href="../shared/theme.css">
@@ -338,9 +338,14 @@
             <span>PROTOCOL</span>
             <span class="hud-value">TETRAFLOW</span>
         </div>
-        <button class="icon-btn" id="btnSoundToggle" aria-label="Toggle Sound" style="pointer-events: auto;">
-            <span class="material-symbols-outlined" id="soundIcon">volume_up</span>
-        </button>
+        <div style="display: flex; gap: 6px; align-items: center; pointer-events: auto;">
+            <button class="icon-btn" id="btnPauseMobile" aria-label="Pause Game">
+                <span class="material-symbols-outlined">pause</span>
+            </button>
+            <button class="icon-btn" id="btnSoundToggle" aria-label="Toggle Sound">
+                <span class="material-symbols-outlined" id="soundIcon">volume_up</span>
+            </button>
+        </div>
     </header>
 
     <!-- Mobile Top HUD (Row) -->
@@ -482,7 +487,7 @@
             <label>Right</label>
         </div>
         <div class="touch-btn magenta-btn" id="btnHardDrop" style="grid-column: 5;">
-            <span class="material-symbols-outlined">arrow_upward</span>
+            <span class="material-symbols-outlined">vertical_align_bottom</span>
             <label>Hard</label>
         </div>
 
@@ -1138,7 +1143,6 @@
                     basePoints = 800 * level; // TETRIS!
                     // Extra trigger dopamine vibe chime on massive double/triple/tetris clears
                     if (window.GlobalScore) {
-                        window.GlobalScore.playDopamineChime();
                         window.GlobalScore.triggerDopamineHaptic();
                     }
                 }
@@ -1146,7 +1150,6 @@
                 // Cascade chain score formula (super rewarding!)
                 basePoints = (200 * lineCount * cascadeDepth) * level;
                 if (cascadeDepth > 1 && window.GlobalScore) {
-                    window.GlobalScore.playDopamineChime();
                     window.GlobalScore.triggerDopamineHaptic();
                 }
             }
@@ -1159,7 +1162,6 @@
             if (nextLvl > level) {
                 level = nextLvl;
                 dropInterval = Math.max(80, 1000 - (level - 1) * 90); // speed up descent exponentially
-                if (window.GlobalScore) window.GlobalScore.playDopamineChime();
             }
 
             // Sync score UI
@@ -1167,7 +1169,7 @@
 
             // Commit points to global NEURO_HUB score dashboard
             if (window.GlobalScore && basePoints > 0) {
-                window.GlobalScore.add(basePoints);
+                window.GlobalScore.add(Math.max(10, Math.min(120, Math.round(basePoints / 15))));
             }
         }
 
@@ -1292,13 +1294,12 @@
 
             const kicks = shapeId === 1 ? KICK_DATA_I[srsIdx] : KICK_DATA[srsIdx];
 
-            // Try all 5 kick offsets in order
+            // Try all 5 kick offsets in order (SRS Y is math-up, canvas Y is down -> subtract oy)
             for (let i = 0; i < kicks.length; i++) {
                 const ox = kicks[i][0];
-                const oy = kicks[i][1];
+                const oy = -kicks[i][1];
 
                 if (!checkCollision(activePiece, ox, oy, rotated)) {
-                    // Valid rotate offset found! Apply rotation
                     activePiece.matrix = rotated;
                     activePiece.x += ox;
                     activePiece.y += oy;
@@ -1324,11 +1325,8 @@
             }
             isTouchingGround = false;
 
-            // Reset active rotation
             activePiece.rotation = 0;
             activePiece.matrix = JSON.parse(JSON.stringify(SHAPES[activePiece.id]));
-            
-            // Settle grid centering values
             activePiece.x = Math.floor((COLS - activePiece.matrix[0].length) / 2);
             activePiece.y = activePiece.id === 1 ? -1 : 0;
 
@@ -1340,6 +1338,11 @@
                 const temp = holdPiece;
                 holdPiece = activePiece;
                 activePiece = temp;
+            }
+
+            if (checkCollision(activePiece, 0, 0)) {
+                gameOver();
+                return;
             }
 
             lockResets = 0;
@@ -1599,36 +1602,42 @@
                 const ox = (Math.random() - 0.5) * screenShakeIntensity;
                 const oy = (Math.random() - 0.5) * screenShakeIntensity;
                 playfieldContainer.style.transform = `translate(${ox}px, ${oy}px)`;
-                screenShakeTime -= 16.6; // assuming 60fps
+                const dt = lastFrameTs ? Math.min(50, timestamp - lastFrameTs) : 16.6;
+                screenShakeTime = Math.max(0, screenShakeTime - dt);
             } else {
                 playfieldContainer.style.transform = 'translate(0px, 0px)';
             }
+            lastFrameTs = timestamp;
 
             if (!isPaused && !isGameOver && !isCascading) {
-                // Gravity check
                 if (!lastDropTime) lastDropTime = timestamp;
                 const elapsed = timestamp - lastDropTime;
-                
                 if (elapsed >= dropInterval) {
                     softDrop();
                     lastDropTime = timestamp;
                 }
             }
 
-            // Redraw everything
             drawBoard();
-
-            // Next frame
             requestAnimationFrame(mainLoop);
         }
+        let lastFrameTs = 0;
 
         // --- Keyboard Controls Hookups ---
         window.addEventListener('keydown', (e) => {
-            if (!isPlaying || isPaused || isGameOver || isCascading) {
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+            if (!isPlaying || isGameOver) return;
+
+            if (isPaused || isCascading) {
                 if (e.key.toLowerCase() === 'p' || e.key === 'Escape') {
-                    togglePause();
+                    e.preventDefault();
+                    if (!isCascading) togglePause();
                 }
                 return;
+            }
+
+            if (['ArrowLeft', 'ArrowRight', 'ArrowDown', 'ArrowUp', ' '].includes(e.key)) {
+                e.preventDefault();
             }
 
             switch (e.key) {
@@ -1673,12 +1682,30 @@
             }
         });
 
-        // --- Mobile Touch Pad buttons hookups ---
-        document.getElementById('btnLeft').addEventListener('pointerdown', (e) => { e.preventDefault(); moveLeft(); });
-        document.getElementById('btnRight').addEventListener('pointerdown', (e) => { e.preventDefault(); moveRight(); });
+        // --- Mobile Touch Pad buttons with hold-to-repeat (DAS/ARR) ---
+        function bindRepeat(id, action, initialDelay = 160, repeatMs = 65) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            let delayTimer = null, repTimer = null;
+            const stop = () => {
+                if (delayTimer) { clearTimeout(delayTimer); delayTimer = null; }
+                if (repTimer) { clearInterval(repTimer); repTimer = null; }
+            };
+            el.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                stop();
+                action();
+                delayTimer = setTimeout(() => {
+                    repTimer = setInterval(action, repeatMs);
+                }, initialDelay);
+            });
+            ['pointerup', 'pointercancel', 'pointerleave'].forEach(evt => el.addEventListener(evt, stop));
+        }
+        bindRepeat('btnLeft', moveLeft);
+        bindRepeat('btnRight', moveRight);
+        bindRepeat('btnSoftDrop', softDrop, 120, 50);
         document.getElementById('btnRotateCw').addEventListener('pointerdown', (e) => { e.preventDefault(); rotatePiece('CW'); });
         document.getElementById('btnRotateCcw').addEventListener('pointerdown', (e) => { e.preventDefault(); rotatePiece('CCW'); });
-        document.getElementById('btnSoftDrop').addEventListener('pointerdown', (e) => { e.preventDefault(); softDrop(); });
         document.getElementById('btnHardDrop').addEventListener('pointerdown', (e) => { e.preventDefault(); hardDrop(); });
         document.getElementById('btnHold').addEventListener('pointerdown', (e) => { e.preventDefault(); holdSwap(); });
 
@@ -1769,7 +1796,8 @@
         }
 
         function togglePause() {
-            if (isGameOver) return;
+            if (!isPlaying || isGameOver || isCascading) return;
+            if (!isPaused && lockTimer) { clearTimeout(lockTimer); lockTimer = null; }
             isPaused = !isPaused;
             if (isPaused) {
                 overlayTitle.innerText = "SYSTEM_PAUSED";
@@ -1787,7 +1815,13 @@
             }
         }
 
+        const btnPauseMobile = document.getElementById('btnPauseMobile');
+        if (btnPauseMobile) {
+            btnPauseMobile.addEventListener('click', () => togglePause());
+        }
+
         function gameOver() {
+            if (lockTimer) { clearTimeout(lockTimer); lockTimer = null; }
             isPlaying = false;
             isGameOver = true;
             playSound('gameover');

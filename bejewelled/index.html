@@ -5,10 +5,12 @@
     <meta name="game-id" content="bejewelled">
     <meta charset="UTF-8">
     <meta name="viewport"
-        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Gem Rush</title>
-    <script src="../timeLimit.js"></script>
+        content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Gem Rush | NEURO_HUB</title>
+    <link rel="icon" type="image/png" href="../icons/icon-192.png">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
     <script src="../shared/settings.js"></script>
+    <script src="../timeLimit.js"></script>
     <link rel="stylesheet" href="../shared/theme.css">
     <style>
         :root {
@@ -299,21 +301,31 @@
 </head>
 
 <body>
+    <div class="scanlines" aria-hidden="true"></div>
     <div id="bg"></div>
-    <header id="ui-layer" class="cyber-header">
-        <a href="../index.html" class="back-btn" style="pointer-events:auto;"> &lt; HUB </a>
+    <header id="ui-layer" class="cyber-header" style="z-index: 200; position: fixed; top: 0; left: 0; right: 0;">
+        <a href="../index.html" class="back-btn" style="pointer-events:auto;">&larr; HUB</a>
         <div class="hud-pill">
             <span>Score</span>
             <span class="hud-value" id="score">0</span>
+            <span style="opacity:0.5; margin-left:6px;">Best</span>
+            <span class="hud-value" id="best-score" style="color:var(--cyber-yellow);">0</span>
         </div>
-        <div style="width: 70px;"></div> <!-- spacer -->
+        <div style="display:flex; gap:6px; pointer-events:auto;">
+            <button type="button" class="icon-btn" id="btnSound" aria-label="Toggle sound" aria-pressed="true" title="Sound" style="width:38px;height:38px;">
+                <span class="material-symbols-outlined" id="soundIcon" style="font-size:1.2rem;">volume_up</span>
+            </button>
+            <button type="button" class="icon-btn" id="btnRestart" aria-label="Restart game" title="Restart" style="width:38px;height:38px;">
+                <span class="material-symbols-outlined" style="font-size:1.2rem;">refresh</span>
+            </button>
+        </div>
     </header>
     <div id="game-wrapper" class="shaker">
         <div id="game-container"></div>
     </div>
     <div id="overlay">
         <div
-            style="font-size: 4rem; font-weight: 900; color: #fff; text-shadow: 0 0 20px #ff00de; margin-bottom: 30px;">
+            style="font-size: clamp(2.5rem, 10vw, 4rem); font-weight: 900; color: #fff; text-shadow: 0 0 20px #ff00de; margin-bottom: 30px; font-family: 'Orbitron', sans-serif;">
             GEM RUSH</div>
         <button class="btn-play" onclick="initGame()">PLAY</button>
     </div>
@@ -323,6 +335,7 @@
     <script>
         const container = document.getElementById('game-container');
         const scoreEl = document.getElementById('score');
+        const bestEl = document.getElementById('best-score');
         const fxCanvas = document.getElementById('fx-canvas');
         const comboPopup = document.getElementById('combo-popup');
         const ctx = fxCanvas.getContext('2d');
@@ -331,14 +344,37 @@
         const ROWS = 8, COLS = 8, GEM_TYPES = 7;
 
         // --- State ---
-        let grid = []; // Logical: { type, id, power }
-        let gems = new Map(); // ID -> DOM Element
+        let grid = [];
+        let gems = new Map();
         let nextId = 1;
         let score = 0;
+        let bestScore = 0;
+        try { bestScore = parseInt(localStorage.getItem('gemRushBest') || '0', 10) || 0; } catch (e) {}
+        bestEl.innerText = bestScore;
         let state = 'IDLE';
         let selected = null;
         let touchStart = null;
         let comboCount = 0;
+        let comboPopupTimer = null;
+
+        // --- Sound Toggle ---
+        const btnSound = document.getElementById('btnSound');
+        const soundIcon = document.getElementById('soundIcon');
+        if (window.GameSettings) {
+            window.GameSettings.subscribe(s => {
+                soundIcon.textContent = s.sound ? 'volume_up' : 'volume_off';
+                btnSound.setAttribute('aria-pressed', String(s.sound));
+            });
+            btnSound.addEventListener('click', () => window.GameSettings.toggle('sound'));
+        }
+        document.getElementById('btnRestart').addEventListener('click', () => initGame());
+
+        function getGemScreenCenter(x, y) {
+            const rect = container.getBoundingClientRect();
+            const cellW = rect.width / COLS;
+            const cellH = rect.height / ROWS;
+            return { x: rect.left + x * cellW + cellW / 2, y: rect.top + y * cellH + cellH / 2 };
+        }
 
         // --- Init ---
         function resize() { fxCanvas.width = window.innerWidth; fxCanvas.height = window.innerHeight; }
@@ -347,9 +383,10 @@
 
         function initGame() {
             document.getElementById('overlay').style.display = 'none';
-            if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => { });
             container.innerHTML = '';
-            grid = []; score = 0; comboCount = 0; updateScore(0);
+            gems.clear();
+            grid = []; score = 0; comboCount = 0; selected = null; state = 'IDLE';
+            updateScore(0);
             for (let y = 0; y < ROWS; y++) {
                 let row = [];
                 for (let x = 0; x < COLS; x++) {
@@ -674,13 +711,14 @@
                         if(pow === 'LINE_H') {
                             for(let xx=0;xx<COLS;xx++) if(!toDestroy.has(`${xx},${y}`)) { toDestroy.add(`${xx},${y}`); chainReaction=true; }
                             playSound('bomb');
-                            spawnParticles(x*100+50, y*100+50, grid[y][x].type, 20);
+                            const cPos = getGemScreenCenter(x, y);
+                            spawnParticles(cPos.x, cPos.y, grid[y][x].type, 20);
                         } else if(pow === 'LINE_V') {
                             for(let yy=0;yy<ROWS;yy++) if(!toDestroy.has(`${x},${yy}`)) { toDestroy.add(`${x},${yy}`); chainReaction=true; }
                             playSound('bomb');
-                            spawnParticles(x*100+50, y*100+50, grid[y][x].type, 20);
+                            const cPos = getGemScreenCenter(x, y);
+                            spawnParticles(cPos.x, cPos.y, grid[y][x].type, 20);
                         } else if(pow === 'BOMB' || pow === 'CROSS' || pow === 'MEGA_BOMB') {
-                            // Bomb is 3x3, Cross is row+col, Mega Bomb is 5x5
                             if(pow==='BOMB') {
                                 for(let dy=-1;dy<=1;dy++) {
                                     for(let dx=-1;dx<=1;dx++) {
@@ -700,10 +738,10 @@
                                 for(let yy=0;yy<ROWS;yy++) if(!toDestroy.has(`${x},${yy}`)) { toDestroy.add(`${x},${yy}`); chainReaction=true; }
                             }
                             playSound('big_bomb');
-                            spawnParticles(x*100+50, y*100+50, grid[y][x].type, pow==='MEGA_BOMB'?50:30);
+                            const cPos = getGemScreenCenter(x, y);
+                            spawnParticles(cPos.x, cPos.y, grid[y][x].type, pow==='MEGA_BOMB'?50:30);
                             shakeWrapper(pow==='MEGA_BOMB'?3:2);
                         } else if(pow === 'COLOR') {
-                            // Already triggered by swap, but if blown up incidentally, destroy random color
                             let c = rnd(GEM_TYPES);
                             for(let yy=0;yy<ROWS;yy++) for(let xx=0;xx<COLS;xx++) if(grid[yy][xx].type === c && !toDestroy.has(`${xx},${yy}`)) { toDestroy.add(`${xx},${yy}`); chainReaction=true; }
                             playSound('big_bomb');
@@ -718,6 +756,9 @@
                 return;
             }
 
+            // Ensure Color Bomb swaps (which bypass resolveMatches) still score & award XP
+            if (comboCount < 1) comboCount = 1;
+
             // Visual destruction
             pts.forEach(m => {
                 let id = grid[m.y][m.x].id;
@@ -729,17 +770,15 @@
                 }
             });
             
-            // Score calc
             score += pts.length * 50 * comboCount;
             if (pts.length > 4 || comboCount > 1) playSound('combo', comboCount);
             else playSound('match');
             updateScore(score);
-            if (window.GlobalScore) window.GlobalScore.add(pts.length * 10 * comboCount);
+            window.GameSettings?.vibrate(pts.length > 4 ? [25, 20, 35] : 18);
             shakeWrapper(pts.length > 5 ? 2 : 1);
             
             if(comboCount > 1) showComboText(comboCount);
 
-            // Wait for pop animation: reduced to 80ms
             await sleep(80);
 
             pts.forEach(m => {
@@ -751,9 +790,47 @@
             await applyGravity();
         }
 
+        function hasValidMove() {
+            for (let y = 0; y < ROWS; y++) {
+                for (let x = 0; x < COLS; x++) {
+                    if (!grid[y][x] || grid[y][x].type === -1) continue;
+                    if (grid[y][x].power === 'COLOR') return true;
+                    const dirs = [[1, 0], [0, 1]];
+                    for (const [dx, dy] of dirs) {
+                        const nx = x + dx, ny = y + dy;
+                        if (nx >= COLS || ny >= ROWS || grid[ny][nx].type === -1) continue;
+                        if (grid[ny][nx].power === 'COLOR') return true;
+                        const tmp = grid[y][x]; grid[y][x] = grid[ny][nx]; grid[ny][nx] = tmp;
+                        const found = findMatchGroups().length > 0;
+                        grid[ny][nx] = grid[y][x]; grid[y][x] = tmp;
+                        if (found) return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        function shuffleBoard() {
+            window.showNeuroToast?.('NO MOVES', 'Reshuffling gems...', 1600);
+            for (let attempt = 0; attempt < 25; attempt++) {
+                for (let y = 0; y < ROWS; y++) {
+                    for (let x = 0; x < COLS; x++) {
+                        let type;
+                        do { type = rnd(GEM_TYPES); } while (
+                            (x >= 2 && grid[y][x-1].type === type && grid[y][x-2].type === type) ||
+                            (y >= 2 && grid[y-1][x].type === type && grid[y-2][x].type === type)
+                        );
+                        grid[y][x].type = type;
+                        const el = gems.get(grid[y][x].id);
+                        if (el) el.className = `gem g${type}${grid[y][x].power ? ' p-' + grid[y][x].power.toLowerCase() : ''}`;
+                    }
+                }
+                if (hasValidMove()) break;
+            }
+        }
+
         async function applyGravity() {
             let moves = [];
-            // Calculate drops
             for (let x = 0; x < COLS; x++) {
                 let writeY = ROWS - 1;
                 for (let y = ROWS - 1; y >= 0; y--) {
@@ -763,28 +840,20 @@
                             grid[writeY][x] = grid[y][x];
                             grid[y][x] = { type: -1, id: -1, power: null };
 
-                            // Physics Drop - FASTER
                             let dist = (writeY - y);
                             let time = 60 + (dist * 12); 
 
                             g.style.transition = `transform ${time}ms cubic-bezier(0.34, 1.56, 0.64, 1)`;
                             g.style.transform = `translate(${x * 100}%, ${writeY * 100}%)`;
 
-                            moves.push(
-                                new Promise(r => setTimeout(() => {
-                                    playSound('clink');
-                                    r();
-                                }, time))
-                            );
+                            moves.push(new Promise(r => setTimeout(() => { playSound('clink'); r(); }, time)));
                         }
                         writeY--;
                     }
                 }
-                // Spawn
                 for (let y = writeY; y >= 0; y--) {
                     let type = rnd(GEM_TYPES);
                     let power = null;
-                    // Guaranteed powerup on big combo
                     if (comboCount >= 4) {
                         power = ['LINE_H','LINE_V','BOMB', 'CROSS', 'COLOR'][Math.floor(Math.random()*5)];
                     } else if (comboCount >= 3 && Math.random() < 0.5) {
@@ -797,17 +866,13 @@
 
                     g.style.transition = 'none';
                     g.style.transform = `translate(${x * 100}%, -${(writeY - y + 1) * 100}%)`;
-
-                    g.offsetHeight; // Reflow
+                    g.offsetHeight;
 
                     let time = 80 + (y * 10);
                     g.style.transition = `transform ${time}ms cubic-bezier(0.34, 1.56, 0.64, 1)`;
                     g.style.transform = `translate(${x * 100}%, ${y * 100}%)`;
 
-                    moves.push(new Promise(r => setTimeout(() => {
-                        playSound('clink');
-                        r();
-                    }, time)));
+                    moves.push(new Promise(r => setTimeout(() => { playSound('clink'); r(); }, time)));
                 }
             }
             updateDataset();
@@ -815,46 +880,55 @@
 
             let newM = findMatchGroups();
             if (newM.length > 0) {
-                await sleep(20); // super fast cascade
+                await sleep(20);
                 await resolveMatches(newM, null);
             } else {
+                // Award balanced XP once per settled cascade
+                if (window.GlobalScore && comboCount > 0) {
+                    window.GlobalScore.add(Math.max(5, Math.min(60, comboCount * 12)));
+                }
                 state = 'IDLE';
                 comboCount = 0;
+                if (!hasValidMove()) shuffleBoard();
             }
         }
 
-        function updateScore(s) { scoreEl.innerText = s; }
+        function updateScore(s) {
+            scoreEl.innerText = s;
+            if (s > bestScore) {
+                bestScore = s;
+                bestEl.innerText = bestScore;
+                try { localStorage.setItem('gemRushBest', String(bestScore)); } catch (e) {}
+            }
+        }
         
         function shakeWrapper(intensity=1) {
             let w = document.getElementById('game-wrapper');
             w.classList.remove('shake-anim'); w.offsetHeight; 
-            if(intensity===3) {
-                w.style.animationDuration = '0.9s';
-            } else if(intensity===2) {
-                w.style.animationDuration = '0.6s';
-            } else {
-                w.style.animationDuration = '0.3s';
-            }
+            w.style.animationDuration = intensity === 3 ? '0.9s' : intensity === 2 ? '0.6s' : '0.3s';
             w.classList.add('shake-anim');
         }
 
         function showComboText(combo) {
             comboPopup.innerText = combo + "X COMBO!";
             comboPopup.classList.add('show');
-            setTimeout(() => comboPopup.classList.remove('show'), 800);
+            if (comboPopupTimer) clearTimeout(comboPopupTimer);
+            comboPopupTimer = setTimeout(() => comboPopup.classList.remove('show'), 800);
         }
 
         const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-        // --- Audio ---
-        const A = window.AudioContext || window.webkitAudioContext;
-        const ac = new A();
+        // --- Audio (lazy NeuroAudio singleton) ---
+        let fallbackAc = null;
         function playSound(t, param) {
             if (window.GameSettings && !window.GameSettings.get().sound) return;
-            if (ac.state === 'suspended') ac.resume();
-            let o = ac.createOscillator(), g = ac.createGain();
-            o.connect(g); g.connect(ac.destination);
-            let n = ac.currentTime;
+            try {
+                const ac = window.NeuroAudio ? window.NeuroAudio.getContext() : (fallbackAc || (fallbackAc = new (window.AudioContext || window.webkitAudioContext)()));
+                if (!ac) return;
+                if (ac.state === 'suspended') ac.resume().catch(() => {});
+                let o = ac.createOscillator(), g = ac.createGain();
+                o.connect(g); g.connect(ac.destination);
+                let n = ac.currentTime;
 
             if (t === 'select') {
                 o.frequency.setValueAtTime(400, n); g.gain.setValueAtTime(0.05, n);
@@ -892,6 +966,7 @@
                 g.gain.setValueAtTime(0.015, n); g.gain.exponentialRampToValueAtTime(0.001, n + 0.08);
                 o.start(n); o.stop(n + 0.08);
             }
+            } catch (e) {}
         }
 
         // --- FX ---

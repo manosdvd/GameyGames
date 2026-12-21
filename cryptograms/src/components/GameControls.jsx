@@ -1,46 +1,47 @@
-
 import { Lightbulb, CheckCircle, Info, Eraser } from 'lucide-react';
 
 export default function GameControls({ onHint, onCheck, onClear, checkMode, selectedEncryptedChar, hintedChars }) {
     return (
-        <div className="max-w-2xl mx-auto px-2 py-3 pb-safe">
-            {/* Action Bar */}
-            <div className="flex justify-between gap-2 mb-3 px-1">
+        <div className="max-w-2xl mx-auto px-2 py-2.5">
+            <div className="flex justify-between gap-2 mb-2 px-1">
                 <button
+                    type="button"
                     onClick={onHint}
-                    className="flex-1 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-2 py-2 bg-amber-900/20 text-amber-400 rounded-lg hover:bg-amber-900/40 transition-colors font-medium text-xs sm:text-sm border border-amber-700 active:scale-95"
+                    className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-cyber-yellow/10 text-cyber-yellow rounded-full hover:bg-cyber-yellow/20 transition-colors font-semibold text-xs sm:text-sm border border-cyber-yellow/60 active:scale-95"
                 >
-                    <Lightbulb size={16} /> <span>Hint</span>
+                    <Lightbulb size={15} /> <span>Hint</span>
                 </button>
 
                 <button
+                    type="button"
                     onClick={onCheck}
-                    className={`flex-1 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-2 py-2 rounded-lg transition-colors font-medium text-xs sm:text-sm border active:scale-95
-            ${checkMode
-                            ? 'bg-blue-900/40 text-blue-300 border-blue-700'
-                            : 'bg-cyber-surface text-cyber-text border-cyber-cyan/30 hover:bg-cyber-cyan/10'
+                    aria-pressed={checkMode}
+                    className={`flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-full transition-colors font-semibold text-xs sm:text-sm border active:scale-95
+                        ${checkMode
+                            ? 'bg-cyber-cyan/20 text-cyber-cyan border-cyber-cyan'
+                            : 'bg-cyber-surface text-cyber-text border-cyber-cyan/35 hover:bg-cyber-cyan/10'
                         }`}
                 >
-                    {checkMode ? <CheckCircle size={16} /> : <Info size={16} />}
-                    <span>{checkMode ? 'Errors' : 'Check'}</span>
+                    {checkMode ? <CheckCircle size={15} /> : <Info size={15} />}
+                    <span>{checkMode ? 'Checking' : 'Check'}</span>
                 </button>
 
                 <button
+                    type="button"
                     onClick={onClear}
-                    className="flex-1 flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-2 px-2 py-2 bg-cyber-surface text-cyber-text rounded-lg hover:bg-red-900/20 hover:text-red-400 transition-colors font-medium text-xs sm:text-sm border border-cyber-cyan/30 active:scale-95"
+                    className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-cyber-surface text-cyber-text rounded-full hover:bg-red-500/20 hover:text-red-300 hover:border-red-400 transition-colors font-semibold text-xs sm:text-sm border border-cyber-cyan/35 active:scale-95"
                 >
-                    <Eraser size={16} /> <span>Clear</span>
+                    <Eraser size={15} /> <span>Clear Wrong</span>
                 </button>
             </div>
 
-            {/* Helper Text */}
-            <div className="text-center text-xs text-cyber-text/50 mb-2 h-4 overflow-hidden">
+            <div className="text-center text-xs text-cyber-text/60 h-4 overflow-hidden">
                 {selectedEncryptedChar && hintedChars.has(selectedEncryptedChar) ? (
-                    <span className="text-green-400 font-bold">Hint revealed!</span>
+                    <span className="text-cyber-green font-bold">Hint locked</span>
                 ) : selectedEncryptedChar ? (
-                    <span>Editing <span className="font-bold text-cyber-text">{selectedEncryptedChar}</span></span>
+                    <span>Editing cipher <span className="font-bold text-cyber-cyan">{selectedEncryptedChar}</span></span>
                 ) : (
-                    <span>Select a letter...</span>
+                    <span>Tap a letter cell to start</span>
                 )}
             </div>
         </div>

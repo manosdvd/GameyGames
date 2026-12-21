@@ -5,8 +5,8 @@
     <meta name="game-id" content="synapseflow">
     <meta charset="UTF-8">
     <meta name="viewport"
-        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Synapse Flow</title>
+        content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Synapse Flow | NEURO_HUB</title>
     <script src="../timeLimit.js"></script>
     <script src="../shared/settings.js"></script>
     <link rel="stylesheet" href="../shared/theme.css">
@@ -627,7 +627,7 @@
                 }
             }
             if (win) {
-                if (window.GlobalScore) window.GlobalScore.add(150);
+                if (window.GlobalScore) window.GlobalScore.add(N === 3 ? 75 : N === 5 ? 300 : 150);
                 playSound('win');
                 winStatsTextEl.innerText = `SEQUENCE RESTORED IN ${moves} MOVES`;
                 winOverlayEl.classList.add('show');
@@ -635,6 +635,21 @@
         }
 
         sizeSelectEl.addEventListener('change', initGame);
+        document.addEventListener("keydown", (e) => {
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+            if (winOverlayEl && winOverlayEl.classList.contains("show")) return;
+            const er = Math.floor(emptyIdx / N), ec = emptyIdx % N;
+            let tr = er, tc = ec;
+            if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") tr = er + 1;
+            else if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") tr = er - 1;
+            else if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") tc = ec + 1;
+            else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") tc = ec - 1;
+            else return;
+            if (tr >= 0 && tr < N && tc >= 0 && tc < N) {
+                e.preventDefault();
+                handleTileClick(tr * N + tc);
+            }
+        });
         btnNew.addEventListener('click', initGame);
         btnWinRestart.addEventListener('click', initGame);
 
@@ -646,7 +661,7 @@
         });
         
         boardEl.addEventListener('touchend', e => {
-            if (!startX || !startY) return;
+            if (startX === null || startY === null || startX === undefined || startY === undefined) return;
             const endX = e.changedTouches[0].clientX;
             const endY = e.changedTouches[0].clientY;
             

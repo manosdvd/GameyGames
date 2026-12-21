@@ -8,16 +8,16 @@ export default {
     extend: {
       colors: {
         cyber: {
-          bg: 'var(--cyber-bg)',
-          surface: 'var(--cyber-surface)',
-          cyan: 'var(--cyber-cyan)',
-          magenta: 'var(--cyber-magenta)',
-          yellow: 'var(--cyber-yellow)',
-          text: 'var(--cyber-text)'
+          bg: 'rgb(var(--cyber-bg-rgb) / <alpha-value>)',
+          surface: 'rgb(var(--cyber-surface-rgb) / <alpha-value>)',
+          cyan: 'rgb(var(--cyber-cyan-rgb) / <alpha-value>)',
+          magenta: 'rgb(var(--cyber-magenta-rgb) / <alpha-value>)',
+          yellow: 'rgb(var(--cyber-yellow-rgb) / <alpha-value>)',
+          green: 'rgb(var(--cyber-green-rgb) / <alpha-value>)',
+          text: '#e2f5ff'
         }
       }
     },
   },
   plugins: [],
-  darkMode: 'class',
 }

@@ -3,10 +3,13 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>NEURO_HUB</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="NEURO_HUB — A collection of 19 accessible puzzle, word, logic, and arcade games with global XP progression and Digital Wellbeing controls.">
+    <title>NEURO_HUB | GameyGames Collection</title>
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#00f3ff">
+    <meta name="game-id" content="hub">
+    <link rel="icon" type="image/png" href="icons/icon-192.png">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="stylesheet" href="shared/theme.css">
     <link rel="stylesheet" href="style.css">
@@ -15,65 +18,431 @@
 </head>
 
 <body>
-    <div class="scanlines"></div>
+    <div class="scanlines" aria-hidden="true"></div>
+    <a href="#main-content" class="skip-link visually-hidden">Skip to games</a>
 
-    <div class="app-container">
-        <h1 class="main-title">NEURO_HUB</h1>
+    <header class="hub-header">
+        <div class="hub-brand">
+            <img src="icons/icon-192.png" alt="" class="hub-logo" width="36" height="36">
+            <h1 class="main-title">NEURO_HUB</h1>
+        </div>
+        <nav class="hub-actions" aria-label="Quick settings">
+            <button type="button" class="icon-btn" id="btnToggleSound" aria-label="Toggle sound" aria-pressed="true" title="Sound">
+                <span class="material-symbols-outlined" aria-hidden="true">volume_up</span>
+            </button>
+            <button type="button" class="icon-btn" id="btnToggleHaptics" aria-label="Toggle haptics" aria-pressed="true" title="Haptics">
+                <span class="material-symbols-outlined" aria-hidden="true">vibration</span>
+            </button>
+            <button type="button" class="icon-btn" id="btnToggleScanlines" aria-label="Toggle CRT scanlines" aria-pressed="true" title="Scanlines">
+                <span class="material-symbols-outlined" aria-hidden="true">tv</span>
+            </button>
+            <button type="button" class="icon-btn" id="btnToggleFullscreen" aria-label="Toggle fullscreen" aria-pressed="false" title="Fullscreen">
+                <span class="material-symbols-outlined" aria-hidden="true">fullscreen</span>
+            </button>
+            <button type="button" class="icon-btn wellbeing-trigger" id="btnOpenWellbeing" aria-label="Digital Wellbeing settings" title="Digital Wellbeing">
+                <span class="material-symbols-outlined" aria-hidden="true">health_and_safety</span>
+                <span class="wellbeing-dot" id="wellbeingDot" aria-hidden="true"></span>
+            </button>
+        </nav>
+    </header>
 
-        <!-- Global Neuro Core Dashboard -->
-        <div class="settings-panel" style="margin-top: -15px; margin-bottom: 3rem; background: rgba(0,0,0,0.6); padding: 25px; border-radius: 8px; border: 1px solid var(--cyber-magenta); text-align: center;">
-            <div style="font-family: 'Orbitron', monospace; color: var(--cyber-magenta); font-size: 0.8rem; letter-spacing: 2px; margin-bottom: 15px; font-weight: bold; text-shadow: var(--neon-magenta-glow);">
-                NEURO_CORE_ACTIVE
-            </div>
-            
-            <div style="display: flex; flex-direction: column; gap: 15px; align-items: center;">
-                <div style="display: flex; justify-content: space-around; width: 100%; max-width: 500px; align-items: center;">
-                    <!-- Level -->
-                    <div>
-                        <div style="font-family: 'Orbitron', monospace; font-size: 3rem; font-weight: 900; color: var(--cyber-cyan); text-shadow: var(--neon-cyan-glow); line-height: 1;">
-                            <span id="globalLevelValue">1</span>
-                        </div>
-                        <div style="font-size: 0.75rem; color: #aaa; margin-top: 5px; font-weight: bold; letter-spacing: 1px;">NEURO_LEVEL</div>
-                    </div>
-                    
-                    <!-- Divider -->
-                    <div style="width: 1px; height: 50px; background: rgba(0,243,255,0.2);"></div>
-                    
-                    <!-- Streak -->
-                    <div>
-                        <div style="font-family: 'Orbitron', monospace; font-size: 1.8rem; font-weight: 800; color: var(--cyber-yellow); text-shadow: 0 0 10px rgba(255,230,0,0.4); line-height: 1; display: flex; align-items: center; justify-content: center; gap: 4px;">
-                            🔥 <span id="globalStreakValue">0</span>D
-                        </div>
-                        <div style="font-size: 0.75rem; color: #aaa; margin-top: 5px; font-weight: bold; letter-spacing: 1px;">DAILY_STREAK</div>
-                    </div>
+    <main id="main-content" class="app-container">
+        <!-- Compact Neuro Core Progress Strip -->
+        <section class="neuro-core-panel" aria-label="Player progression">
+            <div class="core-stats">
+                <div class="core-stat">
+                    <span class="core-stat-value core-level" id="globalLevelValue">1</span>
+                    <span class="core-stat-label">Level</span>
                 </div>
-                
-                <!-- Rank -->
-                <div style="font-family: 'Orbitron', monospace; font-size: 1.1rem; color: #fff; font-weight: bold; text-shadow: 0 0 10px #fff; letter-spacing: 3px;" id="globalRankValue">
-                    NEURO_INITIATE
+                <div class="core-divider" aria-hidden="true"></div>
+                <div class="core-stat">
+                    <span class="core-stat-value core-streak">
+                        <span class="material-symbols-outlined streak-icon" aria-hidden="true">local_fire_department</span>
+                        <span id="globalStreakValue">0</span>D
+                    </span>
+                    <span class="core-stat-label">Streak</span>
                 </div>
-                
-                <!-- Progress Bar -->
-                <div style="width: 100%; max-width: 450px;">
-                    <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: #aaa; margin-bottom: 5px; font-family: 'Orbitron', monospace;">
-                        <span>XP: <span id="currentLevelXP">0</span> / 1000</span>
-                        <span>MULTIPLIER: <span id="globalMultiplierValue" style="color: var(--cyber-cyan);">1.0x</span></span>
-                    </div>
-                    <div style="width: 100%; height: 8px; background: #000; border: 1px solid rgba(0,243,255,0.3); border-radius: 4px; overflow: hidden; position: relative;">
-                        <div id="globalXPProgressBar" style="width: 0%; height: 100%; background: linear-gradient(90deg, var(--cyber-cyan), var(--cyber-magenta)); transition: width 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);"></div>
-                    </div>
+                <div class="core-divider" aria-hidden="true"></div>
+                <div class="core-stat">
+                    <span class="core-stat-value core-today" id="todayPlaytimeValue">0m</span>
+                    <span class="core-stat-label">Today</span>
                 </div>
             </div>
+
+            <div class="core-progress-col">
+                <div class="core-rank-row">
+                    <span class="core-rank" id="globalRankValue">NEURO INITIATE</span>
+                    <span class="core-mult">MULT <strong id="globalMultiplierValue">1.0x</strong></span>
+                </div>
+                <div class="xp-bar-track" role="progressbar" aria-label="XP progress to next level" aria-valuemin="0" aria-valuemax="1000" aria-valuenow="0" id="xpProgressTrack">
+                    <div class="xp-bar-fill" id="globalXPProgressBar"></div>
+                </div>
+                <div class="core-xp-row">
+                    <span><strong id="currentLevelXP">0</strong> / 1000 XP</span>
+                    <span id="totalXPValue">0 total</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- PWA Installation Banner -->
+        <section id="pwaInstallPanel" class="pwa-banner" aria-label="Install app" hidden>
+            <div class="pwa-banner-info">
+                <img src="icons/icon-192.png" alt="NEURO_HUB app icon" class="pwa-icon" width="44" height="44">
+                <div>
+                    <div class="pwa-title">INSTALL <span>NEURO_HUB</span></div>
+                    <p class="pwa-desc">Launch games instantly from your home screen with offline play support.</p>
+                </div>
+            </div>
+            <div class="pwa-banner-actions">
+                <button type="button" id="pwaInstallBtn" class="cyber-btn">INSTALL</button>
+                <button type="button" id="pwaDismissBtn" class="icon-btn" aria-label="Dismiss install banner">
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Discovery Toolbar: Search, Category Filters, Random Game -->
+        <section class="discovery-bar" aria-label="Filter and search games">
+            <div class="search-row">
+                <div class="search-wrap">
+                    <label for="gameSearch" class="visually-hidden">Search games</label>
+                    <span class="material-symbols-outlined search-icon" aria-hidden="true">search</span>
+                    <input type="search" id="gameSearch" class="cyber-input search-input" placeholder="Search 19 games..." autocomplete="off">
+                </div>
+                <button type="button" id="btnRandomGame" class="cyber-btn random-btn">
+                    <span class="material-symbols-outlined" aria-hidden="true">casino</span>
+                    <span>Random</span>
+                </button>
+            </div>
+            <div class="filter-pills" role="group" aria-label="Filter by category">
+                <button type="button" class="filter-pill is-active" data-filter="all" aria-pressed="true">All <span class="pill-count">19</span></button>
+                <button type="button" class="filter-pill" data-filter="word" aria-pressed="false">Word <span class="pill-count">6</span></button>
+                <button type="button" class="filter-pill" data-filter="logic" aria-pressed="false">Logic <span class="pill-count">6</span></button>
+                <button type="button" class="filter-pill" data-filter="arcade" aria-pressed="false">Arcade <span class="pill-count">4</span></button>
+                <button type="button" class="filter-pill" data-filter="calm" aria-pressed="false">Calm &amp; Focus <span class="pill-count">3</span></button>
+            </div>
+            <p class="visually-hidden" id="searchStatus" aria-live="polite"></p>
+        </section>
+
+        <!-- Section: Favorite Games (Dynamic) -->
+        <section id="favoritesSection" aria-labelledby="favoritesHeading">
+            <h2 id="favoritesHeading" class="section-title">Favorites &amp; Most Played</h2>
+            <div id="favoritesGrid" class="game-grid"></div>
+        </section>
+
+        <!-- Section: All Games -->
+        <section aria-labelledby="allModulesHeading">
+            <h2 id="allModulesHeading" class="section-title">All Modules</h2>
+            <div id="allGamesGrid" class="game-grid">
+
+                <!-- 1. Anxiety -->
+                <a class="cyber-card" href="anxiety3/index.html" data-game-id="anxiety" data-category="calm">
+                    <div class="card-media bg-anxiety">
+                        <span class="card-badge">Calm</span>
+                        <span class="card-plays" hidden></span>
+                        <span class="material-symbols-outlined card-icon" aria-hidden="true">sentiment_worried</span>
+                    </div>
+                    <div class="card-content">
+                        <h3 class="card-title">Anxiety</h3>
+                        <p class="card-desc">Fast-paced block matching under shifting cognitive load.</p>
+                        <span class="play-btn">Play</span>
+                    </div>
+                </a>
+
+                <!-- 2. Dyslexia -->
+                <a class="cyber-card" href="anxiety3/dyslexia.html" data-game-id="dyslexia" data-category="word">
+                    <div class="card-media bg-dyslexia">
+                        <span class="card-badge">Word</span>
+                        <span class="card-plays" hidden></span>
+                        <span class="material-symbols-outlined card-icon" aria-hidden="true">spellcheck</span>
+                    </div>
+                    <div class="card-content">
+                        <h3 class="card-title">Dyslexia</h3>
+                        <p class="card-desc">Accessible falling-letter word builder with forgiving pacing.</p>
+                        <span class="play-btn">Play</span>
+                    </div>
+                </a>
+
+                <!-- 3. Discalculia -->
+                <a class="cyber-card" href="anxiety3/discalculia.html" data-game-id="discalculia" data-category="logic">
+                    <div class="card-media bg-discalculia">
+                        <span class="card-badge">Logic</span>
+                        <span class="card-plays" hidden></span>
+                        <span class="material-symbols-outlined card-icon" aria-hidden="true">calculate</span>
+                    </div>
+                    <div class="card-content">
+                        <h3 class="card-title">Discalculia</h3>
+                        <p class="card-desc">Equation builder puzzle with clear order-of-operations guides.</p>
+                        <span class="play-btn">Play</span>
+                    </div>
+                </a>
+
+                <!-- 4. Cryptograms -->
+                <a class="cyber-card" href="cryptograms/index.html" data-game-id="cryptograms" data-category="word">
+                    <div class="card-media bg-crypto">
+                        <span class="card-badge">Word</span>
+                        <span class="card-plays" hidden></span>
+                        <span class="material-symbols-outlined card-icon" aria-hidden="true">lock</span>
+                    </div>
+                    <div class="card-content">
+                        <h3 class="card-title">Cryptograms</h3>
+                        <p class="card-desc">Decode substitution ciphers across curated quotes.</p>
+                        <span class="play-btn">Decrypt</span>
+                    </div>
+                </a>
+
+                <!-- 5. HexEnergy -->
+                <a class="cyber-card" href="hexenergy/index.html" data-game-id="hexenergy" data-category="logic">
+                    <div class="card-media bg-hex">
+                        <span class="card-badge">Logic</span>
+                        <span class="card-plays" hidden></span>
+                        <span class="material-symbols-outlined card-icon" aria-hidden="true">hexagon</span>
+                    </div>
+                    <div class="card-content">
+                        <h3 class="card-title">HexEnergy</h3>
+                        <p class="card-desc">Rotate hex, square, and octagon tiles to energize every node.</p>
+                        <span class="play-btn">Connect</span>
+                    </div>
+                </a>
+
+                <!-- 6. Wordle -->
+                <a class="cyber-card" href="wordle/index.html" data-game-id="wordle" data-category="word">
+                    <div class="card-media bg-wordle">
+                        <span class="card-badge">Word</span>
+                        <span class="card-plays" hidden></span>
+                        <span class="material-symbols-outlined card-icon" aria-hidden="true">grid_view</span>
+                    </div>
+                    <div class="card-content">
+                        <h3 class="card-title">Wordle</h3>
+                        <p class="card-desc">Five-letter deduction with streaks, definitions, and sharing.</p>
+                        <span class="play-btn">Guess</span>
+                    </div>
+                </a>
+
+                <!-- 7. Gem Rush -->
+                <a class="cyber-card" href="bejewelled/index.html" data-game-id="bejewelled" data-category="arcade">
+                    <div class="card-media bg-gem">
+                        <span class="card-badge">Arcade</span>
+                        <span class="card-plays" hidden></span>
+                        <span class="material-symbols-outlined card-icon" aria-hidden="true">diamond</span>
+                    </div>
+                    <div class="card-content">
+                        <h3 class="card-title">Gem Rush</h3>
+                        <p class="card-desc">Swipe-friendly Match-3 with power gems and cascades.</p>
+                        <span class="play-btn">Match</span>
+                    </div>
+                </a>
+
+                <!-- 8. Lexicon Drop -->
+                <a class="cyber-card" href="lexicondrop/index.html" data-game-id="lexicondrop" data-category="word">
+                    <div class="card-media bg-lexicon">
+                        <span class="card-badge">Word</span>
+                        <span class="card-plays" hidden></span>
+                        <span class="material-symbols-outlined card-icon" aria-hidden="true">sort_by_alpha</span>
+                    </div>
+                    <div class="card-content">
+                        <h3 class="card-title">Lexicon Drop</h3>
+                        <p class="card-desc">Chain falling letters into words and unlock relic upgrades.</p>
+                        <span class="play-btn">Spell</span>
+                    </div>
+                </a>
+
+                <!-- 9. Lights Out -->
+                <a class="cyber-card" href="lightsout/index.html" data-game-id="lightsout" data-category="logic">
+                    <div class="card-media bg-lightsout">
+                        <span class="card-badge">Logic</span>
+                        <span class="card-plays" hidden></span>
+                        <span class="material-symbols-outlined card-icon" aria-hidden="true">lightbulb</span>
+                    </div>
+                    <div class="card-content">
+                        <h3 class="card-title">Lights Out</h3>
+                        <p class="card-desc">Flip matrix switches to darken every cell with minimal moves.</p>
+                        <span class="play-btn">Invert</span>
+                    </div>
+                </a>
+
+                <!-- 10. Synapse Flow -->
+                <a class="cyber-card" href="synapseflow/index.html" data-game-id="synapseflow" data-category="logic">
+                    <div class="card-media bg-synapse">
+                        <span class="card-badge">Logic</span>
+                        <span class="card-plays" hidden></span>
+                        <span class="material-symbols-outlined card-icon" aria-hidden="true">grid_on</span>
+                    </div>
+                    <div class="card-content">
+                        <h3 class="card-title">Synapse Flow</h3>
+                        <p class="card-desc">Classic sliding tile puzzle across 3×3, 4×4, and 5×5 grids.</p>
+                        <span class="play-btn">Slide</span>
+                    </div>
+                </a>
+
+                <!-- 11. Cluster Purge -->
+                <a class="cyber-card" href="clusterpurge/index.html" data-game-id="clusterpurge" data-category="arcade">
+                    <div class="card-media bg-cluster">
+                        <span class="card-badge">Arcade</span>
+                        <span class="card-plays" hidden></span>
+                        <span class="material-symbols-outlined card-icon" aria-hidden="true">bubble_chart</span>
+                    </div>
+                    <div class="card-content">
+                        <h3 class="card-title">Cluster Purge</h3>
+                        <p class="card-desc">Physics marble popping with bombs, lasers, and rainbows.</p>
+                        <span class="play-btn">Purge</span>
+                    </div>
+                </a>
+
+                <!-- 12. Signal Merge -->
+                <a class="cyber-card" href="signalmerge/index.html" data-game-id="signalmerge" data-category="arcade">
+                    <div class="card-media bg-signal">
+                        <span class="card-badge">Arcade</span>
+                        <span class="card-plays" hidden></span>
+                        <span class="material-symbols-outlined card-icon" aria-hidden="true">merge_type</span>
+                    </div>
+                    <div class="card-content">
+                        <h3 class="card-title">Signal Merge</h3>
+                        <p class="card-desc">Slide and double matching nodes on the road to 2048.</p>
+                        <span class="play-btn">Merge</span>
+                    </div>
+                </a>
+
+                <!-- 13. Memory Pulse -->
+                <a class="cyber-card" href="memorypulse/index.html" data-game-id="memorypulse" data-category="calm">
+                    <div class="card-media bg-memory">
+                        <span class="card-badge">Calm</span>
+                        <span class="card-plays" hidden></span>
+                        <span class="material-symbols-outlined card-icon" aria-hidden="true">memory</span>
+                    </div>
+                    <div class="card-content">
+                        <h3 class="card-title">Memory Pulse</h3>
+                        <p class="card-desc">Audio-visual sequence recall with keyboard shortcuts.</p>
+                        <span class="play-btn">Pulse</span>
+                    </div>
+                </a>
+
+                <!-- 14. Pixel Decode -->
+                <a class="cyber-card" href="pixeldecode/index.html" data-game-id="pixeldecode" data-category="logic">
+                    <div class="card-media bg-pixel">
+                        <span class="card-badge">Logic</span>
+                        <span class="card-plays" hidden></span>
+                        <span class="material-symbols-outlined card-icon" aria-hidden="true">grid_3x3</span>
+                    </div>
+                    <div class="card-content">
+                        <h3 class="card-title">Pixel Decode</h3>
+                        <p class="card-desc">Nonogram logic grids with drag-paint and clue tracking.</p>
+                        <span class="play-btn">Decode</span>
+                    </div>
+                </a>
+
+                <!-- 15. Minesweeper Zen -->
+                <a class="cyber-card" href="minesweeperzen/index.html" data-game-id="minesweeperzen" data-category="calm">
+                    <div class="card-media bg-mine">
+                        <span class="card-badge">Calm</span>
+                        <span class="card-plays" hidden></span>
+                        <span class="material-symbols-outlined card-icon" aria-hidden="true">flag</span>
+                    </div>
+                    <div class="card-content">
+                        <h3 class="card-title">Minesweeper Zen</h3>
+                        <p class="card-desc">Proximity deduction with chording and custom board sizes.</p>
+                        <span class="play-btn">Sweep</span>
+                    </div>
+                </a>
+
+                <!-- 16. Spelling Bee -->
+                <a class="cyber-card" href="spellingbee/index.html" data-game-id="spellingbee" data-category="word">
+                    <div class="card-media bg-spelling">
+                        <span class="card-badge">Word</span>
+                        <span class="card-plays" hidden></span>
+                        <span class="material-symbols-outlined card-icon" aria-hidden="true">volume_up</span>
+                    </div>
+                    <div class="card-content">
+                        <h3 class="card-title">Spelling Bee</h3>
+                        <p class="card-desc">Spoken vocabulary trainer graded from early reader to pro.</p>
+                        <span class="play-btn">Listen</span>
+                    </div>
+                </a>
+
+                <!-- 17. Tetraflow -->
+                <a class="cyber-card" href="tetris/index.html" data-game-id="tetris" data-category="arcade">
+                    <div class="card-media bg-tetris">
+                        <span class="card-badge">Arcade</span>
+                        <span class="card-plays" hidden></span>
+                        <span class="material-symbols-outlined card-icon" aria-hidden="true">widgets</span>
+                    </div>
+                    <div class="card-content">
+                        <h3 class="card-title">Tetraflow</h3>
+                        <p class="card-desc">Modern falling-block stacker with hold, ghost, and cascade mode.</p>
+                        <span class="play-btn">Stack</span>
+                    </div>
+                </a>
+
+                <!-- 18. GeoSnap -->
+                <a class="cyber-card" href="geopuzzle/index.html" data-game-id="geosnap" data-category="logic">
+                    <div class="card-media bg-geosnap">
+                        <span class="card-badge">Logic</span>
+                        <span class="card-plays" hidden></span>
+                        <span class="material-symbols-outlined card-icon" aria-hidden="true">extension</span>
+                    </div>
+                    <div class="card-content">
+                        <h3 class="card-title">GeoSnap</h3>
+                        <p class="card-desc">Reassemble procedurally sliced geometric puzzles.</p>
+                        <span class="play-btn">Snap</span>
+                    </div>
+                </a>
+
+                <!-- 19. Crossword -->
+                <a class="cyber-card" href="crossword/index.html" data-game-id="crossword" data-category="word">
+                    <div class="card-media bg-crossword">
+                        <span class="card-badge">Word</span>
+                        <span class="card-plays" hidden></span>
+                        <span class="material-symbols-outlined card-icon" aria-hidden="true">border_all</span>
+                    </div>
+                    <div class="card-content">
+                        <h3 class="card-title">Crossword</h3>
+                        <p class="card-desc">Themed procedural crosswords with hints and difficulty tiers.</p>
+                        <span class="play-btn">Solve</span>
+                    </div>
+                </a>
+
+            </div>
+
+            <div id="emptyState" class="empty-state" hidden>
+                <span class="material-symbols-outlined empty-icon" aria-hidden="true">search_off</span>
+                <p>No modules match your search.</p>
+                <button type="button" id="btnResetFilters" class="cyber-btn">Reset Filters</button>
+            </div>
+        </section>
+    </main>
+
+    <footer class="hub-footer">
+        <p>NEURO_HUB &bull; 19 Accessible Games &bull; Progress saves locally in your browser</p>
+    </footer>
+
+    <!-- Native Digital Wellbeing & Accessibility Dialog -->
+    <dialog id="wellbeingDialog" class="cyber-dialog" closedby="any" aria-labelledby="wellbeingDialogTitle">
+        <div class="dialog-header">
+            <h2 id="wellbeingDialogTitle" class="dialog-title">
+                <span class="material-symbols-outlined" aria-hidden="true">health_and_safety</span>
+                Wellbeing &amp; Preferences
+            </h2>
+            <button type="button" class="icon-btn" id="btnCloseWellbeing" aria-label="Close dialog">
+                <span class="material-symbols-outlined" aria-hidden="true">close</span>
+            </button>
         </div>
 
-        <!-- Digital Wellbeing Settings -->
-        <div class="settings-panel" style="margin-top: 0; margin-bottom: 3rem; background: rgba(0,0,0,0.6); padding: 20px; border-radius: 8px; border: 1px solid var(--cyber-cyan);">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px;">
+        <div class="dialog-body">
+            <div class="wellbeing-summary" id="wellbeingSummary">
                 <div>
-                    <div style="font-weight: 900; color: var(--cyber-cyan); font-size: 1.2rem; display: flex; align-items: center; gap: 8px;">
-                        <span class="material-symbols-outlined">health_and_safety</span> DIGITAL WELLBEING
-                    </div>
-                    <div style="font-size: 0.85rem; color: #aaa; margin-top: 5px;">ADHD-friendly lockouts to prevent hyperfocus. Settings auto-save.</div>
+                    <span class="summary-label">Playtime Today</span>
+                    <strong class="summary-val" id="summaryTodayTime">0 min</strong>
+                </div>
+                <div>
+                    <span class="summary-label">Top Module Today</span>
+                    <strong class="summary-val" id="summaryTopGame">—</strong>
+                </div>
+            </div>
+
+            <div class="dialog-row">
+                <div>
+                    <label for="wellbeingToggle" class="dialog-label-main">Enable Playtime Limits</label>
+                    <p class="dialog-hint">ADHD-friendly lockouts to prevent hyperfocus. Auto-saves.</p>
                 </div>
                 <label class="switch">
                     <input type="checkbox" id="wellbeingToggle">
@@ -81,363 +450,47 @@
                 </label>
             </div>
 
-            <div id="wellbeingConfig" style="display: none; flex-direction: column; gap: 15px; border-top: 1px solid #444; padding-top: 20px; margin-top: 15px;">
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
-                    <div>
-                        <label style="display: block; font-size: 0.8rem; color: var(--cyber-cyan); margin-bottom: 4px;">TOTAL DAILY LIMIT (MINS)</label>
-                        <input type="number" id="globalLimit" value="60" min="0" class="cyber-input" style="width: 100%;">
-                        <div style="font-size: 0.7rem; color: #666; margin-top: 4px;">0 = Unlimited</div>
-                    </div>
-                    <div>
-                        <label style="display: block; font-size: 0.8rem; color: var(--cyber-cyan); margin-bottom: 4px;">PER-GAME LIMIT (MINS)</label>
-                        <input type="number" id="gameLimit" value="15" min="0" class="cyber-input" style="width: 100%;">
-                        <div style="font-size: 0.7rem; color: #666; margin-top: 4px;">0 = Unlimited</div>
-                    </div>
-                    <div>
-                        <label style="display: block; font-size: 0.8rem; color: var(--cyber-cyan); margin-bottom: 4px;">DAILY PLAYS PER GAME</label>
-                        <input type="number" id="playLimit" value="0" min="0" class="cyber-input" style="width: 100%;">
-                        <div style="font-size: 0.7rem; color: #666; margin-top: 4px;">0 = Unlimited. E.g., 1 = Play once per day.</div>
-                    </div>
-                    <div>
-                        <label style="display: block; font-size: 0.8rem; color: #ff3333; margin-bottom: 4px; text-shadow: 0 0 5px #ff3333;">STRICT CUTOFF TIME</label>
-                        <input type="time" id="cutoffTime" class="cyber-input" style="width: 100%; border-color: #ff3333; color: #ff3333;">
-                        <div style="font-size: 0.7rem; color: #666; margin-top: 4px;">Locks all games until tomorrow</div>
-                    </div>
+            <div id="wellbeingConfig" class="wellbeing-grid" hidden>
+                <div class="field">
+                    <label for="globalLimit" class="field-label">Total Daily Limit (mins)</label>
+                    <input type="number" id="globalLimit" value="60" min="0" max="720" class="cyber-input">
+                    <span class="field-hint">0 = Unlimited</span>
                 </div>
+                <div class="field">
+                    <label for="gameLimit" class="field-label">Per-Game Limit (mins)</label>
+                    <input type="number" id="gameLimit" value="15" min="0" max="240" class="cyber-input">
+                    <span class="field-hint">0 = Unlimited</span>
+                </div>
+                <div class="field">
+                    <label for="playLimit" class="field-label">Daily Plays Per Game</label>
+                    <input type="number" id="playLimit" value="0" min="0" max="100" class="cyber-input">
+                    <span class="field-hint">0 = Unlimited</span>
+                </div>
+                <div class="field">
+                    <label for="cutoffTime" class="field-label field-label-danger">Strict Cutoff Time</label>
+                    <input type="time" id="cutoffTime" class="cyber-input field-input-danger">
+                    <span class="field-hint">Locks all games until tomorrow</span>
+                </div>
+            </div>
+
+            <div class="dialog-divider"></div>
+
+            <div class="dialog-row">
+                <div>
+                    <label for="reducedMotionToggle" class="dialog-label-main">Reduce Motion</label>
+                    <p class="dialog-hint">Minimize hover transforms and decorative movement.</p>
+                </div>
+                <label class="switch">
+                    <input type="checkbox" id="reducedMotionToggle">
+                    <span class="slider"></span>
+                </label>
             </div>
         </div>
-
-        <!-- PWA Installation Banner -->
-        <div id="pwaInstallPanel" style="display: none; margin-top: 0; margin-bottom: 3rem; background: rgba(10, 10, 31, 0.95); border: 1px solid var(--cyber-cyan); padding: 20px; border-radius: 8px; position: relative; box-shadow: 0 0 15px rgba(0, 243, 255, 0.25);">
-            <div style="position: absolute; top: -12px; left: 20px; background: var(--cyber-bg); padding: 0 10px; color: var(--cyber-cyan); font-family: 'Orbitron', sans-serif; font-size: 0.8rem; font-weight: bold; border-left: 1px solid var(--cyber-cyan); border-right: 1px solid var(--cyber-cyan);">
-                PWA_MODULE
-            </div>
-            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
-                <div style="display: flex; align-items: center; gap: 15px;">
-                    <img src="icons/icon-192.png" alt="NEURO_HUB" style="width: 50px; height: 50px; border-radius: 8px; border: 1px solid var(--cyber-magenta); box-shadow: 0 0 10px rgba(255, 0, 255, 0.4);">
-                    <div>
-                        <div style="font-family: 'Orbitron', sans-serif; font-weight: 900; color: #fff; font-size: 1.1rem; letter-spacing: 1px;">
-                            INSTALL <span style="color: var(--cyber-cyan); text-shadow: var(--neon-cyan-glow);">NEURO_HUB</span>
-                        </div>
-                        <div style="font-size: 0.8rem; color: #ccc; margin-top: 3px;">Launch games instantly from your home screen with offline play support.</div>
-                    </div>
-                </div>
-                <button id="pwaInstallBtn" class="cyber-btn" 
-                        onmouseover="this.style.background='var(--cyber-magenta)'; this.style.color='#000'; this.style.boxShadow='0 0 15px var(--cyber-magenta)'"
-                        onmouseout="this.style.background='transparent'; this.style.color='var(--cyber-magenta)'; this.style.boxShadow='none'"
-                        style="border: 1px solid var(--cyber-magenta); background: transparent; color: var(--cyber-magenta); text-shadow: 0 0 5px rgba(255,0,255,0.5); font-weight: bold; padding: 10px 20px; border-radius: 4px; cursor: pointer; transition: all 0.2s;">
-                    INSTALL_HUB
-                </button>
-            </div>
-        </div>
-
-        <!-- Section: Favorite Games (Dynamic) -->
-        <h2 class="section-title">FAVORITE_MODULES</h2>
-        <div id="favoritesGrid" class="game-grid">
-            <!-- Dynamically populated top 4 games -->
-        </div>
-
-
-        <!-- Section: All Games -->
-        <h2 class="section-title">ALL_MODULES</h2>
-        <div id="allGamesGrid" class="game-grid">
-
-            <!-- Anxiety 3 -->
-            <div class="cyber-card" data-game-id="anxiety" onclick="window.location.href='anxiety3/index.html'">
-                <div class="card-media bg-anxiety">
-                    <span class="material-symbols-outlined card-icon">sentiment_worried</span>
-                </div>
-                <div class="card-content">
-                    <h3 class="card-title">Anxiety</h3>
-                    <p class="card-desc">Visualizing high-stress cognitive loads.</p>
-                    <button class="play-btn">INITIALIZE</button>
-                </div>
-            </div>
-
-            <!-- Dyslexia -->
-            <div class="cyber-card" data-game-id="dyslexia" onclick="window.location.href='anxiety3/dyslexia.html'">
-                <div class="card-media bg-dyslexia">
-                    <span class="material-symbols-outlined card-icon">spellcheck</span>
-                </div>
-                <div class="card-content">
-                    <h3 class="card-title">Dyslexia</h3>
-                    <p class="card-desc">Text processing variance simulation.</p>
-                    <button class="play-btn">READ_DATA</button>
-                </div>
-            </div>
-
-            <!-- Discalculia -->
-            <div class="cyber-card" data-game-id="discalculia" onclick="window.location.href='anxiety3/discalculia.html'">
-                <div class="card-media bg-discalculia">
-                    <span class="material-symbols-outlined card-icon">calculate</span>
-                </div>
-                <div class="card-content">
-                    <h3 class="card-title">Discalculia</h3>
-                    <p class="card-desc">Numeric processing anomaly test.</p>
-                    <button class="play-btn">CALCULATE</button>
-                </div>
-            </div>
-
-            <!-- Cryptograms -->
-            <div class="cyber-card" data-game-id="cryptograms" onclick="window.location.href='cryptograms/index.html'">
-                <div class="card-media bg-crypto">
-                    <span class="material-symbols-outlined card-icon">lock</span>
-                </div>
-                <div class="card-content">
-                    <h3 class="card-title">Cryptogram</h3>
-                    <p class="card-desc">Decryption of obfuscated message streams.</p>
-                    <button class="play-btn">DECRYPT</button>
-                </div>
-            </div>
-
-            <!-- HexEnergy -->
-            <div class="cyber-card" data-game-id="hexenergy" onclick="window.location.href='hexenergy/index.html'">
-                <div class="card-media bg-hex">
-                    <span class="material-symbols-outlined card-icon">hexagon</span>
-                </div>
-                <div class="card-content">
-                    <h3 class="card-title">Hexergy</h3>
-                    <p class="card-desc">Strategic resource management optimization.</p>
-                    <button class="play-btn">OPTIMIZE</button>
-                </div>
-            </div>
-
-            <!-- Wordle -->
-            <div class="cyber-card" data-game-id="wordle" onclick="window.location.href='wordle/index.html'">
-                <div class="card-media bg-wordle">
-                    <span class="material-symbols-outlined card-icon">grid_view</span>
-                </div>
-                <div class="card-content">
-                    <h3 class="card-title">WORDLE</h3>
-                    <p class="card-desc">Five-character pattern matching.</p>
-                    <button class="play-btn">GUESS</button>
-                </div>
-            </div>
-
-            <!-- Gem Rush -->
-            <div class="cyber-card" data-game-id="bejewelled" onclick="window.location.href='bejewelled/index.html'">
-                <div class="card-media bg-gem">
-                    <span class="material-symbols-outlined card-icon">diamond</span>
-                </div>
-                <div class="card-content">
-                    <h3 class="card-title">GEM_RUSH</h3>
-                    <p class="card-desc">Crystalline structure alignment.</p>
-                    <button class="play-btn">ALIGN</button>
-                </div>
-            </div>
-
-            <!-- Lexicon Drop -->
-            <div class="cyber-card" data-game-id="lexicondrop" onclick="window.location.href='lexicondrop/index.html'">
-                <div class="card-media bg-lexicon">
-                    <span class="material-symbols-outlined card-icon">sort_by_alpha</span>
-                </div>
-                <div class="card-content">
-                    <h3 class="card-title">Lexidrop</h3>
-                    <p class="card-desc">Falling linguistic unit organization.</p>
-                    <button class="play-btn">CONNECT</button>
-                </div>
-            </div>
-
-            <!-- Lights Out -->
-            <div class="cyber-card" data-game-id="lightsout" onclick="window.location.href='lightsout/index.html'">
-                <div class="card-media bg-lightsout">
-                    <span class="material-symbols-outlined card-icon">lightbulb</span>
-                </div>
-                <div class="card-content">
-                    <h3 class="card-title">Blackout</h3>
-                    <p class="card-desc">Matrix light state inversion puzzle.</p>
-                    <button class="play-btn">INVERT</button>
-                </div>
-            </div>
-
-            <!-- Synapse Flow -->
-            <div class="cyber-card" data-game-id="synapseflow" onclick="window.location.href='synapseflow/index.html'">
-                <div class="card-media bg-synapse">
-                    <span class="material-symbols-outlined card-icon">grid_on</span>
-                </div>
-                <div class="card-content">
-                    <h3 class="card-title">Sliders</h3>
-                    <p class="card-desc">15-puzzle cognitive slide test.</p>
-                    <button class="play-btn">SHIFT</button>
-                </div>
-            </div>
-
-            <!-- Cluster Purge -->
-            <div class="cyber-card" data-game-id="clusterpurge" onclick="window.location.href='clusterpurge/index.html'">
-                <div class="card-media bg-cluster">
-                    <span class="material-symbols-outlined card-icon">bubble_chart</span>
-                </div>
-                <div class="card-content">
-                    <h3 class="card-title">Clusterpuck</h3>
-                    <p class="card-desc">Color-coded node destruction.</p>
-                    <button class="play-btn">PURGE</button>
-                </div>
-            </div>
-
-            <!-- Signal Merge -->
-            <div class="cyber-card" data-game-id="signalmerge" onclick="window.location.href='signalmerge/index.html'">
-                <div class="card-media bg-signal">
-                    <span class="material-symbols-outlined card-icon">merge_type</span>
-                </div>
-                <div class="card-content">
-                    <h3 class="card-title">Mergery</h3>
-                    <p class="card-desc">Exponential 2048 accumulation.</p>
-                    <button class="play-btn">MERGE</button>
-                </div>
-            </div>
-
-            <!-- Memory Pulse -->
-            <div class="cyber-card" data-game-id="memorypulse" onclick="window.location.href='memorypulse/index.html'">
-                <div class="card-media bg-memory">
-                    <span class="material-symbols-outlined card-icon">memory</span>
-                </div>
-                <div class="card-content">
-                    <h3 class="card-title">Psymon</h3>
-                    <p class="card-desc">Auditory-visual sequence retention.</p>
-                    <button class="play-btn">PULSE</button>
-                </div>
-            </div>
-
-            <!-- Pixel Decode -->
-            <div class="cyber-card" data-game-id="pixeldecode" onclick="window.location.href='pixeldecode/index.html'">
-                <div class="card-media bg-pixel">
-                    <span class="material-symbols-outlined card-icon">grid_3x3</span>
-                </div>
-                <div class="card-content">
-                    <h3 class="card-title">Pixelgram</h3>
-                    <p class="card-desc">Nonogram logic pixel rendering.</p>
-                    <button class="play-btn">DECODE</button>
-                </div>
-            </div>
-
-            <!-- Minesweeper Zen -->
-            <div class="cyber-card" data-game-id="minesweeperzen" onclick="window.location.href='minesweeperzen/index.html'">
-                <div class="card-media bg-mine">
-                    <span class="material-symbols-outlined card-icon">sports_esports</span>
-                </div>
-                <div class="card-content">
-                    <h3 class="card-title">Boom</h3>
-                    <p class="card-desc">Zen-focused proximity deduction.</p>
-                    <button class="play-btn">SWEEP</button>
-                </div>
-            </div>
-
-            <!-- Spelling Bee -->
-            <div class="cyber-card" data-game-id="spellingbee" onclick="window.location.href='spellingbee/index.html'">
-                <div class="card-media bg-spelling">
-                    <span class="material-symbols-outlined card-icon">volume_up</span>
-                </div>
-                <div class="card-content">
-                    <h3 class="card-title">SPELLING_BEE</h3>
-                    <p class="card-desc">Linguistic auditory retention test.</p>
-                    <button class="play-btn">INITIALIZE</button>
-                </div>
-            </div>
-
-            <!-- Tetraflow -->
-            <div class="cyber-card" data-game-id="tetris" onclick="window.location.href='tetris/index.html'">
-                <div class="card-media bg-tetris">
-                    <span class="material-symbols-outlined card-icon">widgets</span>
-                </div>
-                <div class="card-content">
-                    <h3 class="card-title">TETRAFLOW</h3>
-                    <p class="card-desc">Cognitive structural alignment grid.</p>
-                    <button class="play-btn">ALIGN</button>
-                </div>
-            </div>
-
-            <!-- GeoSnap -->
-            <div class="cyber-card" data-game-id="geosnap" onclick="window.location.href='geopuzzle/index.html'">
-                <div class="card-media bg-geosnap">
-                    <span class="material-symbols-outlined card-icon">extension</span>
-                </div>
-                <div class="card-content">
-                    <h3 class="card-title">GeoSnap</h3>
-                    <p class="card-desc">Procedural geometric structural alignment.</p>
-                    <button class="play-btn">ALIGN_GEOM</button>
-                </div>
-            </div>
-
-            <!-- Cyber Crossword -->
-            <div class="cyber-card" data-game-id="crossword" onclick="window.location.href='crossword/index.html'">
-                <div class="card-media bg-crossword">
-                    <span class="material-symbols-outlined card-icon">border_all</span>
-                </div>
-                <div class="card-content">
-                    <h3 class="card-title">Crossword</h3>
-                    <p class="card-desc">Procedural themed crossword solver.</p>
-                    <button class="play-btn">DEFRAGMENT</button>
-                </div>
-            </div>
-
-
-        </div>
-
-
-
-        <button class="cyber-fab" aria-label="Add Game">
-            <span class="material-symbols-outlined" style="font-size: 2rem;">add</span>
-        </button>
-    </div>
+    </dialog>
 
     <script src="shared/settings.js"></script>
+    <script src="timeLimit.js"></script>
     <script src="main.js"></script>
-    <script>
-        // Digital Wellbeing Settings Logic
-        const wbToggle = document.getElementById('wellbeingToggle');
-        const wbConfig = document.getElementById('wellbeingConfig');
-        const iGlobal = document.getElementById('globalLimit');
-        const iGame = document.getElementById('gameLimit');
-        const iPlay = document.getElementById('playLimit');
-        const iCutoff = document.getElementById('cutoffTime');
-
-        if (window.ResponsibleSettings) {
-            const rules = window.ResponsibleSettings.get();
-            wbToggle.checked = rules.enabled;
-            if (rules.enabled) wbConfig.style.display = 'flex';
-            iGlobal.value = rules.globalMinutes;
-            iGame.value = rules.perGameMinutes;
-            iPlay.value = rules.maxPlaysPerGame;
-            iCutoff.value = rules.cutoffTime;
-
-            function saveWB() {
-                window.ResponsibleSettings.set('enabled', wbToggle.checked);
-                window.ResponsibleSettings.set('globalMinutes', parseInt(iGlobal.value) || 0);
-                window.ResponsibleSettings.set('perGameMinutes', parseInt(iGame.value) || 0);
-                window.ResponsibleSettings.set('maxPlaysPerGame', parseInt(iPlay.value) || 0);
-                window.ResponsibleSettings.set('cutoffTime', iCutoff.value);
-            }
-
-            wbToggle.addEventListener('change', (e) => {
-                wbConfig.style.display = e.target.checked ? 'flex' : 'none';
-                saveWB();
-            });
-
-            iGlobal.addEventListener('change', saveWB);
-            iGame.addEventListener('change', saveWB);
-            iPlay.addEventListener('change', saveWB);
-            iCutoff.addEventListener('change', saveWB);
-        }
-
-        // Global Score Subscription for dynamic Neuro Core dashboard
-        if (window.GlobalScore) {
-            const dLevel = document.getElementById('globalLevelValue');
-            const dStreak = document.getElementById('globalStreakValue');
-            const dRank = document.getElementById('globalRankValue');
-            const dCurrentXP = document.getElementById('currentLevelXP');
-            const dMultiplier = document.getElementById('globalMultiplierValue');
-            const dProgressBar = document.getElementById('globalXPProgressBar');
-            
-            window.GlobalScore.subscribe((score) => {
-                if (dLevel) dLevel.innerText = window.GlobalScore.getLevel();
-                if (dStreak) dStreak.innerText = window.GlobalScore.getStreak();
-                if (dRank) dRank.innerText = window.GlobalScore.getRank().replace(/_/g, ' ');
-                if (dCurrentXP) dCurrentXP.innerText = score % 1000;
-                if (dMultiplier) dMultiplier.innerText = window.GlobalScore.getMultiplier().toFixed(1) + 'x';
-                if (dProgressBar) dProgressBar.style.width = window.GlobalScore.getLevelProgress() + '%';
-            });
-        }
-    </script>
 </body>
 
 </html>

@@ -1,75 +1,63 @@
-# Gamey Games Hub 🎮
+# NEURO_HUB (GameyGames)
 
-A collection of accessible, "juicy," and responsible web-based games. This project hosts a suite of puzzle and logic games designed with a focus on clean UI, accessibility (Dyslexia/Discalculia friendly), and satisfying game feel.
+A cybernetic collection of **19 accessible, browser-based puzzle, word, arcade, and calm games** unified by a shared theme, progression system, audio/haptics preferences, and Digital Wellbeing controls.
 
-## 🕹️ The Games
+## Games
 
-### 1. **Gem Rush (Bejewelled Clone)**
-A high-polish Match-3 game featuring:
-- **Juicy Animations**: Simultaneous swaps, physics-based falling gems, and satisfying "clink" sounds.
-- **Swipe Controls**: Fully gesture-supported for mobile play.
-- **Visuals**: 7 distinct procedurally styled gem types and particle explosions.
+### Word & Language (6)
+- **Crossword** (`crossword/`) — Themed procedural crosswords with hints, touch/desktop input modes, and difficulty tiers.
+- **Cryptograms** (`cryptograms/`) — Decode substitution ciphers across curated quotes with smart cursor navigation and mistake checking.
+- **Dyslexia** (`anxiety3/dyslexia.html`) — Accessible falling-letter word builder with forgiving pacing and high-contrast typography.
+- **Lexicon Drop** (`lexicondrop/`) — Chain falling letters into words, trigger cascades, and unlock relic upgrades.
+- **Spelling Bee** (`spellingbee/`) — Spoken vocabulary trainer graded from early reader to pro with TTS speed control.
+- **Wordle** (`wordle/`) — Five-letter deduction using a curated solution pool, full dictionary validation, stats, definitions, and emoji sharing.
 
-### 2. **Wordle**
-A faithful recreation of the classic 5-letter guessing game.
-- **Dictionary**: Uses a robust English dictionary for validation.
-- **Feedback**: Classic Green/Yellow/Gray color coding.
-- **Responsive**: Optimized layout for both Desktop and Mobile devices.
+### Logic & Spatial (6)
+- **Discalculia** (`anxiety3/discalculia.html`) — Equation builder puzzle with clear order-of-operations guides and gentle feedback.
+- **GeoSnap** (`geopuzzle/`) — Reassemble procedurally sliced geometric puzzles onto a snapping coordinate grid.
+- **HexEnergy** (`hexenergy/`) — Rotate hex, square, and octagon tiles to energize every node, with undo, custom seeds, and timers.
+- **Lights Out** (`lightsout/`) — Flip matrix switches to darken every cell with minimal moves and optional auto-solve.
+- **Pixel Decode** (`pixeldecode/`) — Nonogram logic grids supporting drag-paint, run-length clue validation, and 5×5 / 8×8 / 10×10 sizes.
+- **Synapse Flow** (`synapseflow/`) — Classic sliding tile puzzle across 3×3, 4×4, and 5×5 grids with arrow/WASD support.
 
-### 3. **HexEnergy**
-A relaxing logic puzzle about connecting nodes.
-- **Level Editor**: Choose your grid size (3x3 to 10x10) and node shape.
-- **Adaptive Grids**: The game board morphs between **Hexagonal**, **Square**, and **Octagonal** grids based on your settings.
+### Arcade (4)
+- **Cluster Purge** (`clusterpurge/`) — Physics marble popping with bombs, lasers, rainbows, and escalating levels.
+- **Gem Rush** (`bejewelled/`) — Swipe-friendly Match-3 with power gems, board reshuffling, and cascade scoring.
+- **Signal Merge** (`signalmerge/`) — Slide and double matching nodes on the road to 2048 with keyboard and touch controls.
+- **Tetraflow** (`tetris/`) — Modern falling-block stacker with SRS kicks, hold, ghost piece, mobile DAS/ARR, and cascade mode.
 
-### 4. **Dyslexia**
-A word puzzle game designed to be accessible.
-- **Features**: Specialized fonts and high-contrast visuals to aid reading.
-- **Gameplay**: Form words from a jumble of letters with forgiving time mechanics.
+### Calm & Focus (3)
+- **Anxiety** (`anxiety3/`) — Fast-paced block matching under shifting cognitive load with colorblind-friendly toggles.
+- **Memory Pulse** (`memorypulse/`) — Audio-visual sequence recall with ramping tempo and 1–4 / Arrow key controls.
+- **Minesweeper Zen** (`minesweeperzen/`) — Proximity deduction with BFS flood-fill, chording, and clamped custom board sizes.
 
-### 5. **Discalculia**
-A math puzzle game focused on arithmetic and order of operations.
-- **Educational**: gentler visual guides for math operations.
-- **Logic**: Enforces PEMDAS/BODMAS rules with clear feedback.
+## Unified Hub Features
 
-### 6. **Cryptograms**
-Decipher quotes in a distraction-free environment.
-- **UI**: optimized for focus, with dark mode support.
-- **Content**: A vast library of quotes to solve.
+- **NEURO_HUB Shell** (`index.html`, `style.css`, `main.js`): Semantic landmarks, skip link, live search, category filter pills, random launcher, and play-count badges across all 19 games.
+- **Shared Theme & Preferences** (`shared/theme.css`, `shared/settings.js`): Singleton Web Audio synthesizer (`NeuroAudio`), sound/haptics/scanlines/reduced-motion settings, opt-in fullscreen toggle, native `<dialog>` scroll containment & light-dismiss helper, and non-blocking toast notifications.
+- **XP, Levels & Streaks**: Shared local progression tracked across games with rank multipliers and level-up toasts.
+- **Digital Wellbeing** (`timeLimit.js`): Tracks daily playtime and play counts across every game with midnight rollover, optional daily lockout enforcement, and a native Wellbeing `<dialog>` dashboard.
+- **Offline & Packaging**: Service worker (`sw.js`) caches the hub shell and static games for offline play, while `electron-main.js` packages `dist/` as a desktop app.
 
-### 7. **Anxiety**
-A soothing, pressure-free block popping experience designed to reduce stress.
+## Project Structure
 
----
+- `build.js` — Compiles the offline dictionary chunks (`shared/dictionary.js`, `shared/dictionary_meta.json`, `shared/dict/*.json`), builds Vite sub-apps (`cryptograms/`, `anxiety3/`), and copies all static games and shared assets into `dist/`.
+- `shared/` — Shared stylesheet, settings/audio/XP module, and compiled dictionary assets.
+- `netlify/functions/tts.mjs` — Optional serverless TTS proxy used by Spelling Bee.
+- `electron-main.js` — Electron desktop wrapper loading `dist/index.html`.
 
-## 🛡️ Responsible Gaming Mode
+## Getting Started
 
-A core feature of this hub is the **Responsible Gaming Integration**.
-- **Daily Limits**: Users can set a daily playtime limit (default: 60 minutes).
-- **Enforcement**: A shared system (`timeLimit.js`) tracks usage across ALL games. When the limit is reached, a blocking overlay prevents further play until the next day.
-- **Goal**: To promote healthy gaming habits.
-
----
-
-## 🛠️ Technical Details
-
-- **Tech Stack**: HTML5, Vanilla JavaScript, React (Wordle), Tailwind CSS.
-- **Build System**: A custom Node.js build script (`build.js`) that unifies assets from React and Vanilla projects into a single deployable `dist/` folder.
-- **Mobile First**: All games use `100dvh` and touch events to ensure a native-app-like experience on mobile browsers.
-
-## 🚀 How to Run
-
-1. **Clone the repo**
+1. **Install root dependencies**:
    ```bash
-   git clone https://github.com/manosdvd/GameyGames.git
+   npm install
    ```
-2. **Install Dependencies** (for React sub-projects)
+2. **Build everything into `dist/`** (automatically installs dependencies and runs Vite builds for `cryptograms/` and `anxiety3/`):
    ```bash
-   cd cryptograms && npm install
-   cd ../anxiety3 && npm install
+   npm run build
    ```
-3. **Build**
+3. **Preview locally**:
    ```bash
-   node build.js
+   npx serve dist
    ```
-4. **Play**
-   Open `dist/index.html` in your browser.
+   *(Or run `npm start` to launch via Electron.)*

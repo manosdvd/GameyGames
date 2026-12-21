@@ -5,8 +5,8 @@
     <meta name="game-id" content="signalmerge">
     <meta charset="UTF-8">
     <meta name="viewport"
-        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Signal Merge</title>
+        content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Signal Merge | NEURO_HUB</title>
     <script src="../timeLimit.js"></script>
     <script src="../shared/settings.js"></script>
     <link rel="stylesheet" href="../shared/theme.css">
@@ -467,13 +467,15 @@
             // 4 cols: gap counts = 3.
             // Width of tile = 25% - 6px (since 3 * 8 = 24 / 4 = 6)
             // Left offset = col * 25% + col * 2px (wait, let's keep it simple with pure percentages + calc)
-            el.style.left = `calc(${c * 25}% + ${c * 2}px + 2px)`; 
-            el.style.top = `calc(${r * 25}% + ${r * 2}px + 2px)`;
+            el.style.left = `calc(${c * 25}% + ${c * 2}px)`; 
+            el.style.top = `calc(${r * 25}% + ${r * 2}px)`;
             
             el.innerText = val;
             el.id = `tile-${r}-${c}`;
             tilesContainer.appendChild(el);
         }
+
+        let spawnTimer = null;
 
         function renderTiles() {
             tilesContainer.innerHTML = '';
@@ -486,18 +488,28 @@
             }
         }
 
+        function flushPendingSpawn() {
+            if (spawnTimer) {
+                clearTimeout(spawnTimer);
+                spawnTimer = null;
+                spawnTile();
+                checkGameOver();
+            }
+        }
+
         // --- Move Logic ---
         function move(direction) {
+            // Flush any pending 100ms spawn immediately so rapid inputs never desync
+            flushPendingSpawn();
+
             let moved = false;
             let mergeMax = 0;
+            let moveMergePoints = 0;
             
-            // clone board to calculate animations if we wanted, but we'll do simple re-render
             const newBoard = Array(N).fill().map(() => Array(N).fill(0));
             const merged = Array(N).fill().map(() => Array(N).fill(false));
             
-            const traverse = [];
-            for(let i=0; i<N; i++) traverse.push(i);
-            
+            const traverse = [0, 1, 2, 3];
             const traverseR = direction === 'down' ? [...traverse].reverse() : traverse;
             const traverseC = direction === 'right' ? [...traverse].reverse() : traverse;
             
@@ -515,18 +527,19 @@
                         }
                         
                         if (currR + dr >= 0 && currR + dr < N && currC + dc >= 0 && currC + dc < N && newBoard[currR + dr][currC + dc] === board[r][c] && !merged[currR + dr][currC + dc]) {
-                            // Merge
                             newBoard[currR + dr][currC + dc] *= 2;
                             let mergePoints = newBoard[currR + dr][currC + dc];
                             score += mergePoints;
-                            if (window.GlobalScore) window.GlobalScore.add(mergePoints);
+                            moveMergePoints += mergePoints;
                             newBoard[currR][currC] = 0;
                             merged[currR + dr][currC + dc] = true;
                             moved = true;
-                            if (newBoard[currR + dr][currC + dc] > mergeMax) mergeMax = newBoard[currR + dr][currC + dc];
+                            if (mergePoints > mergeMax) mergeMax = mergePoints;
                             
-                            if (newBoard[currR + dr][currC + dc] === 2048 && !hasWon) {
-                                hasWon = true; // Optional logic for continuing
+                            if (mergePoints === 2048 && !hasWon) {
+                                hasWon = true;
+                                window.showNeuroToast?.('2048 REACHED!', '+250 Bonus XP — Keep playing!', 4000);
+                                window.GlobalScore?.add(250);
                             }
                         } else {
                             newBoard[currR][currC] = board[r][c];
@@ -539,16 +552,24 @@
             if (moved) {
                 board = newBoard;
                 scoreCountEl.innerText = score;
-                if (score > best) {
+                const bestNum = parseInt(best, 10) || 0;
+                if (score > bestNum) {
                     best = score;
-                    localStorage.setItem('signalMergeBest', best);
+                    try { localStorage.setItem('signalMergeBest', String(best)); } catch (e) {}
                     bestCountEl.innerText = best;
                 }
                 
-                if (mergeMax > 0) playSound('merge', mergeMax);
-                else playSound('move');
+                if (mergeMax > 0) {
+                    playSound('merge', mergeMax);
+                    window.GameSettings?.vibrate(20);
+                    // Coalesce XP award to once per move (prevents AudioContext churn)
+                    if (window.GlobalScore) {
+                        window.GlobalScore.add(Math.max(2, Math.min(50, Math.round(moveMergePoints / 8))));
+                    }
+                } else {
+                    playSound('move');
+                }
                 
-                // Re-render
                 tilesContainer.innerHTML = '';
                 for(let r=0; r<N; r++){
                     for(let c=0; c<N; c++){
@@ -558,10 +579,11 @@
                     }
                 }
                 
-                setTimeout(() => {
+                spawnTimer = setTimeout(() => {
+                    spawnTimer = null;
                     spawnTile();
                     checkGameOver();
-                }, 100);
+                }, 90);
             }
         }
 
@@ -576,6 +598,7 @@
             }
             if(!movesLeft) {
                 playSound('gameover');
+                window.GameSettings?.vibrate([60, 40, 80]);
                 winTitleTextEl.innerText = "SIGNAL_LOSS";
                 winTitleTextEl.style.color = "var(--cyber-magenta)";
                 winTitleTextEl.style.textShadow = "var(--neon-magenta-glow)";
@@ -584,18 +607,20 @@
             }
         }
 
-        // --- Inputs ---
+        // --- Inputs (Arrows + WASD + Swipe) ---
         document.addEventListener('keydown', e => {
             if (winOverlayEl.classList.contains('show')) return;
-            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) e.preventDefault();
-            if (e.key === 'ArrowUp') move('up');
-            else if (e.key === 'ArrowDown') move('down');
-            else if (e.key === 'ArrowLeft') move('left');
-            else if (e.key === 'ArrowRight') move('right');
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+            const k = e.key;
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(k)) e.preventDefault();
+            if (k === 'ArrowUp' || k === 'w' || k === 'W') move('up');
+            else if (k === 'ArrowDown' || k === 's' || k === 'S') move('down');
+            else if (k === 'ArrowLeft' || k === 'a' || k === 'A') move('left');
+            else if (k === 'ArrowRight' || k === 'd' || k === 'D') move('right');
         });
 
         let touchStartX = 0, touchStartY = 0;
-        boardEl = document.getElementById('game-board'); // reassign just in case
+        const boardEl = document.getElementById('game-board');
         boardEl.addEventListener('touchstart', e => {
             touchStartX = e.changedTouches[0].screenX;
             touchStartY = e.changedTouches[0].screenY;
@@ -609,23 +634,20 @@
             const dy = touchEndY - touchStartY;
             
             if (Math.abs(dx) > Math.abs(dy)) {
-                if (Math.abs(dx) > 30) {
-                    if (dx > 0) move('right');
-                    else move('left');
-                }
+                if (Math.abs(dx) > 30) move(dx > 0 ? 'right' : 'left');
             } else {
-                if (Math.abs(dy) > 30) {
-                    if (dy > 0) move('down');
-                    else move('up');
-                }
+                if (Math.abs(dy) > 30) move(dy > 0 ? 'down' : 'up');
             }
         }, {passive: true});
 
-        btnNew.addEventListener('click', initGame);
-        btnWinRestart.addEventListener('click', initGame);
+        const safeInitGame = () => {
+            if (spawnTimer) { clearTimeout(spawnTimer); spawnTimer = null; }
+            initGame();
+        };
+        btnNew.addEventListener('click', safeInitGame);
+        btnWinRestart.addEventListener('click', safeInitGame);
 
-        // Initialize
-        initGame();
+        safeInitGame();
     </script>
 </body>
 

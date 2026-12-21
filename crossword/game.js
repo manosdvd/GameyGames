@@ -1,88 +1,96 @@
-// Sound Effects Synthesizer using Web Audio API
+// Sound Effects Synthesizer using Web Audio API (respects GameSettings.sound)
 class SoundController {
     constructor() {
         this.ctx = null;
     }
 
+    isEnabled() {
+        return !window.GameSettings || window.GameSettings.get().sound;
+    }
+
     init() {
+        if (!this.isEnabled()) return null;
+        if (window.NeuroAudio) {
+            this.ctx = window.NeuroAudio.getContext();
+            return this.ctx;
+        }
         if (!this.ctx) {
-            this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            this.ctx = new AC();
         }
         if (this.ctx.state === 'suspended') {
-            this.ctx.resume();
+            this.ctx.resume().catch(() => {});
         }
+        return this.ctx;
     }
 
     playSuccess() {
-        this.init();
-        const now = this.ctx.currentTime;
-        const notes = [261.63, 329.63, 392.00, 523.25, 659.25, 783.99, 1046.50]; // C4, E4, G4, C5, E5, G5, C6
+        const ctx = this.init();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const notes = [261.63, 329.63, 392.00, 523.25, 659.25, 783.99, 1046.50];
         notes.forEach((freq, i) => {
-            const osc = this.ctx.createOscillator();
-            const gain = this.ctx.createGain();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
             osc.type = 'sine';
             osc.frequency.setValueAtTime(freq, now + i * 0.08);
-            
-            gain.gain.setValueAtTime(0.12, now + i * 0.08);
+            gain.gain.setValueAtTime(0.11, now + i * 0.08);
             gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.4);
-            
             osc.connect(gain);
-            gain.connect(this.ctx.destination);
+            gain.connect(ctx.destination);
             osc.start(now + i * 0.08);
             osc.stop(now + i * 0.08 + 0.45);
         });
     }
 
     playWordCorrect() {
-        this.init();
-        const now = this.ctx.currentTime;
-        const notes = [523.25, 659.25]; // C5, E5
+        const ctx = this.init();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const notes = [523.25, 659.25];
         notes.forEach((freq, i) => {
-            const osc = this.ctx.createOscillator();
-            const gain = this.ctx.createGain();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
             osc.type = 'sine';
             osc.frequency.setValueAtTime(freq, now + i * 0.08);
-            
             gain.gain.setValueAtTime(0.08, now + i * 0.08);
             gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.25);
-            
             osc.connect(gain);
-            gain.connect(this.ctx.destination);
+            gain.connect(ctx.destination);
             osc.start(now + i * 0.08);
             osc.stop(now + i * 0.08 + 0.3);
         });
     }
 
     playError() {
-        this.init();
-        const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
+        const ctx = this.init();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
         osc.type = 'triangle';
-        osc.frequency.setValueAtTime(110.00, now); // A2 low buzz
-        
-        gain.gain.setValueAtTime(0.15, now);
+        osc.frequency.setValueAtTime(110.00, now);
+        gain.gain.setValueAtTime(0.14, now);
         gain.gain.linearRampToValueAtTime(0.001, now + 0.25);
-        
         osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(ctx.destination);
         osc.start(now);
         osc.stop(now + 0.3);
     }
 
     playClick() {
-        this.init();
-        const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const gain = this.ctx.createGain();
+        const ctx = this.init();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
         osc.type = 'sine';
         osc.frequency.setValueAtTime(900, now);
-        
         gain.gain.setValueAtTime(0.02, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
-        
         osc.connect(gain);
-        gain.connect(this.ctx.destination);
+        gain.connect(ctx.destination);
         osc.start(now);
         osc.stop(now + 0.05);
     }
@@ -312,16 +320,24 @@ let timerInterval = null;
 let timeElapsed = 0;
 let isPaused = false;
 let isSolved = false;
+let revealedGrid = false;
+let genRetries = 0;
 let gridSize = 13;
+
+function isTouchDevice() {
+    return window.matchMedia('(pointer: coarse)').matches || ('ontouchstart' in window && window.innerWidth <= 900);
+}
 
 const sound = new SoundController();
 const generator = new CrosswordGenerator();
 
 // Initialize Game elements on page load
 document.addEventListener('DOMContentLoaded', async () => {
+    setupSoundToggle();
     setupThemeSelector();
     setupDifficultySelector();
     setupEventHandlers();
+    setupVisualViewportOverlay();
     
     // Load local themes & dictionary metadata in parallel
     try {
@@ -336,16 +352,46 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 });
 
+function setupSoundToggle() {
+    const btn = document.getElementById('btn-sound');
+    if (!btn || !window.GameSettings) return;
+    const sync = (state) => {
+        btn.setAttribute('aria-pressed', String(state.sound));
+        const icon = btn.querySelector('.material-symbols-outlined');
+        if (icon) icon.textContent = state.sound ? 'volume_up' : 'volume_off';
+    };
+    window.GameSettings.subscribe(sync);
+    btn.addEventListener('click', () => {
+        const on = window.GameSettings.toggle('sound');
+        if (on) sound.playClick();
+    });
+}
+
+function setupVisualViewportOverlay() {
+    if (!window.visualViewport) return;
+    const overlay = document.getElementById('word-input-overlay');
+    const panel = overlay?.querySelector('.word-input-panel');
+    if (!panel) return;
+    const updatePosition = () => {
+        const vv = window.visualViewport;
+        const offset = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+        overlay.style.paddingBottom = `${offset}px`;
+    };
+    window.visualViewport.addEventListener('resize', updatePosition);
+    window.visualViewport.addEventListener('scroll', updatePosition);
+}
+
 // Selector settings
 function setupThemeSelector() {
     const select = document.getElementById('theme-select');
     const saved = localStorage.getItem('cyber_crossword_theme');
-    if (saved) {
+    if (saved && Array.from(select.options).some(o => o.value === saved)) {
         select.value = saved;
     }
     
     select.addEventListener('change', () => {
         localStorage.setItem('cyber_crossword_theme', select.value);
+        genRetries = 0;
         initializeNewGame();
     });
 }
@@ -353,12 +399,13 @@ function setupThemeSelector() {
 function setupDifficultySelector() {
     const select = document.getElementById('difficulty-select');
     const saved = localStorage.getItem('cyber_crossword_difficulty');
-    if (saved) {
+    if (saved && Array.from(select.options).some(o => o.value === saved)) {
         select.value = saved;
     }
     
     select.addEventListener('change', () => {
         localStorage.setItem('cyber_crossword_difficulty', select.value);
+        genRetries = 0;
         initializeNewGame();
     });
 }
@@ -438,28 +485,17 @@ function setupEventHandlers() {
     });
     
     // Modal Light Dismiss Fallbacks (Safari compatibility)
-    if (!('closedBy' in HTMLDialogElement.prototype)) {
-        [helpModal, document.getElementById('modal-victory')].forEach(modal => {
-            modal.addEventListener('click', (event) => {
-                if (event.target !== modal) return;
-                const rect = modal.getBoundingClientRect();
-                const isInside = (
-                    rect.top <= event.clientY &&
-                    event.clientY <= rect.top + rect.height &&
-                    rect.left <= event.clientX &&
-                    event.clientX <= rect.left + rect.width
-                );
-                if (!isInside) {
-                    modal.close();
-                }
-            });
-        });
-    }
+    [helpModal, document.getElementById('modal-victory')].forEach(modal => {
+        if (window.attachDialogLightDismiss) {
+            window.attachDialogLightDismiss(modal);
+        }
+    });
 
     // Win Modal Action
     document.getElementById('btn-win-new-game').addEventListener('click', () => {
         sound.playClick();
         document.getElementById('modal-victory').close();
+        genRetries = 0;
         initializeNewGame();
     });
 
@@ -489,14 +525,14 @@ function setupEventHandlers() {
         if (!box) return;
         const idx = parseInt(box.dataset.index, 10);
         if (!isNaN(idx) && activeWordCells[idx]) {
-            selectCell(activeWordCells[idx].r, activeWordCells[idx].c);
+            selectCell(activeWordCells[idx].r, activeWordCells[idx].c, { openOverlay: true });
         }
     });
 
     // Desktop: direct keydown on the page (when overlay is NOT open)
     document.addEventListener('keydown', (e) => {
         const overlay = document.getElementById('word-input-overlay');
-        if (!overlay.classList.contains('hidden')) return; // overlay handles it
+        if (!overlay.classList.contains('hidden')) return;
         if (document.getElementById('modal-help').open || document.getElementById('modal-victory').open) return;
         handleKeyboardControlKeys(e);
         handleDesktopKey(e);
@@ -507,25 +543,40 @@ function setupEventHandlers() {
 function initializeNewGame() {
     if (!themesData) return;
     
-    const themeName = document.getElementById('theme-select').value;
+    const themeSelect = document.getElementById('theme-select');
+    const themeName = themesData[themeSelect.value] ? themeSelect.value : 'general';
+    if (themeSelect.value !== themeName) themeSelect.value = themeName;
     const difficultyName = document.getElementById('difficulty-select').value;
     
     const settings = DIFFICULTY_SETTINGS[difficultyName] || DIFFICULTY_SETTINGS.medium;
     gridSize = settings.gridSize;
 
-    // Filter the selected theme's words based on difficulty parameters
-    const filteredWords = filterWordsByDifficulty(themesData[themeName], difficultyName);
+    // After repeated failures, relax word pool to entire theme so generation always succeeds
+    const rawThemeWords = themesData[themeName] || themesData.general || {};
+    const filteredWords = genRetries >= 2 ? rawThemeWords : filterWordsByDifficulty(rawThemeWords, difficultyName);
+    const effectiveGridSize = genRetries >= 3 ? Math.max(settings.gridSize, 13) : settings.gridSize;
+    gridSize = effectiveGridSize;
 
-    const result = generator.generate(filteredWords, settings.gridSize, settings.maxWords);
+    const result = generator.generate(filteredWords, effectiveGridSize, settings.maxWords);
     if (!result) {
-        // Fallback retry
-        console.warn("Failed to generate, retrying with relaxed bounds...");
-        setTimeout(initializeNewGame, 50);
-        return;
+        if (genRetries < 5) {
+            genRetries++;
+            console.warn(`Failed to generate (attempt ${genRetries}), retrying with relaxed bounds...`);
+            setTimeout(initializeNewGame, 30);
+            return;
+        }
+        // Final guaranteed fallback to general medium pool
+        genRetries = 0;
+        const fallbackResult = generator.generate(themesData.general || rawThemeWords, 13, 10);
+        if (!fallbackResult) return;
+        gridSize = 13;
+        currentGrid = fallbackResult.grid;
+        currentPlaced = fallbackResult.placed;
+    } else {
+        genRetries = 0;
+        currentGrid = result.grid;
+        currentPlaced = result.placed;
     }
-
-    currentGrid = result.grid;
-    currentPlaced = result.placed;
 
     // Structure cells and compute numbers
     const processed = setupGridAndClues(currentGrid, currentPlaced);
@@ -536,6 +587,7 @@ function initializeNewGame() {
     timeElapsed = 0;
     isPaused = false;
     isSolved = false;
+    revealedGrid = false;
     activeCell = { r: -1, c: -1 };
     activeDir = 'across';
     activeWordCells = [];
@@ -543,6 +595,7 @@ function initializeNewGame() {
     document.getElementById('pause-screen').classList.add('hidden');
     document.getElementById('btn-pause').querySelector('.pause-icon').classList.remove('hidden');
     document.getElementById('btn-pause').querySelector('.play-icon').classList.add('hidden');
+    closeWordOverlay();
 
     // Build DOM Grid and Clue Columns
     renderGridBoard();
@@ -554,7 +607,7 @@ function initializeNewGame() {
     timerInterval = setInterval(updateTimer, 1000);
     updateTimerDisplay();
 
-    // Focus first playable cell
+    // Focus first playable cell (without opening mobile overlay)
     focusFirstCell();
 }
 
@@ -671,15 +724,12 @@ function renderGridBoard() {
                 // Setup Click Listener
                 div.addEventListener('click', () => {
                     sound.playClick();
+                    const wantOverlay = isTouchDevice();
                     if (activeCell.r === r && activeCell.c === c) {
-                        // Toggle direction
                         toggleActiveDirection();
+                        if (wantOverlay) openWordOverlay(true);
                     } else {
-                        selectCell(r, c);
-                    }
-                    const hiddenInput = document.getElementById('hidden-input');
-                    if (hiddenInput) {
-                        hiddenInput.focus();
+                        selectCell(r, c, { openOverlay: wantOverlay });
                     }
                 });
             }
@@ -706,13 +756,19 @@ function renderCluesList() {
         li.dataset.dir = word.dir;
         li.id = `clue-${word.number}-${word.dir}`;
         
-        li.innerHTML = `<strong>${word.number}</strong> <span>${word.def}</span>`;
+        const strong = document.createElement('strong');
+        strong.textContent = word.number;
+        const span = document.createElement('span');
+        span.textContent = word.def;
+        li.appendChild(strong);
+        li.appendChild(document.createTextNode(' '));
+        li.appendChild(span);
         
         // Listeners for clue list selections
         li.addEventListener('click', () => {
             sound.playClick();
             activeDir = word.dir;
-            selectCell(word.r, word.c);
+            selectCell(word.r, word.c, { openOverlay: isTouchDevice() });
         });
 
         if (word.dir === 'across') {
@@ -726,7 +782,7 @@ function renderCluesList() {
 }
 
 // Select cell and calculate highlight sets
-function selectCell(r, c) {
+function selectCell(r, c, options = {}) {
     if (r < 0 || r >= gridSize || c < 0 || c >= gridSize) return;
     const cell = cellsData[r][c];
     if (cell === null) return;
@@ -744,12 +800,16 @@ function selectCell(r, c) {
     updateHighlightDOM();
     updateActiveClueBar();
 
-    // Open the word-entry overlay (it also focuses the hidden input on mobile)
-    openWordOverlay();
+    if (options.openOverlay) {
+        openWordOverlay(Boolean(options.syncFocus !== false));
+    } else {
+        syncOverlayBoxes();
+    }
 }
 
 // Switch direction on click or toggle trigger
 function toggleActiveDirection() {
+    if (activeCell.r === -1 || activeCell.c === -1) return;
     const cell = cellsData[activeCell.r][activeCell.c];
     if (!cell) return;
 
@@ -868,14 +928,12 @@ function togglePause() {
         pauseScreen.classList.add('hidden');
         pauseBtn.querySelector('.pause-icon').classList.remove('hidden');
         pauseBtn.querySelector('.play-icon').classList.add('hidden');
-        // Re-open overlay for the active cell after unpausing
-        if (activeCell.r !== -1) openWordOverlay();
     }
 }
 
-// ---- Word-Input Overlay helpers ----
+// ---- Word-Input Overlay helpers (touch devices only) ----
 
-function openWordOverlay() {
+function openWordOverlay(focusSync = false) {
     if (activeCell.r === -1 || activeCell.c === -1) return;
     if (isPaused || isSolved) return;
 
@@ -884,29 +942,26 @@ function openWordOverlay() {
     const word = activeDir === 'across' ? cell.acrossWord : cell.downWord;
     if (!word) return;
 
-    // Populate clue bar
     document.getElementById('overlay-clue-label').innerText =
         `${word.number}-${word.dir.toUpperCase()}`;
     document.getElementById('overlay-clue-text').innerText = word.def;
 
-    // Render letter boxes
     renderOverlayBoxes(word);
-
-    // Show overlay
     document.getElementById('word-input-overlay').classList.remove('hidden');
 
-    // Focus the off-screen hidden input so the mobile keyboard opens
     const hiddenInput = document.getElementById('hidden-input');
     if (hiddenInput) {
         hiddenInput.value = " ";
-        // Small delay lets the overlay render first, preventing layout shift
-        requestAnimationFrame(() => hiddenInput.focus());
+        // Synchronous focus preserves user-gesture requirement for iOS Safari keyboard
+        if (focusSync) {
+            hiddenInput.focus({ preventScroll: true });
+        }
     }
 }
 
 function closeWordOverlay() {
-    document.getElementById('word-input-overlay').classList.add('hidden');
-    // Blur the hidden input so the keyboard closes on mobile
+    const overlay = document.getElementById('word-input-overlay');
+    if (overlay) overlay.classList.add('hidden');
     const hiddenInput = document.getElementById('hidden-input');
     if (hiddenInput) hiddenInput.blur();
 }
@@ -919,7 +974,6 @@ function renderOverlayBoxes(word) {
     const dc = word.dir === 'across' ? 1 : 0;
     const len = word.word.length;
 
-    // Use compact sizing for long words
     container.classList.toggle('compact', len > 9);
 
     for (let i = 0; i < len; i++) {
@@ -939,7 +993,6 @@ function renderOverlayBoxes(word) {
         if (letter) box.classList.add('prefilled');
         if (cellData && cellData.state) box.classList.add(cellData.state);
 
-        // Mark current cursor position
         if (r === activeCell.r && c === activeCell.c) {
             box.classList.add('cursor-box');
         }
@@ -948,14 +1001,19 @@ function renderOverlayBoxes(word) {
     }
 }
 
-// Sync overlay boxes after any letter entry or cursor move
+// Sync overlay boxes AND clue bar after any letter entry, cursor move, or direction toggle
 function syncOverlayBoxes() {
     const overlay = document.getElementById('word-input-overlay');
-    if (overlay.classList.contains('hidden')) return;
+    if (!overlay || overlay.classList.contains('hidden')) return;
     const cell = cellsData[activeCell.r]?.[activeCell.c];
     if (!cell) return;
     const word = activeDir === 'across' ? cell.acrossWord : cell.downWord;
-    if (word) renderOverlayBoxes(word);
+    if (word) {
+        document.getElementById('overlay-clue-label').innerText =
+            `${word.number}-${word.dir.toUpperCase()}`;
+        document.getElementById('overlay-clue-text').innerText = word.def;
+        renderOverlayBoxes(word);
+    }
 }
 
 // ---- Keyboard handlers ----
@@ -983,10 +1041,12 @@ function handleKeyboardControlKeys(e) {
     }
 }
 
-// Desktop direct-typing handler (fires when overlay is closed and a letter key is pressed)
+// Desktop direct-typing handler (never intercepts Ctrl/Cmd/Alt shortcuts)
 function handleDesktopKey(e) {
     if (isPaused || isSolved) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (activeCell.r === -1 || activeCell.c === -1) return;
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
 
     const r = activeCell.r;
     const c = activeCell.c;
@@ -1034,7 +1094,6 @@ function handleMobileTextAndBackspace(e) {
     const cell = cellsData[r][c];
 
     if (val.length > 1) {
-        // A character was appended after our space buffer
         const char = val.charAt(val.length - 1).toUpperCase();
         if (/^[A-Z]$/.test(char)) {
             const cellEl = document.querySelector(`.grid-cell[data-row="${r}"][data-col="${c}"]`);
@@ -1050,7 +1109,6 @@ function handleMobileTextAndBackspace(e) {
         hiddenInput.value = " ";
         syncOverlayBoxes();
     } else if (val.length === 0) {
-        // Backspace deleted the space buffer
         const cellEl = document.querySelector(`.grid-cell[data-row="${r}"][data-col="${c}"]`);
         if (cell.input) {
             cell.input = '';
@@ -1171,11 +1229,12 @@ function checkSolveState(scope) {
     };
 
     if (scope === 'letter') {
-        const cell = cellsData[activeCell.r][activeCell.c];
+        if (activeCell.r === -1 || activeCell.c === -1) return;
+        const cell = cellsData[activeCell.r]?.[activeCell.c];
         processCell(cell);
     } else if (scope === 'word') {
         activeWordCells.forEach(coords => {
-            processCell(cellsData[coords.r][coords.c]);
+            processCell(cellsData[coords.r]?.[coords.c]);
         });
     } else if (scope === 'grid') {
         for (let r = 0; r < gridSize; r++) {
@@ -1188,6 +1247,7 @@ function checkSolveState(scope) {
     if (checkedCount > 0) {
         if (hasError) {
             sound.playError();
+            window.GameSettings?.vibrate(40);
         } else {
             sound.playWordCorrect();
         }
@@ -1210,13 +1270,15 @@ function revealState(scope) {
     };
 
     if (scope === 'letter') {
-        const cell = cellsData[activeCell.r][activeCell.c];
+        if (activeCell.r === -1 || activeCell.c === -1) return;
+        const cell = cellsData[activeCell.r]?.[activeCell.c];
         revealCell(cell);
     } else if (scope === 'word') {
         activeWordCells.forEach(coords => {
-            revealCell(cellsData[coords.r][coords.c]);
+            revealCell(cellsData[coords.r]?.[coords.c]);
         });
     } else if (scope === 'grid') {
+        revealedGrid = true;
         for (let r = 0; r < gridSize; r++) {
             for (let c = 0; c < gridSize; c++) {
                 revealCell(cellsData[r][c]);
@@ -1225,13 +1287,23 @@ function revealState(scope) {
     }
 
     updateCluesCompletion();
+    syncOverlayBoxes();
     sound.playWordCorrect();
-    checkCompletion();
+    if (scope !== 'grid') {
+        checkCompletion();
+    } else {
+        clearInterval(timerInterval);
+        closeWordOverlay();
+        isSolved = true;
+        window.showNeuroToast?.('GRID REVEALED', 'Start a new run to earn XP', 3000);
+    }
 }
 
 // Reset inputs
 function resetBoardInputs() {
     sound.playClick();
+    revealedGrid = false;
+    isSolved = false;
     
     for (let r = 0; r < gridSize; r++) {
         for (let c = 0; c < gridSize; c++) {
@@ -1264,25 +1336,28 @@ function checkCompletion() {
         }
     }
 
-    // Solved!
+    if (isSolved) return;
     isSolved = true;
     clearInterval(timerInterval);
+    closeWordOverlay();
     sound.playSuccess();
+    window.GameSettings?.vibrate([40, 30, 60]);
 
-    // Prepare victory data
+    const difficultyName = document.getElementById('difficulty-select').value;
+    if (!revealedGrid && window.GlobalScore) {
+        const xp = difficultyName === 'hard' ? 350 : difficultyName === 'medium' ? 200 : 100;
+        window.GlobalScore.add(xp);
+    }
+
     const m = Math.floor(timeElapsed / 60).toString().padStart(2, '0');
     const s = (timeElapsed % 60).toString().padStart(2, '0');
-    
     document.getElementById('win-time-display').innerText = `${m}:${s}`;
     
     const themeName = document.getElementById('theme-select').value;
     document.getElementById('win-theme-display').innerText = themeName.toUpperCase().replace('_', ' ');
-
-    const difficultyName = document.getElementById('difficulty-select').value;
     document.getElementById('win-difficulty-display').innerText = difficultyName.toUpperCase();
 
-    // Open victory modal with delayed buffer to enjoy visual completion
     setTimeout(() => {
         document.getElementById('modal-victory').showModal();
-    }, 800);
+    }, 650);
 }

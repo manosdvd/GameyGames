@@ -5,8 +5,8 @@
     <meta name="game-id" content="clusterpurge">
     <meta charset="UTF-8">
     <meta name="viewport"
-        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Clusterpuck</title>
+        content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Cluster Purge | NEURO_HUB</title>
     <script src="../timeLimit.js"></script>
     <script src="../shared/settings.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
@@ -173,8 +173,10 @@
             border: 2px solid rgba(0, 243, 255, 0.25);
             border-radius: 8px;
             box-shadow: 0 12px 48px rgba(0, 0, 0, 0.65);
-            width: min(90vw, 47dvh);
-            height: min(115vw, 61dvh);
+            aspect-ratio: 3 / 4;
+            height: min(62dvh, 118vw);
+            width: auto;
+            max-width: 92vw;
             box-sizing: border-box;
             overflow: hidden;
             display: flex;
@@ -570,12 +572,12 @@
             const scaleX = rect.width / render.canvas.width;
             const scaleY = rect.height / render.canvas.height;
             
-            const scrX = rect.left + startX / scaleX;
-            const scrY = rect.top + startY / scaleY;
+            const scrX = rect.left + startX * scaleX;
+            const scrY = rect.top + startY * scaleY;
             
             targetBodies.forEach(b => {
-                const targetScrX = rect.left + b.position.x / scaleX;
-                const targetScrY = rect.top + b.position.y / scaleY;
+                const targetScrX = rect.left + b.position.x * scaleX;
+                const targetScrY = rect.top + b.position.y * scaleY;
                 
                 // Lightning electric links
                 particles.push({
@@ -1037,9 +1039,9 @@
 
         function triggerLevelWin() {
             if (window.GlobalScore) {
-                window.GlobalScore.playDopamineChime();
-                window.GlobalScore.add(500); 
+                window.GlobalScore.add(500);
             }
+            window.GameSettings?.vibrate([40, 30, 60]);
             
             winOverlayEl.classList.add('show');
             winTitleTextEl.innerText = "LEVEL COMPLETE";
@@ -1048,24 +1050,18 @@
             const nextLvl = currentLevel + 1;
             winStatsTextEl.innerText = `LEVEL ${currentLevel} CLEARED!\nBONUS XP: +500\nTOTAL SCORE: ${score}`;
             btnWinRestart.innerText = `PROCEED TO LEVEL ${nextLvl}`;
-            
-            btnWinRestart.onclick = () => {
-                currentLevel = nextLvl;
-                initGame();
-            };
+            btnWinRestart.dataset.nextLevel = String(nextLvl);
         }
 
         function triggerLevelLoss() {
             playSound('over');
+            window.GameSettings?.vibrate([80, 40, 100]);
             winOverlayEl.classList.add('show');
             winTitleTextEl.innerText = "PURGE FAILED";
             winTitleTextEl.style.textShadow = "0 0 20px var(--cyber-magenta), 0 0 35px var(--cyber-magenta)";
             winStatsTextEl.innerText = `MATRIX SATURATED! NO MOVES REMAINING.\nLEVEL REACHED: ${currentLevel}\nFINAL SCORE: ${score}`;
             btnWinRestart.innerText = "RESTART LEVEL";
-            
-            btnWinRestart.onclick = () => {
-                initGame();
-            };
+            btnWinRestart.dataset.nextLevel = String(currentLevel);
         }
 
         function spawnBalls(count) {
@@ -1090,6 +1086,10 @@
         }
 
         function initGame() {
+            if (gameOverCheckTimer) {
+                clearTimeout(gameOverCheckTimer);
+                gameOverCheckTimer = null;
+            }
             winOverlayEl.classList.remove('show');
             noMovesToast.classList.remove('show');
             
@@ -1184,8 +1184,8 @@
                     const rect = render.canvas.getBoundingClientRect();
                     const scaleX = rect.width / render.canvas.width;
                     const scaleY = rect.height / render.canvas.height;
-                    const rx = rect.left + (body.position.x + (Math.random() - 0.5) * radius * 1.5) / scaleX;
-                    const ry = rect.top + (body.position.y + (Math.random() - 0.5) * radius * 1.5) / scaleY;
+                    const rx = rect.left + (body.position.x + (Math.random() - 0.5) * radius * 1.5) * scaleX;
+                    const ry = rect.top + (body.position.y + (Math.random() - 0.5) * radius * 1.5) * scaleY;
                     
                     particles.push({
                         type: 'spark',
@@ -1477,8 +1477,7 @@
         }
 
         // Tap handling
-        render.canvas.addEventListener('mousedown', handleTap);
-        render.canvas.addEventListener('touchstart', handleTap, {passive: true});
+        render.canvas.addEventListener("pointerdown", handleTap);
 
         function handleTap(e) {
             if (levelIsWon) return; 
@@ -1555,8 +1554,8 @@
                 const rect = render.canvas.getBoundingClientRect();
                 const scaleX = rect.width / render.canvas.width;
                 const scaleY = rect.height / render.canvas.height;
-                const pX = rect.left + startBody.position.x / scaleX;
-                const pY = rect.top + startBody.position.y / scaleY;
+                const pX = rect.left + startBody.position.x * scaleX;
+                const pY = rect.top + startBody.position.y * scaleY;
                 
                 particles.push({
                     type: 'ring',
@@ -1591,8 +1590,8 @@
                         Composite.remove(world, bodiesToRemove);
                         
                         bodiesToRemove.forEach(b => {
-                            const screenX = rect.left + b.position.x / scaleX;
-                            const screenY = rect.top + b.position.y / scaleY;
+                            const screenX = rect.left + b.position.x * scaleX;
+                            const screenY = rect.top + b.position.y * scaleY;
                             spawnParticles(screenX, screenY, b.hexColor, 10);
                         });
                         
@@ -1621,8 +1620,8 @@
             const rect = render.canvas.getBoundingClientRect();
             const scaleX = rect.width / render.canvas.width;
             const scaleY = rect.height / render.canvas.height;
-            const sX = rect.left + x / scaleX;
-            const sY = rect.top + y / scaleY;
+            const sX = rect.left + x * scaleX;
+            const sY = rect.top + y * scaleY;
             
             particles.push({
                 type: 'ring',
@@ -1676,7 +1675,7 @@
             const rect = render.canvas.getBoundingClientRect();
             const scaleX = rect.width / render.canvas.width;
             const scaleY = rect.height / render.canvas.height;
-            spawnBombFX(rect.left + x / scaleX, rect.top + y / scaleY);
+            spawnBombFX(rect.left + x * scaleX, rect.top + y * scaleY);
             
             let ticks = 0;
             const popInterval = setInterval(() => {
@@ -1687,8 +1686,8 @@
                     Composite.remove(world, affected);
                     
                     affected.forEach(b => {
-                        const sX = rect.left + b.position.x / scaleX;
-                        const sY = rect.top + b.position.y / scaleY;
+                        const sX = rect.left + b.position.x * scaleX;
+                        const sY = rect.top + b.position.y * scaleY;
                         spawnParticles(sX, sY, b.hexColor, 8);
                     });
                     
@@ -1727,7 +1726,7 @@
             const rect = render.canvas.getBoundingClientRect();
             const scaleX = rect.width / render.canvas.width;
             const scaleY = rect.height / render.canvas.height;
-            spawnLaserFX(rect.left + x / scaleX, rect.top + y / scaleY);
+            spawnLaserFX(rect.left + x * scaleX, rect.top + y * scaleY);
             
             let ticks = 0;
             const popInterval = setInterval(() => {
@@ -1738,8 +1737,8 @@
                     Composite.remove(world, affected);
                     
                     affected.forEach(b => {
-                        const sX = rect.left + b.position.x / scaleX;
-                        const sY = rect.top + b.position.y / scaleY;
+                        const sX = rect.left + b.position.x * scaleX;
+                        const sY = rect.top + b.position.y * scaleY;
                         spawnParticles(sX, sY, b.hexColor, 8);
                     });
                     
@@ -1747,6 +1746,22 @@
                     gameOverCheckTimer = setTimeout(checkGameOver, 1500);
                 }
             }, 16);
+        }
+
+        function getRainbowTargetColorIndex() {
+            const counts = {};
+            let bestColor = 0;
+            let bestCount = -1;
+            Composite.allBodies(world).forEach(b => {
+                if (!b.isStatic && !b.isPowerUp && b.colorIdx !== undefined) {
+                    counts[b.colorIdx] = (counts[b.colorIdx] || 0) + 1;
+                    if (counts[b.colorIdx] > bestCount) {
+                        bestCount = counts[b.colorIdx];
+                        bestColor = b.colorIdx;
+                    }
+                }
+            });
+            return bestColor;
         }
 
         function triggerRainbow(startX, startY) {
@@ -1877,7 +1892,7 @@
             initGame();
         });
         btnRefill.addEventListener('click', triggerRefill);
-        btnWinRestart.addEventListener('click', initGame);
+        btnWinRestart.addEventListener("click", () => { const nl = parseInt(btnWinRestart.dataset.nextLevel, 10); if (!Number.isNaN(nl)) currentLevel = nl; initGame(); });
 
         // Start standard protocol
         initGame();

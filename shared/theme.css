@@ -37,6 +37,15 @@
     --md-sys-color-outline: rgba(0, 243, 255, 0.35);  /* Laser Cyan Outline */
     --md-sys-color-outline-variant: rgba(255, 0, 255, 0.25); /* Laser Magenta Outline */
 
+    /* RGB Channel Tokens (for Tailwind / alpha composition) */
+    --cyber-cyan-rgb: 0 243 255;
+    --cyber-magenta-rgb: 255 0 255;
+    --cyber-yellow-rgb: 255 230 0;
+    --cyber-green: #00ff88;
+    --cyber-green-rgb: 0 255 136;
+    --cyber-bg-rgb: 3 3 12;
+    --cyber-surface-rgb: 10 10 31;
+
     /* MD3 Shape Scale (Material 3 Corners) */
     --md-shape-corner-none: 0px;
     --md-shape-corner-extra-small: 4px;
@@ -59,14 +68,17 @@
     --cyber-glow-cyan: 0 0 12px rgba(0, 243, 255, 0.45), 0 0 24px rgba(0, 243, 255, 0.2);
     --cyber-glow-magenta: 0 0 12px rgba(255, 0, 255, 0.45), 0 0 24px rgba(255, 0, 255, 0.2);
     --cyber-glow-yellow: 0 0 10px rgba(255, 230, 0, 0.45);
+    --neon-cyan-glow: 0 0 10px var(--cyber-cyan), 0 0 20px rgba(0, 243, 255, 0.35);
+    --neon-magenta-glow: 0 0 10px var(--cyber-magenta), 0 0 20px rgba(255, 0, 255, 0.35);
+    --neon-yellow-glow: 0 0 10px var(--cyber-yellow), 0 0 18px rgba(255, 230, 0, 0.35);
     
-    --cyber-glass-bg: rgba(10, 10, 31, 0.7);
+    --cyber-glass-bg: rgba(10, 10, 31, 0.72);
     --cyber-glass-blur: blur(14px) saturate(180%);
     --cyber-glass-border: 1px solid rgba(0, 243, 255, 0.25);
     --cyber-glass-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.08), 0 8px 32px 0 rgba(0, 0, 0, 0.6);
 
-    --transition-standard: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-    --transition-bounce: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    --transition-standard: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-bounce: all 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
 /* ==========================================================================
@@ -84,19 +96,29 @@ body {
     font-family: 'Roboto', sans-serif;
     margin: 0;
     padding: 0;
-    transition: var(--transition-standard);
-    min-height: 100vh;
+    transition: background-color 0.22s ease, color 0.22s ease;
+    min-height: 100dvh;
 }
 
 /* Scanlines overlay */
 .scanlines {
     position: fixed;
-    top: 0; left: 0; width: 100vw; height: 100vh;
-    background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.15) 50%);
+    top: 0; left: 0; width: 100vw; height: 100dvh;
+    background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.14) 50%);
     background-size: 100% 4px;
     pointer-events: none;
     z-index: 9999;
-    opacity: 0.8;
+    opacity: 0.32;
+}
+
+body.no-scanlines .scanlines {
+    display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .scanlines {
+        opacity: 0.12;
+    }
 }
 
 h1, h2, h3, h4, h5, h6 {
@@ -104,6 +126,25 @@ h1, h2, h3, h4, h5, h6 {
     font-weight: 700;
     letter-spacing: 1.5px;
     text-transform: uppercase;
+}
+
+/* Accessible visually hidden helper */
+.visually-hidden:where(:not(:focus-within, :active)) {
+    position: absolute !important;
+    clip-path: inset(50%) !important;
+    overflow: hidden !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    white-space: nowrap !important;
+}
+
+/* Global accessible focus ring */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--cyber-cyan);
+    outline-offset: 3px;
 }
 
 /* Scrollbars */
@@ -366,4 +407,161 @@ h1, h2, h3, h4, h5, h6 {
 
 .btn-restart:active {
     transform: scale(0.96) !important;
+}
+
+/* ==========================================================================
+   SHARED PILL TOGGLE SWITCH (MD3 Switch)
+   ========================================================================== */
+
+.switch {
+    position: relative;
+    display: inline-block;
+    width: 52px;
+    height: 30px;
+    flex-shrink: 0;
+}
+
+.switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+    position: absolute;
+}
+
+.slider {
+    position: absolute;
+    cursor: pointer;
+    inset: 0;
+    background-color: rgba(255, 255, 255, 0.08);
+    transition: background-color 0.25s ease, border-color 0.25s ease;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: var(--md-shape-corner-full);
+}
+
+.slider::before {
+    position: absolute;
+    content: "";
+    height: 20px;
+    width: 20px;
+    left: 4px;
+    bottom: 4px;
+    background-color: #9aa7b8;
+    transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.25s ease;
+    border-radius: var(--md-shape-corner-full);
+}
+
+.switch input:checked + .slider {
+    background-color: rgba(0, 243, 255, 0.18);
+    border-color: var(--cyber-cyan);
+}
+
+.switch input:checked + .slider::before {
+    transform: translateX(22px);
+    background-color: var(--cyber-cyan);
+    box-shadow: var(--cyber-glow-cyan);
+}
+
+.switch input:focus-visible + .slider {
+    outline: 2px solid var(--cyber-cyan);
+    outline-offset: 3px;
+}
+
+/* ==========================================================================
+   NATIVE <dialog> SCROLL CONTAINMENT
+   ========================================================================== */
+
+dialog:modal {
+    overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background: rgba(3, 3, 12, 0.78);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+
+/* ==========================================================================
+   NON-BLOCKING TOAST NOTIFICATIONS (Level-Up / Status)
+   ========================================================================== */
+
+.neuro-toast-region {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100000;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: min(92vw, 420px);
+}
+
+.neuro-toast {
+    background: rgba(10, 10, 31, 0.94);
+    border: 1px solid var(--cyber-cyan);
+    border-radius: var(--md-shape-corner-full);
+    padding: 10px 24px;
+    box-shadow: 0 0 24px rgba(0, 243, 255, 0.35), 0 10px 30px rgba(0, 0, 0, 0.6);
+    text-align: center;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    animation: neuroToastIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+.neuro-toast-title {
+    font-family: 'Orbitron', sans-serif;
+    font-weight: 800;
+    font-size: 0.9rem;
+    letter-spacing: 2px;
+    color: var(--cyber-yellow);
+    text-shadow: var(--neon-yellow-glow);
+}
+
+.neuro-toast-sub {
+    font-family: 'Roboto', sans-serif;
+    font-size: 0.75rem;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--cyber-cyan);
+    margin-top: 2px;
+}
+
+@keyframes neuroToastIn {
+    from {
+        opacity: 0;
+        transform: translateY(-14px) scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+/* ==========================================================================
+   REDUCED MOTION SUPPORT
+   ========================================================================== */
+
+body.reduce-motion .cyber-btn:hover,
+body.reduce-motion .back-btn:hover,
+body.reduce-motion .icon-btn:hover,
+body.reduce-motion .btn-restart:hover,
+body.reduce-motion .cyber-card:hover {
+    transform: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cyber-btn:hover,
+    .back-btn:hover,
+    .icon-btn:hover,
+    .btn-restart:hover,
+    .cyber-card:hover {
+        transform: none !important;
+    }
+    .neuro-toast {
+        animation: none;
+    }
 }

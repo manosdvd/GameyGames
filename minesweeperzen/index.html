@@ -5,8 +5,8 @@
     <meta name="game-id" content="minesweeperzen">
     <meta charset="UTF-8">
     <meta name="viewport"
-        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Minesweeper Zen</title>
+        content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Minesweeper Zen | NEURO_HUB</title>
     <script src="../timeLimit.js"></script>
     <script src="../shared/settings.js"></script>
     <link rel="stylesheet" href="../shared/theme.css">
@@ -75,7 +75,7 @@
             flex: 1;
             min-height: 0; /* allow flex child to shrink below content size */
             width: 100%;
-            overflow: hidden;
+            overflow: auto;
             display: flex;
             padding: 10px;
             z-index: 10;
@@ -96,6 +96,7 @@
             gap: 6px;
             /* Fill all available space in the wrapper */
             width: 100%;
+            max-width: 900px;
             height: 100%;
         }
 
@@ -274,7 +275,7 @@
 <body>
     <div class="scanlines"></div>
 
-    <header class="cyber-header" style="width: 100%;">
+    <header class="cyber-header" style="width: 100%; position: relative; z-index: 100;">
         <a href="../index.html" class="back-btn" id="btnBack"> &lt; HUB </a>
         <div class="hud-pill">
             <span>PROTOCOL</span>
@@ -454,17 +455,22 @@
         gridEl.addEventListener('contextmenu', e => e.preventDefault());
 
         function startGame(c, r, m) {
-            C = c;
-            R = r;
-            MINES = Math.max(1, Math.min(m, (R * C) - 9));
+            C = Math.max(5, Math.min(30, Math.floor(c)));
+            R = Math.max(5, Math.min(24, Math.floor(r)));
+            const maxMines = Math.max(1, (R * C) - 9);
+            MINES = Math.max(1, Math.min(Math.floor(m), maxMines));
             document.getElementById('start-menu').style.display = 'none';
             initGame();
         }
 
         function startCustom() {
-            const c = parseInt(document.getElementById('customCols').value, 10) || 8;
-            const r = parseInt(document.getElementById('customRows').value, 10) || 8;
-            const m = parseInt(document.getElementById('customMines').value, 10) || 10;
+            const c = Math.max(5, Math.min(30, parseInt(document.getElementById('customCols').value, 10) || 8));
+            const r = Math.max(5, Math.min(24, parseInt(document.getElementById('customRows').value, 10) || 8));
+            const maxMines = Math.max(1, (r * c) - 9);
+            const m = Math.max(1, Math.min(maxMines, parseInt(document.getElementById('customMines').value, 10) || 10));
+            document.getElementById('customCols').value = c;
+            document.getElementById('customRows').value = r;
+            document.getElementById('customMines').value = m;
             startGame(c, r, m);
         }
 
@@ -473,6 +479,7 @@
         });
 
         function initGame() {
+            if (typeof clearMineTimers === 'function') clearMineTimers();
             gridEl.style.gridTemplateColumns = `repeat(${C}, 1fr)`;
             gridEl.style.gridTemplateRows = `repeat(${R}, 1fr)`;
 
@@ -502,7 +509,10 @@
 
         function placeMines(firstR, firstC) {
             let placed = 0;
-            while(placed < MINES) {
+            let attempts = 0;
+            const maxAttempts = R * C * 5;
+            while (placed < MINES && attempts < maxAttempts) {
+                attempts++;
                 let r = Math.floor(Math.random() * R);
                 let c = Math.floor(Math.random() * C);
                 
@@ -515,6 +525,19 @@
                     placed++;
                 }
             }
+            if (placed < MINES) {
+                for (let r = 0; r < R && placed < MINES; r++) {
+                    for (let c = 0; c < C && placed < MINES; c++) {
+                        if (Math.abs(r - firstR) <= 1 && Math.abs(c - firstC) <= 1) continue;
+                        if (!grid[r][c].isMine) {
+                            grid[r][c].isMine = true;
+                            minesObj[`${r},${c}`] = true;
+                            placed++;
+                        }
+                    }
+                }
+            }
+            MINES = placed;
             
             // Calculate neighbors
             for(let r=0; r<R; r++){
@@ -577,7 +600,7 @@
                             // Only add flag on long press, do not remove it
                             if (!grid[r][c].isFlagged) {
                                 toggleFlag(r, c);
-                                if (window.navigator && window.navigator.vibrate) window.navigator.vibrate(50);
+                                if (window.GameSettings?.vibrate) window.GameSettings.vibrate(50);
                             }
                         }, 400);
                     };
@@ -655,49 +678,86 @@
             }
         }
 
-        function openCell(r, c, isCascade = false) {
-            const cell = grid[r][c];
-            if(cell.isOpen || cell.isFlagged) return;
+        let cascadeTimers = [];
+        let gameOverOverlayTimer = null;
 
-            if(isFirstClick) {
+        function clearMineTimers() {
+            cascadeTimers.forEach(t => clearTimeout(t));
+            cascadeTimers = [];
+            if (gameOverOverlayTimer) { clearTimeout(gameOverOverlayTimer); gameOverOverlayTimer = null; }
+        }
+
+        function openCell(r, c, isCascade = false) {
+            if (isGameOver) return;
+            const cell = grid[r]?.[c];
+            if (!cell) return;
+
+            // Chording: tapping an already-open number whose adjacent flags match its count opens neighbors
+            if (cell.isOpen && !isCascade && cell.neighborMines > 0) {
+                let adjFlags = 0;
+                const neighbors = [];
+                for (let dr = -1; dr <= 1; dr++) {
+                    for (let dc = -1; dc <= 1; dc++) {
+                        if (dr === 0 && dc === 0) continue;
+                        const nr = r + dr, nc = c + dc;
+                        if (nr >= 0 && nr < R && nc >= 0 && nc < C) {
+                            if (grid[nr][nc].isFlagged) adjFlags++;
+                            else if (!grid[nr][nc].isOpen) neighbors.push([nr, nc]);
+                        }
+                    }
+                }
+                if (adjFlags === cell.neighborMines && neighbors.length > 0) {
+                    neighbors.forEach(([nr, nc]) => openCell(nr, nc, false));
+                }
+                return;
+            }
+
+            if (cell.isOpen || cell.isFlagged) return;
+
+            if (isFirstClick) {
                 isFirstClick = false;
                 placeMines(r, c);
             }
 
             cell.isOpen = true;
-            
-            if(cell.isMine) {
+            if (cell.isMine) {
                 gameOver(false);
                 return;
             }
 
             opened++;
-            if(!isCascade) playSound('click');
+            playSound('click');
 
-            if(cell.neighborMines === 0) {
-                if(isCascade) playSound('cascade'); // gentle sound for cascade
-                for(let dr=-1; dr<=1; dr++){
-                    for(let dc=-1; dc<=1; dc++){
-                        let nr = r+dr, nc = c+dc;
-                        if(nr>=0 && nr<R && nc>=0 && nc<C && !grid[nr][nc].isOpen) {
-                            setTimeout(() => openCell(nr, nc, true), 50); // slight stagger
+            // Clean BFS flood-fill for zero-neighbor cells (prevents exponential timer storms!)
+            if (cell.neighborMines === 0) {
+                const queue = [[r, c]];
+                const visited = new Set([`${r},${c}`]);
+                while (queue.length > 0) {
+                    const [cr, cc] = queue.shift();
+                    for (let dr = -1; dr <= 1; dr++) {
+                        for (let dc = -1; dc <= 1; dc++) {
+                            if (dr === 0 && dc === 0) continue;
+                            const nr = cr + dr, nc = cc + dc;
+                            const key = `${nr},${nc}`;
+                            if (nr < 0 || nr >= R || nc < 0 || nc >= C || visited.has(key)) continue;
+                            const nb = grid[nr][nc];
+                            if (nb.isOpen || nb.isFlagged || nb.isMine) continue;
+                            visited.add(key);
+                            nb.isOpen = true;
+                            opened++;
+                            if (nb.neighborMines === 0) queue.push([nr, nc]);
                         }
                     }
                 }
             }
 
             updateHUD();
-            if(!isCascade) renderGrid(); // optimization
-            
-            if(opened === (R * C) - MINES) {
+            renderGrid();
+
+            if (opened === (R * C) - MINES && !isGameOver) {
                 gameOver(true);
             }
         }
-
-        // Stagger re-rendering for cascades
-        setInterval(() => {
-            if(!isGameOver && !isFirstClick) renderGrid();
-        }, 100);
 
         function updateHUD() {
             flagCountEl.innerText = MINES - flags;
@@ -706,11 +766,15 @@
 
         function gameOver(win) {
             isGameOver = true;
-            renderGrid(); // Final render to show hit
+            clearMineTimers();
             
-            if(win) {
-                if(window.GlobalScore) window.GlobalScore.add(100);
+            if (win) {
+                renderGrid();
+                const totalCells = R * C;
+                const xp = totalCells >= 400 ? 350 : totalCells >= 200 ? 200 : 100;
+                if (window.GlobalScore) window.GlobalScore.add(xp);
                 playSound('win');
+                window.GameSettings?.vibrate([40, 30, 60]);
                 winTitleTextEl.innerText = "AREA_SECURED";
                 winTitleTextEl.style.color = "#00ff66";
                 winTitleTextEl.style.textShadow = "0 0 20px #00ff66";
@@ -720,10 +784,10 @@
                 btnWinRestart.style.color = "#000";
             } else {
                 playSound('explode');
-                // Reveal all mines gently
-                for(let r=0; r<R; r++){
-                    for(let c=0; c<C; c++){
-                        if(grid[r][c].isMine && !grid[r][c].isFlagged) {
+                window.GameSettings?.vibrate([80, 40, 120]);
+                for (let r = 0; r < R; r++) {
+                    for (let c = 0; c < C; c++) {
+                        if (grid[r][c].isMine && !grid[r][c].isFlagged) {
                             grid[r][c].isOpen = true;
                         }
                     }
@@ -739,14 +803,13 @@
                 btnWinRestart.style.color = "#fff";
             }
             
-            setTimeout(() => {
+            gameOverOverlayTimer = setTimeout(() => {
                 winOverlayEl.classList.add('show');
-            }, win ? 1000 : 1500);
+            }, win ? 800 : 1200);
         }
 
-        // Initialization happens via startGame button click
-        // But we must setup event listeners on load.
         btnWinRestart.addEventListener('click', () => {
+            clearMineTimers();
             winOverlayEl.classList.remove('show');
             document.getElementById('start-menu').style.display = 'flex';
         });

@@ -5,8 +5,8 @@
     <meta name="game-id" content="lightsout">
     <meta charset="UTF-8">
     <meta name="viewport"
-        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>Lights Out</title>
+        content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Lights Out | NEURO_HUB</title>
     <script src="../timeLimit.js"></script>
     <script src="../shared/settings.js"></script>
     <link rel="stylesheet" href="../shared/theme.css">
@@ -743,7 +743,7 @@
 
         function initGame() {
             N = parseInt(sizeSelectEl.value, 10);
-            gridSizeDisplayEl.innerText = `${N}x5`.replace('5', N); // formats 3x3, 5x5, 7x7
+            gridSizeDisplayEl.innerText = `${N}x${N}`; // formats 3x3, 5x5, 7x7
             
             stopAutoSolve();
             clearHints();
@@ -895,10 +895,10 @@
             return boardState.every(state => state === false);
         }
 
-        function triggerWinState() {
+        function triggerWinState(wasAutoSolved = false) {
             playSound('win');
+            window.GameSettings?.vibrate([40, 30, 50]);
             
-            // Explode particles across screen center
             const cx = window.innerWidth / 2;
             const cy = window.innerHeight / 2;
             for (let i = 0; i < 4; i++) {
@@ -908,11 +908,13 @@
                 }, i * 150);
             }
 
-            if (window.GlobalScore && !isAutoSolving) {
+            if (window.GlobalScore && !wasAutoSolved && !isAutoSolving) {
                 window.GlobalScore.add(50 * N);
             }
 
-            winStatsTextEl.innerHTML = `GRID DE-INVERTED IN ${moves} MOVES<br>TARGET EFFICIENCY (PAR): ${par}`;
+            winStatsTextEl.innerHTML = wasAutoSolved
+                ? `MATRIX AUTO-SOLVED IN ${moves} MOVES<br>TRY SOLVING MANUALLY FOR XP`
+                : `GRID DE-INVERTED IN ${moves} MOVES<br>TARGET EFFICIENCY (PAR): ${par}`;
             winOverlayEl.classList.add('show');
         }
 
@@ -985,7 +987,7 @@
             clearHints();
             const solution = solveLightsOut(boardState, N);
             if (!solution) {
-                alert('SYSTEM ERROR: UNRESOLVABLE MATRIX');
+                window.showNeuroToast?.('UNSOLVABLE', 'Generating a fresh matrix...', 2400);
                 return;
             }
             
@@ -1000,15 +1002,13 @@
                 return; // Already solved
             }
             
-            // Enter Auto-Solve Lockout
+            // Enter Auto-Solve Lockout (keep HUB back button accessible!)
             isAutoSolving = true;
             boardEl.classList.add('disabled');
             btnNew.disabled = true;
             btnReset.disabled = true;
             btnHint.disabled = true;
             sizeSelectEl.disabled = true;
-            btnBack.style.pointerEvents = 'none';
-            btnBack.style.opacity = '0.5';
             
             btnSolve.innerHTML = `<span class="material-symbols-outlined" style="font-size: 1.15rem; animation: hint-pulse 0.4s infinite alternate;">stop</span>STOP`;
             btnSolve.style.borderColor = 'var(--cyber-magenta)';
@@ -1040,8 +1040,9 @@
                 idx++;
                 
                 if (checkWinCondition()) {
+                    const wasAuto = isAutoSolving;
                     stopAutoSolve();
-                    triggerWinState();
+                    triggerWinState(wasAuto);
                 } else {
                     solveTimer = setTimeout(nextSolveStep, 380);
                 }

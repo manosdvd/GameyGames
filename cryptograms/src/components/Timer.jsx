@@ -1,33 +1,36 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Timer as TimerIcon } from 'lucide-react';
 
 export default function Timer({ solved, loading, initialSeconds = 0, onTimeUpdate }) {
     const [seconds, setSeconds] = useState(initialSeconds);
+    const secondsRef = useRef(seconds);
 
     useEffect(() => {
         setSeconds(initialSeconds);
+        secondsRef.current = initialSeconds;
     }, [initialSeconds]);
+
+    useEffect(() => {
+        secondsRef.current = seconds;
+    }, [seconds]);
 
     useEffect(() => {
         if (solved || loading) return;
 
         const interval = setInterval(() => {
-            setSeconds(prev => {
-                const next = prev + 1;
-                if (onTimeUpdate && next % 5 === 0) onTimeUpdate(next); // Sync occasionally
-                return next;
-            });
+            setSeconds(prev => prev + 1);
         }, 1000);
 
         return () => clearInterval(interval);
-    }, [solved, loading, onTimeUpdate]);
+    }, [solved, loading]);
 
-    // Force final sync on solve
+    // Sync to parent safely outside state updater
     useEffect(() => {
-        if (solved && onTimeUpdate) {
+        if (!onTimeUpdate) return;
+        if (solved || (seconds > 0 && seconds % 5 === 0)) {
             onTimeUpdate(seconds);
         }
-    }, [solved, seconds, onTimeUpdate]);
+    }, [seconds, solved, onTimeUpdate]);
 
     const formatTime = (secs) => {
         const m = Math.floor(secs / 60);
@@ -36,7 +39,7 @@ export default function Timer({ solved, loading, initialSeconds = 0, onTimeUpdat
     };
 
     return (
-        <div className="flex items-center gap-1.5 text-cyber-text/70 font-medium px-3 py-1 bg-cyber-bg rounded-full text-xs sm:text-sm border border-cyber-cyan/30">
+        <div className="flex items-center gap-1.5 text-cyber-cyan font-medium px-3 py-1 bg-cyber-bg/80 rounded-full text-xs sm:text-sm border border-cyber-cyan/30">
             <TimerIcon size={14} />
             <span className="tabular-nums">{formatTime(seconds)}</span>
         </div>
