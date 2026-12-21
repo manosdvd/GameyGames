@@ -75,23 +75,38 @@
             }
         }
 
+        .board-stage {
+            flex: 1 1 0%;
+            min-height: 0;
+            min-width: 0;
+            width: 100%;
+            position: relative;
+            z-index: 10;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            container-type: size;
+        }
+
         .grid-container {
             display: grid;
-            grid-template-columns: repeat(8, 1fr);
-            grid-template-rows: repeat(12, 1fr);
+            grid-template-columns: repeat(8, minmax(0, 1fr));
+            grid-template-rows: repeat(12, minmax(0, 1fr));
             gap: 2px;
-            /* Default: Fit height (Landscape/Desktop) */
-            height: 100%;
-            aspect-ratio: 2 / 3;
+            width: min(calc(100cqw - 16px), calc((100cqh - 16px) * 2 / 3));
+            height: min(calc(100cqh - 16px), calc((100cqw - 16px) * 3 / 2));
             margin: 0 auto;
         }
 
-        /* Responsive: Fit width (Mobile/Portrait) */
-        @media (max-aspect-ratio: 2/3) {
-            .grid-container {
-                width: 100%;
-                height: auto;
-            }
+        .block-letter {
+            font-size: clamp(0.85rem, 3.6cqh, 1.5rem);
+            line-height: 1;
+        }
+
+        .block-score {
+            font-size: clamp(0.45rem, 1.4cqh, 0.65rem);
+            line-height: 1;
         }
 
         .particle {
@@ -783,8 +798,8 @@
                     </div>
 
                     {/* Word Definition Space */}
-                    <div className="flex-none px-4 py-2 bg-gray-900 border-b border-gray-800">
-                        <div className={`bg-black/50 border rounded-lg p-2.5 flex flex-col justify-center min-h-[70px] transition-all duration-500 relative overflow-hidden ${
+                    <div className="flex-none px-4 py-1.5 bg-gray-900 border-b border-gray-800">
+                        <div className={`bg-black/50 border rounded-lg p-2 flex flex-col justify-center min-h-[48px] transition-all duration-500 relative overflow-hidden ${
                             !lastSubmittedWord 
                                 ? 'border-gray-800' 
                                 : definitionLoading 
@@ -833,7 +848,7 @@
                     </div>
 
                     {/* Board */}
-                    <div className="flex-grow relative p-2 z-10 overflow-hidden cursor-crosshair flex items-center justify-center">
+                    <div className="board-stage cursor-crosshair">
                         <div className="grid-container">
                             {Array.from({ length: ROWS }).map((_, r) => (
                                 Array.from({ length: COLS }).map((_, c) => {
@@ -844,14 +859,14 @@
                                             key={`cell-${r}-${c}`}
                                             onClick={() => handleBlockClick(r, c)}
                                             className={`
-                                            w-full h-full rounded cursor-pointer relative
+                                            w-full h-full min-h-0 min-w-0 rounded cursor-pointer relative
                                             ${!block ? 'bg-gray-800/20' : ''}
                                             ${isSelected ? 'ring-2 ring-white z-20' : ''}
                                         `}
                                         >
                                             {block && (
                                                 <div
-                                                    className="w-full h-full rounded shadow-lg border-t border-white/30 block relative overflow-visible flex items-center justify-center"
+                                                    className="w-full h-full min-h-0 min-w-0 rounded shadow-lg border-t border-white/30 relative overflow-hidden flex items-center justify-center"
                                                     style={{
                                                         backgroundColor: block.color,
                                                         transform: block.isFalling ? 'translateY(-20%)' : 'none',
@@ -859,8 +874,8 @@
                                                     }}
                                                 >
                                                     <div className="absolute inset-0 rounded bg-gradient-to-br from-white/20 to-black/30 pointer-events-none"></div>
-                                                    <span className="text-2xl font-bold drop-shadow-md">{block.letter}</span>
-                                                    <div className="absolute bottom-0.5 right-1 text-[10px] font-bold opacity-70">{block.score}</div>
+                                                    <span className="block-letter font-bold drop-shadow-md">{block.letter}</span>
+                                                    <div className="block-score absolute bottom-0.5 right-1 font-bold opacity-70">{block.score}</div>
 
                                                     {isSelected && (
                                                         <div className="absolute inset-0 border-2 border-white rounded selected-ring opacity-50"></div>
@@ -891,7 +906,7 @@
                     </div>
 
                     {/* Word Input Area (All Controls Bottom) */}
-                    <div className="flex-none bg-gray-900 border-t-2 border-gray-800 flex flex-col px-4 py-3 z-20">
+                    <div className="flex-none bg-gray-900 border-t-2 border-gray-800 flex flex-col px-4 pt-3 z-20" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
                         {settings.inputPos === 'bottom' && (
                             <div className="flex-1 bg-black/50 rounded border border-gray-700 flex items-center justify-center mb-2 relative overflow-hidden h-12">
                                 <span className={`text-2xl font-mono font-bold tracking-widest ${currentWord.length >= 3 ? 'text-white' : 'text-gray-500'}`}>

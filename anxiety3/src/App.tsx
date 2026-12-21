@@ -579,7 +579,7 @@ export default function App() {
                 </div>
             </header>
 
-            <main className="flex-grow relative p-2 z-10 overflow-hidden cursor-crosshair flex items-center justify-center">
+            <main className="board-stage cursor-crosshair">
                 <div className="grid-container">
                     {Array.from({ length: ROWS }).map((_, r) => (
                         Array.from({ length: COLS }).map((_, c) => {
@@ -592,11 +592,11 @@ export default function App() {
                                     key={`cell-${r}-${c}`}
                                     onClick={() => handleBlockClick(r, c)}
                                     aria-label={block ? `Row ${r + 1}, Column ${c + 1}` : `Empty row ${r + 1}, column ${c + 1}`}
-                                    className={`w-full h-full rounded cursor-pointer relative p-0 border-0 ${!block ? 'bg-gray-800/20' : ''} ${isSelected ? 'ring-2 ring-white z-20' : ''}`}
+                                    className={`w-full h-full min-h-0 min-w-0 rounded cursor-pointer relative p-0 border-0 ${!block ? 'bg-gray-800/20' : ''} ${isSelected ? 'ring-2 ring-white z-20' : ''}`}
                                 >
                                     {block && (
                                         <div
-                                            className="w-full h-full rounded shadow-lg border-t border-white/30 block relative overflow-visible"
+                                            className="w-full h-full min-h-0 min-w-0 rounded shadow-lg border-t border-white/30 relative overflow-hidden"
                                             style={{
                                                 backgroundColor: block.color,
                                                 boxShadow: '0 4px 6px rgba(0,0,0,0.5)'

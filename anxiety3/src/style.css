@@ -168,24 +168,28 @@ body {
   }
 }
 
-.grid-container {
-  display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  grid-template-rows: repeat(10, 1fr);
-  gap: 4px;
-  /* Default: Fit height (Landscape/Desktop) */
-  height: 100%;
-  width: auto;
-  aspect-ratio: 4/5;
-  margin: 0 auto;
+.board-stage {
+  flex: 1 1 0%;
+  min-height: 0;
+  min-width: 0;
+  width: 100%;
+  position: relative;
+  z-index: 10;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  container-type: size;
 }
 
-/* If screen is narrower than the game (Mobile/Portrait) */
-@media (max-aspect-ratio: 4/5) {
-  .grid-container {
-    width: 100%;
-    height: auto;
-  }
+.grid-container {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  grid-template-rows: repeat(10, minmax(0, 1fr));
+  gap: 4px;
+  width: min(calc(100cqw - 16px), calc((100cqh - 16px) * 4 / 5));
+  height: min(calc(100cqh - 16px), calc((100cqw - 16px) * 5 / 4));
+  margin: 0 auto;
 }
 
 
