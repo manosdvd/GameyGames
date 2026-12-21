@@ -1,63 +1,233 @@
 # NEURO_HUB (GameyGames)
 
-A cybernetic collection of **19 accessible, browser-based puzzle, word, arcade, and calm games** unified by a shared theme, progression system, audio/haptics preferences, and Digital Wellbeing controls.
+A cybernetic collection of **19 accessible, offline-ready web and desktop games** spanning **Word & Language (6)**, **Logic & Spatial (6)**, **Arcade (4)**, and **Calm & Focus (3)**—all unified under one shared design system, progression engine, audio/haptics layer, and Digital Wellbeing suite.
 
-## Games
+- **Zero accounts or backend required** — all XP, streaks, high scores, settings, and play history save locally in your browser via `localStorage`.
+- **Play anywhere** — installable Progressive Web App (PWA) with offline caching, Netlify-ready static + serverless TTS hosting, and Electron desktop packaging.
+- **Accessible by design** — semantic landmarks, visible focus rings, zoom-friendly mobile viewports (`100dvh`, `viewport-fit=cover`), reduced-motion & scanline toggles, and dedicated modes for colorblind, dyslexic, and dyscalculic players.
+
+---
+
+## Unified NEURO_HUB Experience
+
+### Hub Shell (`index.html`, `style.css`, `main.js`)
+- Responsive desktop and mobile interface with semantic `<header>`, `<main>`, and `<footer>` landmarks plus a keyboard skip link.
+- **Live Search & Category Filters** — instant filtering across `All`, `Word`, `Logic`, `Arcade`, and `Calm` modules.
+- **Favorites Shelf** — quick-launch row surfacing top games alongside the full 19-game catalog.
+- **Random Game Launcher** — jumps straight into a random module.
+- **Per-Game Play Badges** — live play counts rendered directly on each game card.
+- **Dismissible PWA Install Banner** — prompts installation when supported by the browser.
+
+### Progression, Ranks & Daily Streaks (`shared/settings.js`)
+Every game feeds into one shared **XP** ledger (`neuro_hub_global_score`):
+- **Levels**: Every `1,000 XP` advances your hub level with a non-blocking **Level-Up toast**.
+- **6 Cybernetic Ranks**:
+  | XP Range | Rank |
+  | :--- | :--- |
+  | `0 – 999` | `NEURO_INITIATE` |
+  | `1,000 – 2,999` | `SYNAPSE_DECODER` |
+  | `3,000 – 6,999` | `LOGIC_OPERATOR` |
+  | `7,000 – 14,999` | `COGNITIVE_SURGEON` |
+  | `15,000 – 29,999` | `QUANTUM_MATRICIAN` |
+  | `30,000+` | `NEURO_MASTER` |
+- **Daily Streak Multipliers**: Consecutive-day play scales earned XP automatically — `1.0×` (day 1), `1.1×` (day 2), `1.2×` (day 3), `1.3×` (day 4), and `1.5×` (day 5+).
+
+### Audio, Haptics & Visual Accessibility (`shared/theme.css`, `shared/settings.js`)
+Header quick-toggles persist across all 19 games (and sync across tabs via `storage` events):
+- **Sound** — powered by the singleton `NeuroAudio` Web Audio synthesizer (with a 350 ms chime cooldown to prevent overlapping noise and `AudioContext` exhaustion).
+- **Haptics** — centralized `GameSettings.vibrate()` helper honoring your mute preference.
+- **CRT Scanlines** — toggleable retro scanline overlay (`body.no-scanlines`).
+- **Reduced Motion** — respects both an in-app preference (`body.reduce-motion`) and system `@media (prefers-reduced-motion: reduce)`.
+- **Opt-In Fullscreen** — manual fullscreen toggle (never forced on load or input).
+- **Modern UI Primitives** — native `<dialog>` modals with scroll containment and light-dismiss support (`window.attachDialogLightDismiss`), explicit `<label>` associations, global `:focus-visible` outlines, and `aria-live="polite"` toast notifications (`window.showNeuroToast`).
+
+### Digital Wellbeing (`timeLimit.js`)
+- Tracks **daily global playtime**, **per-game playtime**, **daily play counts**, and **all-time play counts/last-played timestamps** with automatic midnight rollover.
+- Configurable via the hub's native **Wellbeing `<dialog>`** dashboard:
+  - Optional **daily global time limit** (default: 60 minutes when enabled).
+  - Optional **per-game time limit**.
+  - Optional **max plays per game per day**.
+  - Optional **bedtime cutoff time**.
+- Displays a clean blocking overlay when active limits are reached, while still recording play stats cleanly when lockouts are turned off.
+
+---
+
+## Complete Game Catalog (19 Games)
+
+| Category | Count | Games |
+| :--- | :---: | :--- |
+| **Word & Language** | 6 | Crossword, Cryptograms, Dyslexia, Lexicon Drop, Spelling Bee, Wordle |
+| **Logic & Spatial** | 6 | Discalculia, GeoSnap, HexEnergy, Lights Out, Pixel Decode, Synapse Flow |
+| **Arcade** | 4 | Cluster Purge, Gem Rush, Signal Merge, Tetraflow |
+| **Calm & Focus** | 3 | Anxiety, Memory Pulse, Minesweeper Zen |
 
 ### Word & Language (6)
-- **Crossword** (`crossword/`) — Themed procedural crosswords with hints, touch/desktop input modes, and difficulty tiers.
-- **Cryptograms** (`cryptograms/`) — Decode substitution ciphers across curated quotes with smart cursor navigation and mistake checking.
-- **Dyslexia** (`anxiety3/dyslexia.html`) — Accessible falling-letter word builder with forgiving pacing and high-contrast typography.
-- **Lexicon Drop** (`lexicondrop/`) — Chain falling letters into words, trigger cascades, and unlock relic upgrades.
-- **Spelling Bee** (`spellingbee/`) — Spoken vocabulary trainer graded from early reader to pro with TTS speed control.
-- **Wordle** (`wordle/`) — Five-letter deduction using a curated solution pool, full dictionary validation, stats, definitions, and emoji sharing.
+
+1. **Crossword** (`crossword/`)
+   - Procedural crossword generator across **4 themes** (`General Core`, `Pop Culture`, `Star Trek`, `Slang / Dialect`) and **3 difficulties** (`Easy`, `Medium`, `Hard`).
+   - Smart desktop keyboard navigation alongside a dedicated touch word-entry overlay positioned cleanly above mobile keyboards (`visualViewport`-aware).
+   - Check & Reveal tools at the **letter**, **word**, and **grid** levels, with an active clue bar and scaled XP rewards reserved for unassisted solves.
+
+2. **Cryptograms** (`cryptograms/`)
+   - Substitution-cipher quote decoder backed by a massive bundled quote library with difficulty metadata.
+   - Adaptive difficulty slider, live timer, auto-advancing smart cursor (skips already-filled duplicate letters), **Check** / **Clear Wrong** mistakes mode, hint reveals, physical keyboard support, and local auto-save.
+
+3. **Dyslexia** (`anxiety3/dyslexia.html`)
+   - Accessible falling-letter word builder styled with high-contrast monospace typography (`Courier Prime`).
+   - Scrabble-weighted letter distribution and scoring, forgiving drop pacing, offline 304k+ word dictionary validation, pause controls, Sound/Haptics toggles synced to `GameSettings`, and progressive levels.
+
+4. **Lexicon Drop** (`lexicondrop/`)
+   - Roguelike-inspired falling-letter word-chain game backed by the compiled offline dictionary.
+   - Swipe, click, or keyboard (`Enter` / `Backspace` / `Escape`) word submission, letter rarity & cascade multipliers, and inline word definitions.
+   - **Relic Shop** with stackable upgrades between rounds:
+     - **Vowel Boost** — `+2` score to `A, E, I, O, U`
+     - **Heavy Hitters** — `+5` score to `J, Q, X, Z`
+     - **Common Buff** — `+1` score to `T, N, S, R, H`
+     - **Bomb** — tap any tile to clear a `3×3` area
+
+5. **Spelling Bee** (`spellingbee/`)
+   - Spoken vocabulary trainer spanning **9 curriculum tiers**:
+     - `Grade 1` (3-letter phonics & sight words) through `Grade 8` (10–11 letter academic vocabulary), plus **`Champion`** (12+ letter loanwords, anomalies & elite bee terms).
+   - Multi-tier text-to-speech pipeline (Electron local MP3 cache → Netlify `/api/tts` serverless proxy → browser Web Speech fallback).
+   - Adjustable playback speed (`0.5×+`), masked read-aloud definitions (hides the target word), letter-by-letter spelling playback, and local progress tracking.
+
+6. **Wordle** (`wordle/`)
+   - Classic 5-letter word deduction using a curated common-word solution pool paired with full offline dictionary guess validation.
+   - High-contrast tile states, responsive on-screen & physical keyboard input, local win/streak statistics modal, post-game definition lookup, and spoiler-free emoji grid sharing.
 
 ### Logic & Spatial (6)
-- **Discalculia** (`anxiety3/discalculia.html`) — Equation builder puzzle with clear order-of-operations guides and gentle feedback.
-- **GeoSnap** (`geopuzzle/`) — Reassemble procedurally sliced geometric puzzles onto a snapping coordinate grid.
-- **HexEnergy** (`hexenergy/`) — Rotate hex, square, and octagon tiles to energize every node, with undo, custom seeds, and timers.
-- **Lights Out** (`lightsout/`) — Flip matrix switches to darken every cell with minimal moves and optional auto-solve.
-- **Pixel Decode** (`pixeldecode/`) — Nonogram logic grids supporting drag-paint, run-length clue validation, and 5×5 / 8×8 / 10×10 sizes.
-- **Synapse Flow** (`synapseflow/`) — Classic sliding tile puzzle across 3×3, 4×4, and 5×5 grids with arrow/WASD support.
+
+7. **Discalculia** (`anxiety3/discalculia.html`)
+   - Arithmetic equation builder supporting `+`, `-`, `*`, and `/` with accurate order-of-operations (`PEMDAS`/`BODMAS`) evaluation and multi-digit grouping.
+   - Configurable starting level, top/bottom equation layout modes, pause overlay, gentle visual feedback, and synced Sound/Haptics settings.
+
+8. **GeoSnap** (`geopuzzle/`)
+   - Procedurally sliced geometric tangram puzzles with real-time grid snapping and neon particle bursts.
+   - **5 board silhouettes**: `Square`, `Hexagon`, `Octagon`, `Triangle`, `Diamond`.
+   - **3 snap grid resolutions**: `Fine (10px)`, `Medium (20px)`, `Coarse (40px)`.
+   - **4 piece-count difficulties**: `Easy (4–5)`, `Medium (7–8)`, `Hard (10–12)`, `Expert (14–16)`.
+   - Includes Jumble, Regenerate Map, move counter, and timer.
+
+9. **HexEnergy** (`hexenergy/`)
+   - Hexagonal circuit-rotation puzzle where you rotate connected tiles from power anchors to energize 100% of the grid.
+   - Deterministic **Mulberry32 seed sharing** supporting custom `W×H` dimensions (`2×2` to `12×12`), move counter, live timer, **Undo**, **Reset**, header sound toggle, and Settings overlay.
+
+10. **Lights Out** (`lightsout/`)
+    - Classic orthogonal toggle-matrix puzzle across `3×3`, `5×5`, and `7×7` grids.
+    - Guaranteed-solvable scrambles, move counter, and an animated **Auto-Solve** demonstrator (unrewarded so XP stays earned).
+
+11. **Pixel Decode** (`pixeldecode/`)
+    - Nonogram / Picross logic grids in `5×5` (Beginner), `8×8` (Standard), and `10×10` (Advanced) sizes.
+    - Drag-painting, **Fill / `×`** mode toggle (plus right-click), row/column run-length clue validation (accepts valid alternate solutions), responsive mobile scrolling, and solved counter.
+
+12. **Synapse Flow** (`synapseflow/`)
+    - Classic sliding tile puzzle across `3×3`, `4×4`, and `5×5` grids.
+    - Touch swipe, click, and **Arrow / WASD** keyboard controls, guaranteed-solvable shuffles, and grid-scaled XP rewards.
 
 ### Arcade (4)
-- **Cluster Purge** (`clusterpurge/`) — Physics marble popping with bombs, lasers, rainbows, and escalating levels.
-- **Gem Rush** (`bejewelled/`) — Swipe-friendly Match-3 with power gems, board reshuffling, and cascade scoring.
-- **Signal Merge** (`signalmerge/`) — Slide and double matching nodes on the road to 2048 with keyboard and touch controls.
-- **Tetraflow** (`tetris/`) — Modern falling-block stacker with SRS kicks, hold, ghost piece, mobile DAS/ARR, and cascade mode.
+
+13. **Cluster Purge** (`clusterpurge/`)
+    - Physics-driven marble-popping arcade game powered by Matter.js with escalating level recipe targets and refill charges.
+    - Large clusters spawn chain-reaction power-ups: **Bomb** (5+ cluster), **Laser** (7+ cluster), and **Rainbow** (9+ cluster), paired with synthesized audio, haptics, and particle FX.
+
+14. **Gem Rush** (`bejewelled/`)
+    - Swipe- and click-friendly Match-3 arcade game with cascading combos, automatic dead-board detection & reshuffling, and persistent best score.
+    - **5 special power gems**: **Line H (`↔`)**, **Line V (`↕`)**, **Bomb (`💣`)**, **Cross (`✛`)**, and **Color Bomb**.
+
+15. **Signal Merge** (`signalmerge/`)
+    - Neon 2048-style sliding node merger with smooth slide/merge transitions and coalesced per-move XP awards.
+    - Touch swipe and **Arrow / WASD** keyboard support, persistent best score, and a **2048 milestone** toast & bonus XP celebration.
+
+16. **Tetraflow** (`tetris/`)
+    - Modern falling-block stacker featuring Super Rotation System (**SRS**) wall kicks, **Hold** slot, toggleable **Ghost Piece**, and toggleable **Cascade Mode**.
+    - Progressive speed levels, pause controls (`P` / `Esc` + header Pause button), physical keyboard support, and a mobile touch pad with hold-to-repeat (**DAS/ARR**).
 
 ### Calm & Focus (3)
-- **Anxiety** (`anxiety3/`) — Fast-paced block matching under shifting cognitive load with colorblind-friendly toggles.
-- **Memory Pulse** (`memorypulse/`) — Audio-visual sequence recall with ramping tempo and 1–4 / Arrow key controls.
-- **Minesweeper Zen** (`minesweeperzen/`) — Proximity deduction with BFS flood-fill, chording, and clamped custom board sizes.
 
-## Unified Hub Features
+17. **Anxiety** (`anxiety3/`)
+    - Real-time block-matching puzzle built with React & TypeScript under steadily rising cognitive load.
+    - Dedicated **Colorblind Shapes Mode** (distinct square, triangle, circle, and star glyphs overlaid on blocks), pause menu with Sound/Haptics/Colorblind toggles, `Esc` pause, and keyboard/touch controls.
 
-- **NEURO_HUB Shell** (`index.html`, `style.css`, `main.js`): Semantic landmarks, skip link, live search, category filter pills, random launcher, and play-count badges across all 19 games.
-- **Shared Theme & Preferences** (`shared/theme.css`, `shared/settings.js`): Singleton Web Audio synthesizer (`NeuroAudio`), sound/haptics/scanlines/reduced-motion settings, opt-in fullscreen toggle, native `<dialog>` scroll containment & light-dismiss helper, and non-blocking toast notifications.
-- **XP, Levels & Streaks**: Shared local progression tracked across games with rank multipliers and level-up toasts.
-- **Digital Wellbeing** (`timeLimit.js`): Tracks daily playtime and play counts across every game with midnight rollover, optional daily lockout enforcement, and a native Wellbeing `<dialog>` dashboard.
-- **Offline & Packaging**: Service worker (`sw.js`) caches the hub shell and static games for offline play, while `electron-main.js` packages `dist/` as a desktop app.
+18. **Memory Pulse** (`memorypulse/`)
+    - Simon-style audio-visual sequence recall with 4 synthesized tonal pads and ramping tempo as rounds progress.
+    - Persistent **PEAK** round record, quick `START` / `RESTART` control, and **1–4** / **Arrow key** keyboard shortcuts alongside touch/click play.
+
+19. **Minesweeper Zen** (`minesweeperzen/`)
+    - Focused proximity-deduction minesweeper with `Easy (8×8, 10 mines)`, `Medium (16×16, 40 mines)`, `Hard (30×16, 99 mines)`, and clamped `Custom` boards (`5–30` cols × `5–24` rows).
+    - Guaranteed safe first click, fast BFS zero-cascade flood fill, number **chording**, **Sweep / Flag** mode toggle, right-click & long-press haptic flagging, and scrollable mobile boards.
+
+---
+
+## Architecture, Offline Support & Packaging
+
+### Build Pipeline (`build.js`)
+Running `npm run build` executes a unified Node.js build that outputs a deployable `dist/` directory:
+1. Compiles `master_dictionary.json` (**304,339 words**) into:
+   - `shared/dictionary.js` (fast offline lookup database)
+   - `shared/dictionary_meta.json` (metadata)
+   - `shared/dictionary_compact.json` (compact definitions)
+   - `shared/dict/*.json` (26 alphabetical dictionary chunks)
+   - `cryptograms/src/data/quoteDifficulties.json`
+2. Copies root hub assets (`index.html`, `style.css`, `main.js`, `timeLimit.js`, `sw.js`, `manifest.json`, `icons/`).
+3. Installs dependencies (if needed) and runs Vite production builds for `cryptograms/` and `anxiety3/`.
+4. Copies all static games and `shared/` assets into `dist/`.
+
+### PWA & Offline Play
+- `manifest.json` and `icons/` (`192×192`, `512×512`) enable home-screen installation across desktop and mobile.
+- `sw.js` (`neuro-hub-v2`) precaches the core hub shell and static game pages (deliberately excluding the multi-megabyte `shared/dictionary.js` from install-time precaching for fast registration) and provides an offline HTML fallback.
+
+### Netlify Deployment & TTS Proxy
+- `netlify.toml` runs `npm run build`, publishes `dist/`, and rewrites `/api/tts` → `/.netlify/functions/tts`.
+- `netlify/functions/tts.mjs` proxies Google Translate TTS audio server-side to avoid mobile browser CORS issues for Spelling Bee.
+
+### Electron Desktop App
+- `electron-main.js` serves `dist/` through a secure custom `app://hub/` protocol (`webSecurity: true`, `contextIsolation: true`, `nodeIntegration: false`).
+- Includes a built-in `/tts` handler with persistent local MP3 caching in Electron's `userData/tts_cache/` directory for smooth, repeatable Spelling Bee playback offline.
+
+---
 
 ## Project Structure
 
-- `build.js` — Compiles the offline dictionary chunks (`shared/dictionary.js`, `shared/dictionary_meta.json`, `shared/dict/*.json`), builds Vite sub-apps (`cryptograms/`, `anxiety3/`), and copies all static games and shared assets into `dist/`.
-- `shared/` — Shared stylesheet, settings/audio/XP module, and compiled dictionary assets.
-- `netlify/functions/tts.mjs` — Optional serverless TTS proxy used by Spelling Bee.
-- `electron-main.js` — Electron desktop wrapper loading `dist/index.html`.
+```text
+GameyGames/
+├── index.html, style.css, main.js   # Root NEURO_HUB shell, search, filters & Wellbeing dialog
+├── shared/
+│   ├── theme.css                    # Cybernetic design tokens, accessibility & dialog styles
+│   ├── settings.js                  # NeuroAudio, GameSettings, GlobalScore, Streaks & Toasts
+│   └── dict/                        # Compiled alphabetical offline dictionary chunks
+├── timeLimit.js                     # Digital Wellbeing & play-count tracker
+├── sw.js, manifest.json, icons/     # PWA manifest, service worker & app icons
+├── build.js                         # Unified dictionary, Vite & static asset build pipeline
+├── electron-main.js                 # Electron desktop shell + local TTS cache
+├── netlify.toml, netlify/functions/ # Netlify build config & /api/tts serverless proxy
+├── anxiety3/                        # Vite/React/TS: Anxiety, Dyslexia & Discalculia
+├── cryptograms/                     # Vite/React: Cryptograms cipher decoder
+└── <game>/                          # 14 standalone HTML5/CSS/JS game directories
+```
+
+---
 
 ## Getting Started
 
-1. **Install root dependencies**:
-   ```bash
-   npm install
-   ```
-2. **Build everything into `dist/`** (automatically installs dependencies and runs Vite builds for `cryptograms/` and `anxiety3/`):
-   ```bash
-   npm run build
-   ```
-3. **Preview locally**:
-   ```bash
-   npx serve dist
-   ```
-   *(Or run `npm start` to launch via Electron.)*
+### Prerequisites
+- **Node.js** 18+ (and `npm`)
+
+### Commands
+
+| Command | Description |
+| :--- | :--- |
+| `npm install` | Install root dependencies (Electron, `electron-builder`, build utilities) |
+| `npm run build` | Compile dictionary chunks, build Vite sub-apps, and assemble `dist/` |
+| `npx serve dist` | Serve the built web hub locally in a browser |
+| `npm start` | Launch the desktop app via Electron (`dist/` must be built first) |
+| `npm run pack` | Build an unpackaged Electron directory bundle |
+| `npm run dist` | Build distributable Electron installers via `electron-builder` |
+
+### Quick Start
+```bash
+git clone https://github.com/manosdvd/GameyGames.git
+cd GameyGames
+npm install
+npm run build
+npx serve dist
+```
