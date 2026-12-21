@@ -243,6 +243,223 @@ try {
             }
         }
 
+        // Compile clean modern-English Spelling Bee dictionary (excludes obsolete, archaic, dialect, slang, and unused terms)
+        const EN_STOPWORDS = new Set([
+            "the","and","is","to","of","in","that","you","it","for","not","with","are","be","have","was","on","as","we","they",
+            "this","but","from","or","by","one","my","all","would","can","your","will","about","if","when","what","so","no",
+            "who","an","do","more","their","has","our","his","her","he","she","there","been","were","which","into","out","just",
+            "like","time","make","know","people","life","love"
+        ]);
+
+        const seenBeeQuotes = new Set();
+        const beeQuoteLower = {};
+        const addBeeQuoteText = (txt) => {
+            if (!txt || typeof txt !== 'string') return;
+            const norm = txt.trim().toLowerCase();
+            if (norm.length < 10 || seenBeeQuotes.has(norm)) return;
+            seenBeeQuotes.add(norm);
+            const tokens = txt.match(/[A-Za-z]+/g) || [];
+            let stopHits = 0;
+            for (const t of tokens) {
+                if (EN_STOPWORDS.has(t.toLowerCase())) stopHits++;
+            }
+            if (stopHits < 2) return;
+            for (const t of tokens) {
+                if (t.length >= 3 && t === t.toLowerCase()) {
+                    beeQuoteLower[t] = (beeQuoteLower[t] || 0) + 1;
+                }
+            }
+        };
+
+        customQuotes.forEach(q => addBeeQuoteText(q.quote));
+        bulkQuotes.forEach(q => addBeeQuoteText(q.quote));
+
+        const quotemorePath = path.join(__dirname, 'cryptograms', 'src', 'data', 'quotemore.json');
+        if (fs.existsSync(quotemorePath)) {
+            try {
+                const moreQuotes = JSON.parse(fs.readFileSync(quotemorePath, 'utf8'));
+                if (Array.isArray(moreQuotes)) {
+                    moreQuotes.forEach(q => addBeeQuoteText(q.Quote || q.quote));
+                }
+            } catch (e) {}
+        }
+
+        const extraQuotesPath = path.join(__dirname, 'cryptograms', 'src', 'data', 'quotes.json');
+        if (fs.existsSync(extraQuotesPath)) {
+            try {
+                const extraQuotes = JSON.parse(fs.readFileSync(extraQuotesPath, 'utf8'));
+                if (Array.isArray(extraQuotes)) {
+                    extraQuotes.forEach(q => addBeeQuoteText(q.quote || q.text || q.Quote));
+                }
+            } catch (e) {}
+        }
+
+        const meaningfulPath = path.join(__dirname, 'cryptograms', 'src', 'data', 'Meaningful Quotes.txt');
+        if (fs.existsSync(meaningfulPath)) {
+            try {
+                fs.readFileSync(meaningfulPath, 'utf8').split(/\r?\n/).forEach(addBeeQuoteText);
+            } catch (e) {}
+        }
+
+        const beeDefLower = {};
+        for (const [w, def] of Object.entries(dictObj)) {
+            if ((beeQuoteLower[w] || 0) >= 5 && typeof def === 'string') {
+                const clean = def.replace(/\[[^\]]*\]/g, ' ').replace(/\([^)]*\)/g, ' ');
+                const toks = clean.match(/[A-Za-z]{3,}/g) || [];
+                for (const t of toks) {
+                    if (t === t.toLowerCase()) beeDefLower[t] = (beeDefLower[t] || 0) + 1;
+                }
+            }
+        }
+
+        const BEE_BLOCKLIST = new Set([
+            // Archaic/obsolete grammar & literary forms
+            "thou","thee","thine","thy","thyself","hath","doth","doeth","shalt","wilt","wert","wast",
+            "didst","canst","couldst","wouldst","shouldst","mayst","mightst","hast","hadst","dost",
+            "knowest","sayest","seest","goest","comest","makest","takest","givest","lovest","livest",
+            "thinkest","speakest","forsooth","prithee","methinks","betwixt","ere","whither","thither",
+            "hither","wherefore","heretofore","nigh","verily","fain","sooth","quoth","alack","knave",
+            "varlet","wight","trow","swain","twain","yore","zounds","nay","yea","aye","anon","hark",
+            "hearken","howbeit","mayhap","meseems","mickle","natheless","naught","nought","peradventure",
+            "perchance","sith","ween","wot","wist","dight","eft","erst","clepe","beseem","begone","betake",
+            // Non-standalone prefixes, abbreviations, dialect/foreign fragments, internet slang
+            "pre","non","dis","mis","sec","org","cal","uni","mrs","etc","tho","thru","cuz","ain","aint",
+            "gonna","wanna","gotta","kinda","sorta","dunno","yall","nope","yup","yep","ugh","meh","hmm",
+            "ooh","ahh","heh","lol","omg","wtf","fyi","diy","faq","brb","idk","tbh","imo","smh","rofl",
+            "lmao","ese","uns","dich","geddit","sae","sed","sez","fer","eff","fop","mog","tac","sep",
+            "mes","sau","meu","ava","yos","pos","mos","hui","lif","ami","ria","hom","lex","sou","saut",
+            "kief","nisi",
+            // Coarse profanity & classroom exclusions
+            "fuck","fucked","fucking","fucker","fucks","shit","shitting","shitty","shits","bitch",
+            "bitches","asshole","assholes","bastard","bastards","cunt","cunts","dick","dicks","pussy",
+            "whore","whores","slut","sluts","crap","piss","pissed","cock","cocks","twat","wanker",
+            "bollocks","motherfucker","ass","asses","sex","porn","porno","pornography","dildo","penis",
+            "vagina","boob","boobs","tits","titty","titties","nigga","nigger","faggot","fag","fags",
+            "retard","retarded","kike","spic","chink","wetback","slutty","pimp","pimps","craps","butts",
+            "stripper","strippers"
+        ]);
+        const BEE_PROFANITY_RE = /(fuck|shit|cunt|bitch|whore|asshole|dumbass|jackass|badass|smartass|fatass|kickass|asswipe|dickhead|cocksucker)/i;
+
+        const BEE_BAD_TAG_RE = /^\((obsolete|archaic|scots|scottish|dialect|spenser|shakespeare|milton|scott|chaucer|old english|old norse|middle english|historical|obsolete slang|short for|tradename|abbreviation|initialism|acronym|australian slang|nz slang|south african slang|cockney|slang|colloquial|low|vulgar|coarse slang|hinglish|tupi|nahuatl|zulu|maori|native australian|gaelic|irish|welsh|cornish|manx|anglo-indian|anglo-irish|northern english|provincial|poetic|rare|hungarian|persian|urdu|malay|dutch|portuguese|chinese|turkish|south african|native american|caribbean|canadian|australian|us slang)\b/i;
+        const BEE_BAD_BRACKET_RE = /\[(Obs\.?|Obs\.\s*(&|or)\s*R\.?|Archaic|Dial\.?|Scot\.?|Prov\.?|Local[^\]]*|Low|Slang|Poetic|R\.?)\]/i;
+        const BEE_AUTHOR_CITE_RE = /\b(Chaucer|Spenser|Shak\.|Shakespeare|Marston|B\.\s*Jonson|Dryden|Milton|Wyclif|Lydgate|Gower|Cowell)\.\s*$/;
+        const BEE_XREF_ONLY_RE = /^(See|Same as|Var\. of|Alt\. of|Obs\.|Archaic|A variant of|Variant of|Obsolete form of|Archaic form of|Euphemism for)\b/i;
+        const BEE_FOREIGN_NON_LOAN_RE = /\b(monetary unit of|former French coin|old French|Scots dialect|Scottish dialect|used in old records|dialectal|vulgar|profanity|offensive|slang term|slang for)\b/i;
+
+        const hasModernBeeDefinition = (def) => {
+            if (!def || typeof def !== 'string') return false;
+            return def.split(/\s+\/\s+/).some((sense) => {
+                const s = sense.replace(/^\[[^\]]+\]\s*/, '').trim();
+                if (!s || s.length < 4) return false;
+                if (BEE_BAD_TAG_RE.test(s)) return false;
+                if (BEE_BAD_BRACKET_RE.test(s)) return false;
+                if (BEE_AUTHOR_CITE_RE.test(s)) return false;
+                if (BEE_XREF_ONLY_RE.test(s)) return false;
+                if (BEE_FOREIGN_NON_LOAN_RE.test(s)) return false;
+                if (/\b(obsolete|archaic)\b/i.test(s.slice(0, 45))) return false;
+                if (/^\(Noun\)\s+[A-Z]/.test(s) && /\b(sculptor|painter|composer|author|president|king|queen|emperor|river|city|country|island|mountain|tribe|genus|family of)\b/i.test(s)) return false;
+                return true;
+            });
+        };
+
+        const beeCuratedSet = new Set();
+        commonArr.forEach(w => beeCuratedSet.add(w.toLowerCase()));
+        Object.values(CONNECTIONS_CATEGORIES).forEach(list => list.forEach(w => beeCuratedSet.add(w.toLowerCase())));
+
+        const crosswordThemesPath = path.join(__dirname, 'crossword', 'themes.json');
+        if (fs.existsSync(crosswordThemesPath)) {
+            try {
+                const cwThemes = JSON.parse(fs.readFileSync(crosswordThemesPath, 'utf8'));
+                if (cwThemes && cwThemes.general && typeof cwThemes.general === 'object') {
+                    Object.keys(cwThemes.general).forEach(w => beeCuratedSet.add(w.toLowerCase()));
+                }
+            } catch (e) {}
+        }
+
+        const CLASSIC_BEE_WORDS = [
+            "chrysanthemum","pharaoh","silhouette","croissant","quasar","platypus","pterodactyl","chihuahua",
+            "zucchini","guacamole","cappuccino","pistachio","bougainvillea","daffodil","eucalyptus","sequoia",
+            "flamingo","armadillo","narwhal","pangolin","iguana","tarantula","barracuda","dolphin","penguin",
+            "koala","kangaroo","alligator","crocodile","rhinoceros","orangutan","porcupine","squirrel","hedgehog",
+            "albatross","stethoscope","kaleidoscope","xylophone","accordion","tambourine","ukulele","glockenspiel",
+            "bouquet","chauffeur","entrepreneur","reconnaissance","surveillance","fluorescent","incandescent",
+            "phosphorescent","iridescent","effervescent","acquiesce","camouflage","sabotage","espionage","cinnamon",
+            "cardamom","turmeric","coriander","oregano","rosemary","cilantro","lasagna","ravioli","gnocchi",
+            "risotto","tiramisu","meringue","souffle","baguette","brioche","pretzel","baklava","falafel","hummus",
+            "saffron","pomegranate","tangerine","cantaloupe","persimmon","artichoke","asparagus","cauliflower",
+            "broccoli","avocado","espresso","spaghetti","rhubarb","rutabaga","quinoa","couscous","turquoise",
+            "amethyst","emerald","sapphire","obsidian","alabaster","malachite","mahogany","sycamore","magnolia",
+            "hibiscus","hydrangea","poinsettia","rhododendron","wisteria","azalea","carnation","dahlia","geranium",
+            "gladiolus","asteroid","supernova","equinox","solstice","penumbra","stratosphere","tsunami","typhoon",
+            "avalanche","glacier","fjord","peninsula","isthmus","estuary","tributary","geyser","stalactite",
+            "stalagmite","catacomb","mausoleum","acropolis","obelisk","ziggurat","pagoda","minaret","cathedral",
+            "citadel","veranda","gazebo","pergola","observatory","planetarium","amphitheater","labyrinth","vignette",
+            "etiquette","marionette","roulette","masquerade","serenade","marmalade","facade","aristocrat","oligarchy",
+            "hierarchy","archaeology","anthropology","paleontology","entomology","ornithology","etymology",
+            "meteorology","oceanography","cartography","calligraphy","choreography","cryptography","bibliography",
+            "appendicitis","arthritis","bronchitis","cholesterol","concussion","diabetes","diphtheria","emphysema",
+            "epilepsy","glaucoma","hemophilia","hemorrhage","hepatitis","hypertension","hypothermia","influenza",
+            "insomnia","jaundice","leukemia","malaria","meningitis","migraine","osteoporosis","pneumonia","psoriasis",
+            "rheumatism","sciatica","scoliosis","sinusitis","tonsillitis","tuberculosis","vertigo","anesthesia",
+            "cardiologist","dermatologist","neurologist","ophthalmologist","pediatrician","psychiatrist",
+            "veterinarian","pharmacist","optometrist","chiropractor","orthodontist","protagonist","antagonist",
+            "soliloquy","monologue","epilogue","prologue","allegory","alliteration","anachronism","antithesis",
+            "aphorism","apostrophe","assonance","cacophony","catharsis","denouement","dystopia","epiphany","epitaph",
+            "euphemism","foreshadowing","hyperbole","innuendo","juxtaposition","malapropism","metonymy","mnemonic",
+            "neologism","omniscient","onomatopoeia","oxymoron","palindrome","poignant","portmanteau","pseudonym",
+            "repartee","rhetoric","staccato","crescendo","diminuendo","fortissimo","pianissimo","allegro","andante",
+            "adagio","vibrato","tremolo","arpeggio","pizzicato","falsetto","overture","symphony","concerto",
+            "rhapsody","requiem","symposium","colloquium","compendium","consortium","continuum","curriculum",
+            "equilibrium","millennium","moratorium","referendum","ultimatum","verbatim","vicarious","ubiquitous",
+            "serendipity","ephemeral","quintessential","idiosyncrasy","perspicacious","magnanimous","pusillanimous",
+            "equanimity","verisimilitude","sesquipedalian","conscientious","presumptuous","sumptuous","tempestuous",
+            "tumultuous","ambiguous","contiguous","ingenuous","assiduous","deciduous","innocuous","superfluous",
+            "conspicuous","mellifluous","fortuitous","gratuitous","circuitous","acrimonious","parsimonious",
+            "sanctimonious","erroneous","extraneous","heterogeneous","homogeneous","miscellaneous","simultaneous",
+            "spontaneous","subterranean","gerrymander","filibuster","gobbledygook","hullabaloo","kerfuffle",
+            "persnickety","rigmarole","shenanigans","brouhaha","discombobulate","flabbergast","flummox","knickknack",
+            "lackadaisical","pandemonium","pumpernickel","ragamuffin","rapscallion","razzmatazz","ricochet",
+            "scallywag","scuttlebutt","wunderkind","zeitgeist","schadenfreude","doppelganger","wanderlust",
+            "kindergarten","poltergeist","kitsch","aficionado","guerrilla","embargo","desperado","vigilante",
+            "extravaganza","fiasco","graffiti","impresario","incognito","libretto","maestro","manifesto","paparazzi",
+            "propaganda","scenario","stiletto","vendetta","virtuoso","alibi","caveat","consensus","facsimile",
+            "impromptu","interim","memento","placebo","quorum","subpoena","algorithm","bandwidth","cybernetic",
+            "heuristic","hyperlink","metadata","peripheral","phishing","protocol","quantum","recursive",
+            "bioluminescent","photosynthesis","metamorphosis","chromosome","mitochondria","chlorophyll","homeostasis",
+            "symbiosis","ecosystem","biodiversity","centrifugal","electromagnetic","thermodynamics","crystallography",
+            "nanotechnology","biotechnology","telecommunication","infrastructure","bureaucracy","entrepreneurship",
+            "philanthropy","sovereignty","jurisdiction","constitutional","parliamentary","diplomatic","geopolitical",
+            "chameleon","hippopotamus","volcano","colossal","accommodate","embarrass","necessary","definitely",
+            "separate","privilege","apparent","vacuum","weird","receive","believe","rhythm","mischievous"
+        ];
+        CLASSIC_BEE_WORDS.forEach(w => beeCuratedSet.add(w));
+
+        const beeWords = [];
+        for (const [w, def] of Object.entries(dictObj)) {
+            if (!/^[a-z]{3,}$/.test(w)) continue;
+            if (BEE_BLOCKLIST.has(w) || BEE_PROFANITY_RE.test(w)) continue;
+            if (beeCuratedSet.has(w)) {
+                beeWords.push(w.toUpperCase());
+                continue;
+            }
+            const ql = beeQuoteLower[w] || 0;
+            const dl = beeDefLower[w] || 0;
+            const len = w.length;
+            let freqOk = false;
+            if (len === 3) freqOk = ql >= 4 || (ql >= 2 && dl >= 5);
+            else if (len === 4) freqOk = ql >= 3 || (ql >= 1 && dl >= 5);
+            else if (len <= 7) freqOk = ql >= 2 || (ql >= 1 && dl >= 3) || dl >= 8;
+            else freqOk = ql >= 1 || dl >= 4;
+            if (!freqOk) continue;
+            if (ql >= 10 || hasModernBeeDefinition(def)) {
+                beeWords.push(w.toUpperCase());
+            }
+        }
+        beeWords.sort();
+        const beeDictPath = path.join(__dirname, 'shared', 'spelling_bee_words.json');
+        fs.writeFileSync(beeDictPath, JSON.stringify({ count: beeWords.length, words: beeWords.join(' ') }), 'utf8');
+        console.log(`  -> shared/spelling_bee_words.json compiled with ${beeWords.length} modern English words!`);
+
         // DefinitionManager update supporting highly optimized getDetails and plural/inflection resolution
         const managerScript = `
 window.DefinitionManager = {

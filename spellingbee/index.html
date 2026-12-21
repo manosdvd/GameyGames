@@ -264,17 +264,22 @@
 
             // Load Dictionary & Prepare Word Pools by Grade Levels
             useEffect(() => {
-                // Ensure DefinitionManager starts loading
-                if (window.DefinitionManager) {
-                    window.DefinitionManager.load().then(() => {
-                        initializeWordPool();
-                    }).catch(err => {
+                // Ensure DefinitionManager and cleaned Spelling Bee dictionary load in parallel
+                const metaPromise = window.DefinitionManager
+                    ? window.DefinitionManager.load().catch(err => {
                         console.error("Failed to load DefinitionManager meta:", err);
-                        initializeWordPool();
-                    });
-                } else {
-                    initializeWordPool();
-                }
+                    })
+                    : Promise.resolve();
+
+                const loadBeeDict = fetch('../shared/spelling_bee_words.json')
+                    .then(res => (res.ok ? res.json() : null))
+                    .then(data => (data && data.words ? data.words : null))
+                    .catch(() => null);
+
+                Promise.allSettled([metaPromise, loadBeeDict]).then(([, beeResult]) => {
+                    const beeWords = beeResult.status === 'fulfilled' ? beeResult.value : null;
+                    initializeWordPool(beeWords);
+                });
 
                 // Load Stats
                 try {
@@ -312,7 +317,7 @@
                 };
             }, []);
 
-            const initializeWordPool = () => {
+            const initializeWordPool = (beeWords = null) => {
                 const uniqueWords = new Set();
                 const addFromSource = (source) => {
                     if (!source) return;
@@ -332,9 +337,11 @@
                     });
                 };
 
-                addFromSource(window.COMMON_WORDS_SEED);
-                addFromSource(window.WORDLE_WORDS);
-                addFromSource(window.LEXICON_WORDS);
+                if (beeWords) {
+                    addFromSource(beeWords);
+                } else {
+                    addFromSource(window.COMMON_WORDS_SEED);
+                }
 
                 const finalWords = Array.from(uniqueWords);
 
@@ -355,7 +362,7 @@
                     // 1. Establish base grade level strictly matching standard school curriculum word lists
                     let baseGrade = 1;
                     if (len <= 3) {
-                        baseGrade = isCommon ? 1 : 2; // 3-letter sight words are Grade 1; rare 3-letter words are Grade 2
+                        baseGrade = (isCommon || score < 5.0) ? 1 : 2; // Simple 3-letter words are Grade 1; rare-letter 3-letter words are Grade 2
                     } else if (len === 4) {
                         baseGrade = (isCommon && score < 6.0) ? 2 : 3; // 4-letter common words are Grade 2; complex/rare ones are Grade 3
                     } else if (len === 5) {
@@ -626,6 +633,16 @@
                     if (window.DefinitionManager) {
                         const fetched = await window.DefinitionManager.getDetails(randWord);
                         if (fetched && fetched.def) {
+                            const senses = fetched.def.split(/\s+\/\s+/);
+                            const allObsoleteOrArchaic = senses.every(sense => {
+                                const cleaned = sense.replace(/^\[[^\]]+\]\s*/, '').trim();
+                                return /^\((obsolete|archaic)\b/i.test(cleaned);
+                            });
+                            if (allObsoleteOrArchaic && attempts < 9) {
+                                attempts++;
+                                continue;
+                            }
+
                             chosenWord = randWord;
                             definition = fetched.def;
                             
