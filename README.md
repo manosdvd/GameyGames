@@ -134,6 +134,7 @@ Header quick-toggles persist across all 19 games (and sync across tabs via `stor
     - Dual-mode Match-3 featuring **Classic Rush** (endless arcade high-score chase) and **Cyber Saga** (procedurally generated campaign with sculpted boards, move limits, 1–3 star ratings, Rush Finale bonus cascades, and rechargeable tactical boosters: Pulse Hammer, Cross Laser, and Quantum Shuffle).
     - **Special gems & obstacles**: **Multi-Match Shielded Gems (`×2` / `×3`)**, **Stasis Cages**, **1–2 HP Firewall Crates** (adjacent-match clear), **1–2 Layer Cryo Frost & Permafrost tiles**, **Data Core drops (`💎` → `▼`)**, **Chameleon shifting gems (`⟳`)**, and **Volatile Countdown Gems (`⏱`)**.
     - **7 craftable power gems & swap combos**: **2×2 Homing Seeker (`✦`)**, **Line H (`↔`)**, **Line V (`↕`)**, **Bomb (`💣`)**, **Cross (`✛`)**, **Color Core**, **6-Line Prism Ray (`⚡`)**, and **Mega Bomb (`☢`)**—plus direct **Power-Up + Power-Up swap super-combos**.
+    - **Configurable FX & Animation Pacing**: Settings modal (`Snappy` / `Juicy FX` / `Cinematic`) applies across both modes, expanding animation frames and special effects (shockwave rings, dual-core beams, crackling lightning arcs, star sparkles, and smoother homing drones) while honoring Reduced Motion.
 
 15. **Signal Merge** (`signalmerge/`)
     - Neon 2048-style sliding node merger with smooth slide/merge transitions and coalesced per-move XP awards.
