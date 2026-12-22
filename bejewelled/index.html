@@ -4,8 +4,7 @@
 <head>
     <meta name="game-id" content="bejewelled">
     <meta charset="UTF-8">
-    <meta name="viewport"
-        content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Gem Rush | NEURO_HUB</title>
     <link rel="icon" type="image/png" href="../icons/icon-192.png">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
@@ -18,12 +17,17 @@
             --grid-bg: var(--cyber-surface);
             --accent: var(--cyber-magenta);
             --text: var(--cyber-text);
-            --gem-size: 50px;
+            --target-size: 28px;
+        }
+
+        @media (pointer: coarse) {
+            :root {
+                --target-size: 42px;
+            }
         }
 
         * {
             box-sizing: border-box;
-            touch-action: none;
             user-select: none;
             -webkit-tap-highlight-color: transparent;
         }
@@ -32,332 +36,1347 @@
             margin: 0;
             background: var(--bg-color);
             color: var(--text);
-            font-family: 'Segoe UI', system-ui, sans-serif;
-            overflow: hidden;
+            font-family: 'Roboto', 'Segoe UI', system-ui, sans-serif;
+            overflow: clip;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            block-size: 100dvh;
+            inline-size: 100%;
+            touch-action: manipulation;
+        }
+
+        #bg {
+            position: fixed;
+            inset: 0;
+            z-index: -1;
+            background:
+                radial-gradient(circle at 20% 20%, rgba(0, 243, 255, 0.08) 0%, transparent 45%),
+                radial-gradient(circle at 80% 80%, rgba(255, 0, 255, 0.08) 0%, transparent 45%),
+                radial-gradient(circle at center, #19192b 0%, #05050b 100%);
+        }
+
+        /* --- Header --- */
+        #ui-layer {
+            inline-size: 100%;
+            flex: 0 0 auto;
+            flex-wrap: wrap;
+            z-index: 60;
+            gap: 6px;
+            padding-block-start: max(8px, env(safe-area-inset-top, 0px));
+            padding-inline: max(8px, env(safe-area-inset-left, 0px)) max(8px, env(safe-area-inset-right, 0px));
+        }
+
+        .header-left,
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .mode-chip-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: rgba(0, 243, 255, 0.1);
+            border: 1px solid rgba(0, 243, 255, 0.4);
+            color: var(--cyber-cyan);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            padding: 5px 9px;
+            border-radius: 999px;
+            cursor: pointer;
+            min-block-size: var(--target-size);
+            transition: background-color 0.15s, border-color 0.15s;
+        }
+
+        .mode-chip-btn:hover {
+            background: rgba(0, 243, 255, 0.22);
+            border-color: var(--cyber-cyan);
+        }
+
+        .hud-center {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-inline-size: 0;
+        }
+
+        .hud-pill.compact-pill {
+            padding: 4px 10px;
+            font-size: 0.74rem;
+            gap: 5px;
+            white-space: nowrap;
+        }
+
+        .star-meter {
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+            font-size: 0.95rem;
+            color: rgba(255, 255, 255, 0.22);
+        }
+
+        .star-meter .earned {
+            color: var(--cyber-yellow);
+            text-shadow: 0 0 8px rgba(255, 230, 0, 0.75);
+        }
+
+        /* --- Saga Objective & Moves HUD --- */
+        #saga-hud {
+            inline-size: 100%;
+            max-inline-size: 580px;
+            flex: 0 0 auto;
+            padding: 4px 10px 2px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            z-index: 30;
+        }
+
+        #saga-hud[hidden],
+        #saga-boosters[hidden] {
+            display: none !important;
+        }
+
+        .saga-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            background: rgba(10, 12, 28, 0.82);
+            border: 1px solid rgba(0, 243, 255, 0.28);
+            border-radius: 12px;
+            padding: 6px 10px;
+            box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4);
+        }
+
+        .moves-box {
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            height: 100dvh;
-            width: 100vw;
+            min-inline-size: 62px;
+            padding: 2px 8px;
+            border-radius: 8px;
+            background: rgba(0, 243, 255, 0.09);
+            border: 1px solid rgba(0, 243, 255, 0.35);
         }
 
-        /* --- Background --- */
-        #bg {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            z-index: -1;
-            background: radial-gradient(circle at center, #222233 0%, #050508 100%);
+        .moves-box.low-moves {
+            background: rgba(255, 40, 100, 0.18);
+            border-color: #ff3366;
         }
 
-        /* --- UI --- */
-        #ui-layer {
-            position: absolute;
-            top: 0;
-            width: 100%;
-            z-index: 10;
-            box-sizing: border-box;
-        }
-
-        .score-box {
-            background: rgba(255, 255, 255, 0.1);
-            backdrop-filter: blur(10px);
-            padding: 8px 16px;
-            border-radius: 20px;
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            text-align: center;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
-            pointer-events: auto;
-        }
-
-        .label {
-            font-size: 0.7rem;
-            text-transform: uppercase;
-            color: #aaa;
+        .moves-label {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.58rem;
             letter-spacing: 1px;
+            color: #9bb8c9;
+            text-transform: uppercase;
         }
 
-        .value {
-            font-size: 1.2rem;
+        .moves-val {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.3rem;
+            font-weight: 900;
+            line-height: 1.1;
+            color: #fff;
+            text-shadow: 0 0 10px rgba(0, 243, 255, 0.6);
+        }
+
+        .moves-box.low-moves .moves-val {
+            color: #ff6688;
+            text-shadow: 0 0 10px rgba(255, 51, 102, 0.8);
+        }
+
+        .goals-list {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+            gap: 6px;
+            flex: 1 1 auto;
+            min-inline-size: 0;
+        }
+
+        .goal-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 9px;
+            border-radius: 9px;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.76rem;
             font-weight: 800;
             color: #fff;
-            text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+            transition: border-color 0.2s, background-color 0.2s;
         }
 
-        /* --- Game Board --- */
+        .goal-chip.done {
+            background: rgba(0, 255, 136, 0.15);
+            border-color: #00ff88;
+            color: #00ff88;
+        }
+
+        .goal-swatch {
+            inline-size: 18px;
+            block-size: 18px;
+            border-radius: 4px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            line-height: 1;
+            flex: 0 0 auto;
+        }
+
+        .saga-tip {
+            text-align: center;
+            font-size: 0.72rem;
+            color: #a9c7d8;
+            letter-spacing: 0.2px;
+            padding-inline: 4px;
+        }
+
+        /* --- Board Stage (Container Query Square Fit) --- */
         #game-wrapper {
-            width: 100%;
-            flex: 1;
+            flex: 1 1 0%;
+            min-block-size: 0;
+            min-inline-size: 0;
+            inline-size: 100%;
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 10px;
-            overflow: hidden;
+            padding: 6px;
+            position: relative;
+            container-type: size;
         }
 
         #game-container {
             position: relative;
-            background: var(--grid-bg);
-            border-radius: 12px;
-            border: 4px solid #333;
-            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
-            width: min(95vw, 90dvh);
-            height: min(95vw, 90dvh);
+            inline-size: min(calc(100cqi - 8px), calc(100cqb - 8px), 560px);
+            block-size: min(calc(100cqi - 8px), calc(100cqb - 8px), 560px);
             display: block;
+            touch-action: none;
+            container-type: size;
         }
 
-        /* Gems */
+        #board-bg-layer,
+        #gems-layer {
+            position: absolute;
+            inset: 0;
+        }
+
+        #board-bg-layer {
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        #gems-layer {
+            z-index: 2;
+        }
+
+        /* Sculpted Board Cells & Frost Underlays */
+        .board-cell {
+            position: absolute;
+            inline-size: 12.5%;
+            block-size: 12.5%;
+            padding: 1.5px;
+        }
+
+        .board-cell-inner {
+            inline-size: 100%;
+            block-size: 100%;
+            border-radius: 14%;
+            background: rgba(14, 18, 38, 0.86);
+            border: 1px solid rgba(0, 243, 255, 0.14);
+            box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.55);
+            position: relative;
+            transition: background-color 0.2s, border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .board-cell.void {
+            opacity: 0;
+        }
+
+        .board-cell.frost-1 .board-cell-inner {
+            background: linear-gradient(135deg, rgba(95, 225, 255, 0.34), rgba(20, 95, 160, 0.44));
+            border: 1.5px solid rgba(145, 245, 255, 0.82);
+            box-shadow: inset 0 0 10px rgba(170, 250, 255, 0.45), 0 0 8px rgba(0, 243, 255, 0.25);
+        }
+
+        .board-cell.frost-2 .board-cell-inner {
+            background:
+                repeating-linear-gradient(45deg, rgba(210, 250, 255, 0.32) 0 5px, rgba(50, 175, 235, 0.48) 5px 10px),
+                linear-gradient(135deg, #2bb6ff, #0c4b8e);
+            border: 2.5px solid #e6ffff;
+            box-shadow: inset 0 0 14px rgba(255, 255, 255, 0.75), 0 0 12px rgba(0, 243, 255, 0.45);
+        }
+
+        .board-cell.extract-port .board-cell-inner::after {
+            content: '▼';
+            position: absolute;
+            inset-block-end: 1px;
+            inset-inline-start: 50%;
+            transform: translateX(-50%);
+            font-size: clamp(0.45rem, 2.2cqi, 0.7rem);
+            color: var(--cyber-yellow);
+            opacity: 0.85;
+            text-shadow: 0 0 6px rgba(255, 230, 0, 0.8);
+        }
+
+        /* --- Gems & Obstacles --- */
         .gem {
             position: absolute;
-            width: 12.5%;
-            height: 12.5%;
-            top: 0;
-            left: 0;
-            padding: 2%;
+            inline-size: 12.5%;
+            block-size: 12.5%;
+            inset-block-start: 0;
+            inset-inline-start: 0;
+            padding: 1.9%;
             z-index: 2;
             cursor: pointer;
-            /* No default transition to allow JS control */
         }
 
         .gem-inner {
-            width: 100%;
-            height: 100%;
-            border-radius: 15%;
-            box-shadow: inset 0 0 10px rgba(255, 255, 255, 0.4), 0 3px 5px rgba(0, 0, 0, 0.4);
-            transition: filter 0.1s, transform 0.1s;
+            inline-size: 100%;
+            block-size: 100%;
+            border-radius: 18%;
+            box-shadow: inset 0 2px 8px rgba(255, 255, 255, 0.42), 0 3px 6px rgba(0, 0, 0, 0.48);
+            transition: filter 0.12s, transform 0.12s;
+            position: relative;
+        }
+
+        .gem.selected {
+            z-index: 12;
         }
 
         .gem.selected .gem-inner {
-            filter: brightness(1.5);
-            transform: scale(1.15);
-            box-shadow: 0 0 15px white;
-            z-index: 10;
+            filter: brightness(1.38);
+            transform: scale(1.13);
+            box-shadow: 0 0 16px #fff, inset 0 0 10px #fff;
         }
 
         .gem.match .gem-inner {
-            animation: popOut 0.1s forwards;
+            animation: popOut 0.11s forwards;
         }
 
         @keyframes popOut {
-            0% {
-                transform: scale(1);
-                opacity: 1;
-            }
-
-            50% {
-                transform: scale(1.3);
-                opacity: 0.8;
-            }
-
-            100% {
-                transform: scale(0);
-                opacity: 0;
-            }
+            0% { transform: scale(1); opacity: 1; }
+            45% { transform: scale(1.24); opacity: 0.82; }
+            100% { transform: scale(0); opacity: 0; }
         }
 
-        /* Shapes */
-        .g0 .gem-inner {
-            background: radial-gradient(circle at 30% 30%, #ff4d4d, #990000);
+        .gem.hit-flash .gem-inner {
+            animation: armorHit 0.22s ease-out;
         }
 
-        .g1 .gem-inner {
-            background: radial-gradient(circle at 30% 30%, #4dff4d, #009900);
+        @keyframes armorHit {
+            0% { filter: brightness(2.2); transform: scale(1.14); }
+            100% { filter: brightness(1); transform: scale(1); }
         }
 
-        .g2 .gem-inner {
-            background: radial-gradient(circle at 30% 30%, #4d4dff, #000099);
+        /* 7 Distinct Gem Colors & Shapes */
+        .g0 .gem-inner, .swatch-g0 {
+            background: radial-gradient(circle at 30% 30%, #ff5964, #9b0018);
+            border-radius: 20%;
         }
 
-        .g3 .gem-inner {
-            background: radial-gradient(circle at 30% 30%, #ffff4d, #999900);
+        .g1 .gem-inner, .swatch-g1 {
+            background: radial-gradient(circle at 30% 30%, #4dff88, #007f33);
+            border-radius: 38% 14% 38% 14%;
         }
 
-        .g4 .gem-inner {
-            background: radial-gradient(circle at 30% 30%, #ff4dff, #990099);
+        .g2 .gem-inner, .swatch-g2 {
+            background: radial-gradient(circle at 30% 30%, #4dc3ff, #003ea8);
+            border-radius: 16%;
+        }
+
+        .g3 .gem-inner, .swatch-g3 {
+            background: radial-gradient(circle at 30% 30%, #ffee55, #a87f00);
+            border-radius: 50% 50% 22% 22%;
+        }
+
+        .g4 .gem-inner, .swatch-g4 {
+            background: radial-gradient(circle at 30% 30%, #ff55ff, #880099);
             border-radius: 50%;
         }
 
-        .g5 .gem-inner {
-            background: radial-gradient(circle at 30% 30%, #ff9e4d, #994c00);
-            clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+        .g5 .gem-inner, .swatch-g5 {
+            background: radial-gradient(circle at 30% 30%, #ffa34d, #994400);
+            clip-path: polygon(50% 3%, 97% 50%, 50% 97%, 3% 50%);
             border-radius: 0;
         }
 
-        .g6 .gem-inner {
-            background: radial-gradient(circle at 30% 30%, #ffffff, #888888);
-            clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+        .g6 .gem-inner, .swatch-g6 {
+            background: radial-gradient(circle at 30% 30%, #ffffff, #7e8ba3);
+            clip-path: polygon(50% 2%, 96% 26%, 96% 74%, 50% 98%, 4% 74%, 4% 26%);
             border-radius: 0;
         }
 
-        /* FX */
-        #fx-canvas {
+        /* Special Non-Color Items: Firewall Crates & Data Core Relics */
+        .gem.kind-crate .gem-inner {
+            background:
+                repeating-linear-gradient(-45deg, #2b3248 0 6px, #1c2133 6px 12px);
+            border: 2px solid #7384a8;
+            border-radius: 15%;
+            clip-path: none;
+            box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.7), 0 3px 6px rgba(0, 0, 0, 0.5);
+        }
+
+        .gem.kind-crate.crate-hp-2 .gem-inner {
+            background:
+                radial-gradient(circle at center, rgba(255, 174, 0, 0.25), transparent 65%),
+                repeating-linear-gradient(-45deg, #3c3348 0 6px, #231e30 6px 12px);
+            border: 2.5px solid #ffb703;
+            box-shadow: inset 0 0 10px rgba(255, 183, 3, 0.35), 0 0 8px rgba(255, 183, 3, 0.25);
+        }
+
+        .gem.kind-relic .gem-inner {
+            background: radial-gradient(circle at 35% 30%, #fff7b0, #00f3ff 55%, #005f88 100%);
+            border: 2px solid #ffffff;
+            border-radius: 26%;
+            clip-path: none;
+            box-shadow: 0 0 14px rgba(0, 243, 255, 0.85), inset 0 0 10px #fff;
+            @media (prefers-reduced-motion: no-preference) {
+                animation: floatRelic 1.8s ease-in-out infinite;
+            }
+        }
+
+        @keyframes floatRelic {
+            0%, 100% { transform: scale(0.96); }
+            50% { transform: scale(1.06); }
+        }
+
+        /* Multi-Match Armor Rings & Badges */
+        .gem.armor-2::before,
+        .gem.armor-3::before,
+        .gem.armor-cracked::before {
+            content: '';
             position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
+            inset: 5%;
+            border-radius: 20%;
             pointer-events: none;
-            z-index: 20;
+            z-index: 6;
+        }
+
+        .gem.armor-2::before {
+            border: 2.5px solid #00f3ff;
+            box-shadow: 0 0 9px rgba(0, 243, 255, 0.85), inset 0 0 7px rgba(0, 243, 255, 0.65);
+        }
+
+        .gem.armor-3::before {
+            border: 3px double #ffe600;
+            box-shadow: 0 0 11px rgba(255, 230, 0, 0.9), inset 0 0 8px rgba(255, 0, 222, 0.7);
+        }
+
+        .gem.armor-cracked::before {
+            border: 2px dashed rgba(180, 248, 255, 0.85);
+        }
+
+        /* Stasis Lock Cage Overlay */
+        .gem-cage {
+            position: absolute;
+            inset: 6%;
+            border-radius: 16%;
+            border: 2px solid #b8f4ff;
+            background:
+                linear-gradient(45deg, transparent 43%, rgba(190, 248, 255, 0.82) 45%, rgba(190, 248, 255, 0.82) 55%, transparent 57%),
+                linear-gradient(-45deg, transparent 43%, rgba(190, 248, 255, 0.82) 45%, rgba(190, 248, 255, 0.82) 55%, transparent 57%),
+                rgba(0, 45, 75, 0.28);
+            box-shadow: inset 0 0 8px rgba(180, 248, 255, 0.65);
+            z-index: 7;
+            pointer-events: none;
+        }
+
+        /* Micro Badges on Gems */
+        .gem-badge {
+            position: absolute;
+            z-index: 8;
+            pointer-events: none;
+            font-family: 'Orbitron', monospace;
+            font-weight: 900;
+            line-height: 1;
+            padding: 2px 3.5px;
+            border-radius: 5px;
+            font-size: clamp(0.5rem, 2.3cqi, 0.72rem);
+        }
+
+        .badge-armor {
+            inset-block-start: 4%;
+            inset-inline-end: 4%;
+            background: #061526;
+            color: #00f3ff;
+            border: 1px solid #00f3ff;
+            box-shadow: 0 0 5px rgba(0, 243, 255, 0.6);
+        }
+
+        .gem.armor-3 .badge-armor {
+            color: #ffe600;
+            border-color: #ffe600;
+        }
+
+        .badge-bomb-timer {
+            inset-block-end: 3%;
+            inset-inline-end: 3%;
+            background: #2b000d;
+            color: #ffccd5;
+            border: 1px solid #ff3355;
+            box-shadow: 0 0 6px rgba(255, 51, 85, 0.8);
+        }
+
+        .badge-bomb-timer.critical {
+            background: #ff0033;
+            color: #fff;
+            @media (prefers-reduced-motion: no-preference) {
+                animation: pulseUrgent 0.7s ease-in-out infinite;
+            }
+        }
+
+        @keyframes pulseUrgent {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.16); }
+        }
+
+        .badge-chameleon {
+            inset-block-end: 3%;
+            inset-inline-start: 4%;
+            background: rgba(15, 10, 35, 0.88);
+            color: #ff99ff;
+            border: 1px solid rgba(255, 120, 255, 0.7);
+        }
+
+        .center-glyph {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            z-index: 6;
+            font-weight: 900;
+            font-size: clamp(0.85rem, 4.1cqi, 1.45rem);
+            text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+        }
+
+        /* --- Power-Up Visuals --- */
+        .gem.power-line-h .gem-inner,
+        .gem.power-line-v .gem-inner {
+            box-shadow: 0 0 15px #fff, inset 0 0 12px #fff;
+        }
+        .gem.power-line-h::after {
+            content: '↔';
+            position: absolute;
+            inset-block-start: 50%;
+            inset-inline-start: 50%;
+            transform: translate(-50%, -50%);
+            color: #fff;
+            font-weight: 900;
+            font-size: clamp(0.95rem, 4.4cqi, 1.55rem);
+            text-shadow: 0 0 6px #000;
+            z-index: 6;
+            pointer-events: none;
+        }
+        .gem.power-line-v::after {
+            content: '↕';
+            position: absolute;
+            inset-block-start: 50%;
+            inset-inline-start: 50%;
+            transform: translate(-50%, -50%);
+            color: #fff;
+            font-weight: 900;
+            font-size: clamp(0.95rem, 4.4cqi, 1.55rem);
+            text-shadow: 0 0 6px #000;
+            z-index: 6;
+            pointer-events: none;
+        }
+
+        .gem.power-seeker .gem-inner {
+            box-shadow: 0 0 16px #00f3ff, inset 0 0 12px #ffffff;
+        }
+        .gem.power-seeker::after {
+            content: '✦';
+            position: absolute;
+            inset-block-start: 50%;
+            inset-inline-start: 50%;
+            transform: translate(-50%, -50%);
+            color: #e8ffff;
+            font-size: clamp(1rem, 4.5cqi, 1.6rem);
+            text-shadow: 0 0 8px #00f3ff, 0 0 4px #000;
+            z-index: 6;
+            pointer-events: none;
+        }
+
+        .gem.power-bomb .gem-inner {
+            box-shadow: 0 0 20px #ff3333, inset 0 0 14px #ff3333;
+            @media (prefers-reduced-motion: no-preference) {
+                animation: pulse-bomb 0.9s infinite;
+            }
+        }
+        @keyframes pulse-bomb {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.11); }
+        }
+        .gem.power-bomb::after {
+            content: '💣';
+            position: absolute;
+            inset-block-start: 50%;
+            inset-inline-start: 50%;
+            transform: translate(-50%, -50%);
+            font-size: clamp(0.9rem, 4cqi, 1.45rem);
+            z-index: 6;
+            pointer-events: none;
+        }
+
+        .gem.power-cross .gem-inner {
+            box-shadow: 0 0 20px #ffe600, inset 0 0 15px #ffe600;
+        }
+        .gem.power-cross::after {
+            content: '✛';
+            position: absolute;
+            inset-block-start: 50%;
+            inset-inline-start: 50%;
+            transform: translate(-50%, -50%);
+            color: #fff6a0;
+            font-size: clamp(1.05rem, 4.8cqi, 1.75rem);
+            text-shadow: 0 0 7px #000;
+            z-index: 6;
+            pointer-events: none;
+        }
+
+        .gem.power-color .gem-inner {
+            background: conic-gradient(#ff2a55, #ffe600, #00ff88, #00f3ff, #5b5bff, #ff00de, #ff2a55) !important;
+            border-radius: 50% !important;
+            box-shadow: inset 0 0 10px rgba(255, 255, 255, 0.9), 0 0 20px #fff;
+            clip-path: none !important;
+            @media (prefers-reduced-motion: no-preference) {
+                animation: spin-colors 2.4s linear infinite;
+            }
+        }
+        @keyframes spin-colors {
+            100% { transform: rotate(360deg); }
+        }
+
+        .gem.power-prism .gem-inner {
+            background: radial-gradient(circle at center, #ffffff 0%, #00f3ff 42%, #9d00ff 85%) !important;
+            border-radius: 28% !important;
+            clip-path: none !important;
+            box-shadow: 0 0 22px #00f3ff, inset 0 0 12px #fff;
+        }
+        .gem.power-prism::after {
+            content: '⚡';
+            position: absolute;
+            inset-block-start: 50%;
+            inset-inline-start: 50%;
+            transform: translate(-50%, -50%);
+            font-size: clamp(0.95rem, 4.4cqi, 1.55rem);
+            text-shadow: 0 0 8px #000;
+            z-index: 6;
+            pointer-events: none;
+        }
+
+        .gem.power-mega-bomb .gem-inner {
+            box-shadow: 0 0 28px #ff00ff, inset 0 0 22px #ff00ff;
+            @media (prefers-reduced-motion: no-preference) {
+                animation: pulse-mega 0.65s infinite;
+            }
+        }
+        @keyframes pulse-mega {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.18); }
+        }
+        .gem.power-mega-bomb::after {
+            content: '☢';
+            position: absolute;
+            inset-block-start: 50%;
+            inset-inline-start: 50%;
+            transform: translate(-50%, -50%);
+            color: #fff;
+            font-size: clamp(1.05rem, 4.8cqi, 1.8rem);
+            z-index: 6;
+            pointer-events: none;
+            text-shadow: 0 0 10px #ff00ff;
+        }
+
+        /* --- Saga Tactical Boosters Bar --- */
+        #saga-boosters {
+            inline-size: 100%;
+            max-inline-size: 580px;
+            flex: 0 0 auto;
+            padding: 2px 10px max(8px, env(safe-area-inset-bottom, 0px));
+            z-index: 30;
+        }
+
+        .boosters-tray {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            background: rgba(10, 12, 28, 0.85);
+            border: 1px solid rgba(255, 0, 255, 0.28);
+            border-radius: 12px;
+            padding: 5px 10px;
+        }
+
+        .charge-box {
+            flex: 1 1 110px;
+            min-inline-size: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .charge-header {
+            display: flex;
+            justify-content: space-between;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.62rem;
+            color: #d7b8ff;
+            letter-spacing: 0.5px;
+        }
+
+        .charge-track {
+            inline-size: 100%;
+            block-size: 7px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 999px;
+            overflow: clip;
+        }
+
+        .charge-fill {
+            block-size: 100%;
+            inline-size: 0%;
+            background: linear-gradient(90deg, var(--cyber-cyan), var(--cyber-magenta));
+            transition: inline-size 0.2s ease-out;
+        }
+
+        .booster-btns {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .booster-btn {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 6px 10px;
+            border-radius: 9px;
+            border: 1px solid rgba(0, 243, 255, 0.35);
+            background: rgba(0, 243, 255, 0.09);
+            color: #fff;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.68rem;
+            font-weight: 700;
+            cursor: pointer;
+            min-block-size: var(--target-size);
+            transition: background-color 0.15s, border-color 0.15s, transform 0.12s;
+        }
+
+        .booster-btn:disabled {
+            opacity: 0.38;
+            cursor: not-allowed;
+        }
+
+        .booster-btn.armed {
+            background: rgba(255, 0, 222, 0.28);
+            border-color: #ff4dff;
+            box-shadow: 0 0 12px rgba(255, 0, 222, 0.6);
+        }
+
+        .booster-count {
+            background: #050814;
+            border: 1px solid rgba(0, 243, 255, 0.6);
+            color: var(--cyber-cyan);
+            border-radius: 999px;
+            padding: 1px 5px;
+            font-size: 0.62rem;
+        }
+
+        #game-container.targeting-mode .gem {
+            cursor: crosshair;
+        }
+
+        /* --- FX & Shake --- */
+        #fx-canvas {
+            position: fixed;
+            inset: 0;
+            inline-size: 100%;
+            block-size: 100%;
+            pointer-events: none;
+            z-index: 80;
+            display: block;
         }
 
         .shake-anim {
-            animation: shake 0.4s cubic-bezier(.36, .07, .19, .97) both;
+            @media (prefers-reduced-motion: no-preference) {
+                animation: shake 0.38s cubic-bezier(.36, .07, .19, .97) both;
+            }
         }
 
         @keyframes shake {
-
-            10%,
-            90% {
-                transform: translate3d(-1px, 0, 0);
-            }
-
-            20%,
-            80% {
-                transform: translate3d(2px, 0, 0);
-            }
-
-            30%,
-            50%,
-            70% {
-                transform: translate3d(-4px, 0, 0);
-            }
-
-            40%,
-            60% {
-                transform: translate3d(4px, 0, 0);
-            }
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
         }
 
-        /* Overlay */
+        /* --- Start / Mode Selection Overlay --- */
         #overlay {
             position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.85);
+            inset: 0;
+            background: rgba(4, 6, 16, 0.9);
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: center;
-            z-index: 100;
-            backdrop-filter: blur(8px);
+            justify-content: safe center;
+            padding: 68px 16px 24px;
+            z-index: 55;
+            backdrop-filter: blur(10px);
+            overflow-y: auto;
         }
 
-        .btn-play {
-            background: linear-gradient(135deg, #ff00de, #00ffaa);
-            border: none;
-            padding: 20px 60px;
-            font-size: 2rem;
+        .hero-title {
+            font-size: clamp(2rem, 7vw, 3.4rem);
             font-weight: 900;
-            color: white;
-            border-radius: 60px;
-            cursor: pointer;
-            box-shadow: 0 0 30px rgba(255, 0, 222, 0.5);
+            color: #fff;
+            text-shadow: 0 0 22px #ff00de, 0 0 40px rgba(0, 243, 255, 0.35);
+            margin: 0 0 4px;
+            font-family: 'Orbitron', sans-serif;
+            letter-spacing: 3px;
+            text-align: center;
+        }
+
+        .hero-sub {
+            margin: 0 0 18px;
+            font-size: 0.85rem;
+            color: #9ec5d8;
+            text-align: center;
+        }
+
+        .mode-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr));
+            gap: 14px;
+            inline-size: 100%;
+            max-inline-size: 620px;
+        }
+
+        .mode-card {
+            background: rgba(13, 17, 38, 0.92);
+            border: 1.5px solid rgba(0, 243, 255, 0.32);
+            border-radius: 16px;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+
+        .mode-card.saga-card {
+            border-color: rgba(255, 0, 222, 0.55);
+            box-shadow: 0 10px 34px rgba(255, 0, 222, 0.16);
+        }
+
+        .mode-tag {
+            align-self: flex-start;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.65rem;
+            font-weight: 800;
+            letter-spacing: 1px;
+            padding: 3px 8px;
+            border-radius: 999px;
+            background: rgba(0, 243, 255, 0.14);
+            color: var(--cyber-cyan);
             text-transform: uppercase;
-            letter-spacing: 2px;
-            transition: transform 0.2s, box-shadow 0.2s;
         }
 
-        .btn-play:active {
-            transform: scale(0.95);
+        .saga-card .mode-tag {
+            background: rgba(255, 0, 222, 0.18);
+            color: #ff77ee;
         }
-    
-        /* Powerup CSS */
-        .gem.power-line-h .gem-inner { box-shadow: 0 0 15px #fff, inset 0 0 10px #fff; }
-        .gem.power-line-h::after { content: '↔'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; font-weight: bold; font-size: 1.5rem; text-shadow: 0 0 5px black; z-index: 5; pointer-events:none;}
-        
-        .gem.power-line-v .gem-inner { box-shadow: 0 0 15px #fff, inset 0 0 10px #fff; }
-        .gem.power-line-v::after { content: '↕'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; font-weight: bold; font-size: 1.5rem; text-shadow: 0 0 5px black; z-index: 5; pointer-events:none;}
 
-        .gem.power-bomb .gem-inner { box-shadow: 0 0 20px #f00, inset 0 0 15px #f00; animation: pulse-bomb 0.8s infinite; }
-        @keyframes pulse-bomb { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.15); } }
-        .gem.power-bomb::after { content: '💣'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 1.5rem; z-index: 5; pointer-events:none;}
-
-        .gem.power-cross .gem-inner { box-shadow: 0 0 20px #ff0, inset 0 0 15px #ff0; }
-        .gem.power-cross::after { content: '✛'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: yellow; font-size: 1.8rem; text-shadow: 0 0 5px black; z-index: 5; pointer-events:none;}
-
-        .gem.power-color .gem-inner { 
-            animation: spin-colors 2s linear infinite;
-            background: conic-gradient(red, yellow, lime, aqua, blue, magenta, red) !important; 
-            border-radius: 50% !important; 
-            box-shadow: inset 0 0 10px rgba(255,255,255,0.8), 0 0 20px #fff; 
-            clip-path:none;
+        .mode-card h2 {
+            margin: 0;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.25rem;
+            color: #fff;
         }
-        @keyframes spin-colors { 100% { transform: rotate(360deg); } }
-        
-        .gem.power-mega-bomb .gem-inner { box-shadow: 0 0 30px #f0f, inset 0 0 25px #f0f; animation: pulse-mega 0.5s infinite; }
-        @keyframes pulse-mega { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.3); filter: hue-rotate(90deg); } }
-        .gem.power-mega-bomb::after { content: '☢'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; font-size: 2rem; z-index: 5; pointer-events:none; text-shadow: 0 0 10px magenta;}
-        
-        /* Combo pop */
-        #combo-popup { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0); color: #fff; font-weight: 900; font-size: 4rem; text-shadow: 0 0 20px var(--cyber-magenta), 0 0 40px var(--cyber-magenta); z-index: 100; pointer-events: none; opacity: 0; transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s; }
-        #combo-popup.show { transform: translate(-50%, -50%) scale(1); opacity: 1; transition: transform 0.1s, opacity 0.1s; }
 
+        .mode-card p {
+            margin: 0;
+            font-size: 0.83rem;
+            line-height: 1.45;
+            color: #b5c7d9;
+        }
+
+        .level-picker {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            background: rgba(0, 0, 0, 0.38);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 10px;
+            padding: 7px 10px;
+        }
+
+        .lvl-step-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #fff;
+            border-radius: 7px;
+            inline-size: 32px;
+            block-size: 32px;
+            font-weight: 900;
+            cursor: pointer;
+        }
+
+        .lvl-step-btn:disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+        }
+
+        .lvl-preview {
+            text-align: center;
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        .lvl-preview-num {
+            font-size: 0.92rem;
+            font-weight: 800;
+            color: #fff;
+        }
+
+        .lvl-preview-sub {
+            font-size: 0.65rem;
+            color: #ffb3f6;
+            margin-block-start: 2px;
+        }
+
+        .btn-launch {
+            margin-block-start: auto;
+            border: none;
+            padding: 12px 18px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.92rem;
+            font-weight: 900;
+            color: #050814;
+            border-radius: 999px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            background: linear-gradient(135deg, #00f3ff, #00ff9d);
+            box-shadow: 0 0 20px rgba(0, 243, 255, 0.35);
+            transition: transform 0.15s, filter 0.15s;
+        }
+
+        .saga-card .btn-launch {
+            color: #fff;
+            background: linear-gradient(135deg, #ff00cc, #7000ff);
+            box-shadow: 0 0 22px rgba(255, 0, 204, 0.42);
+        }
+
+        .btn-launch:hover {
+            filter: brightness(1.12);
+        }
+
+        .btn-launch:active {
+            transform: scale(0.97);
+        }
+
+        /* --- Native Modal Dialogs --- */
+        dialog.cyber-dialog {
+            background: rgba(11, 14, 32, 0.97);
+            color: var(--text);
+            border: 1.5px solid rgba(0, 243, 255, 0.5);
+            border-radius: 16px;
+            padding: 20px;
+            inline-size: min(92vw, 460px);
+            max-block-size: 86dvh;
+            overflow-y: auto;
+            box-shadow: 0 18px 50px rgba(0, 0, 0, 0.8), 0 0 30px rgba(0, 243, 255, 0.18);
+        }
+
+        dialog.cyber-dialog:modal {
+            overscroll-behavior: contain;
+        }
+
+        dialog.cyber-dialog::backdrop {
+            background: rgba(3, 5, 14, 0.8);
+            backdrop-filter: blur(6px);
+            overflow: hidden;
+            overscroll-behavior: contain;
+        }
+
+        .dialog-title {
+            margin: 0 0 8px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.35rem;
+            color: #fff;
+            text-align: center;
+        }
+
+        .result-stars {
+            text-align: center;
+            font-size: 2.3rem;
+            letter-spacing: 6px;
+            margin: 6px 0 10px;
+            color: rgba(255, 255, 255, 0.2);
+        }
+
+        .result-stars .lit {
+            color: var(--cyber-yellow);
+            text-shadow: 0 0 16px rgba(255, 230, 0, 0.9);
+        }
+
+        .result-summary {
+            text-align: center;
+            font-size: 0.9rem;
+            color: #bfd5e6;
+            margin-block-end: 16px;
+            line-height: 1.5;
+        }
+
+        .dialog-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+        }
+
+        .dialog-btn {
+            flex: 1 1 120px;
+            padding: 10px 14px;
+            border-radius: 10px;
+            border: 1px solid rgba(0, 243, 255, 0.4);
+            background: rgba(0, 243, 255, 0.12);
+            color: #fff;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.78rem;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .dialog-btn.primary {
+            background: linear-gradient(135deg, #ff00cc, #00d4ff);
+            border: none;
+            color: #fff;
+        }
+
+        .guide-grid {
+            display: grid;
+            gap: 8px;
+            margin-block: 12px 16px;
+            font-size: 0.8rem;
+            line-height: 1.4;
+        }
+
+        .guide-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 8px 10px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .guide-icon {
+            font-size: 1.15rem;
+            min-inline-size: 26px;
+            text-align: center;
+        }
+
+        /* Combo popup */
+        #combo-popup {
+            position: fixed;
+            inset-block-start: 50%;
+            inset-inline-start: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            color: #fff;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            font-size: clamp(1.7rem, 7vw, 3.2rem);
+            text-align: center;
+            text-shadow: 0 0 20px var(--cyber-magenta), 0 0 40px var(--cyber-cyan);
+            z-index: 90;
+            pointer-events: none;
+            opacity: 0;
+            transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.25s;
+        }
+
+        #combo-popup.show {
+            transform: translate(-50%, -50%) scale(1);
+            opacity: 1;
+        }
     </style>
 </head>
 
 <body>
     <div class="scanlines" aria-hidden="true"></div>
-    <div id="bg"></div>
-    <header id="ui-layer" class="cyber-header" style="z-index: 200; position: fixed; top: 0; left: 0; right: 0;">
-        <a href="../index.html" class="back-btn" style="pointer-events:auto;">&larr; HUB</a>
-        <div class="hud-pill">
-            <span>Score</span>
-            <span class="hud-value" id="score">0</span>
-            <span style="opacity:0.5; margin-left:6px;">Best</span>
-            <span class="hud-value" id="best-score" style="color:var(--cyber-yellow);">0</span>
-        </div>
-        <div style="display:flex; gap:6px; pointer-events:auto;">
-            <button type="button" class="icon-btn" id="btnSound" aria-label="Toggle sound" aria-pressed="true" title="Sound" style="width:38px;height:38px;">
-                <span class="material-symbols-outlined" id="soundIcon" style="font-size:1.2rem;">volume_up</span>
+    <div id="bg" aria-hidden="true"></div>
+
+    <header id="ui-layer" class="cyber-header">
+        <div class="header-left">
+            <a href="../index.html" class="back-btn">&larr; HUB</a>
+            <button type="button" class="mode-chip-btn" id="btnModeMenu" aria-label="Switch game mode or level">
+                <span class="material-symbols-outlined" aria-hidden="true" style="font-size:1rem;">grid_view</span>
+                <span id="modeBadgeText">MODES</span>
             </button>
-            <button type="button" class="icon-btn" id="btnRestart" aria-label="Restart game" title="Restart" style="width:38px;height:38px;">
-                <span class="material-symbols-outlined" style="font-size:1.2rem;">refresh</span>
+        </div>
+
+        <div class="hud-center">
+            <div class="hud-pill compact-pill">
+                <span id="hudPrimaryLabel">Score</span>
+                <span class="hud-value" id="score">0</span>
+                <span id="hudSecondaryLabel" style="opacity:0.6; margin-inline-start:4px;">Best</span>
+                <span class="hud-value" id="best-score" style="color:var(--cyber-yellow);">0</span>
+                <span class="star-meter" id="hudStars" hidden aria-label="Star progress">
+                    <span id="hudStar1">★</span><span id="hudStar2">★</span><span id="hudStar3">★</span>
+                </span>
+            </div>
+        </div>
+
+        <div class="header-right">
+            <button type="button" class="icon-btn" id="btnGuide" aria-label="Field guide and rules" title="Field Guide" style="inline-size:36px;block-size:36px;">
+                <span class="material-symbols-outlined" aria-hidden="true" style="font-size:1.15rem;">help</span>
+            </button>
+            <button type="button" class="icon-btn" id="btnSound" aria-label="Toggle sound" aria-pressed="true" title="Sound" style="inline-size:36px;block-size:36px;">
+                <span class="material-symbols-outlined" id="soundIcon" aria-hidden="true" style="font-size:1.15rem;">volume_up</span>
+            </button>
+            <button type="button" class="icon-btn" id="btnRestart" aria-label="Restart current game" title="Restart" style="inline-size:36px;block-size:36px;">
+                <span class="material-symbols-outlined" aria-hidden="true" style="font-size:1.15rem;">refresh</span>
             </button>
         </div>
     </header>
-    <div id="game-wrapper" class="shaker">
-        <div id="game-container"></div>
-    </div>
+
+    <section id="saga-hud" aria-label="Saga level objectives" hidden>
+        <div class="saga-bar">
+            <div class="moves-box" id="movesBox">
+                <span class="moves-label">Moves</span>
+                <span class="moves-val" id="movesVal">20</span>
+            </div>
+            <div class="goals-list" id="goalsList" aria-live="polite"></div>
+        </div>
+        <div class="saga-tip" id="sagaTip"></div>
+    </section>
+
+    <main id="game-wrapper" class="shaker">
+        <div id="game-container" role="application" aria-label="Gem Rush match-3 board">
+            <div id="board-bg-layer"></div>
+            <div id="gems-layer"></div>
+        </div>
+    </main>
+
+    <section id="saga-boosters" aria-label="Tactical boosters" hidden>
+        <div class="boosters-tray">
+            <div class="charge-box">
+                <div class="charge-header">
+                    <span id="boosterPrompt">NEURO CHARGE</span>
+                    <span id="chargePct">0%</span>
+                </div>
+                <div class="charge-track">
+                    <div class="charge-fill" id="chargeFill"></div>
+                </div>
+            </div>
+            <div class="booster-btns">
+                <button type="button" class="booster-btn" id="btnBoostHammer" title="Pulse Hammer: Smash 1 cell without using a move" aria-label="Pulse Hammer booster">
+                    <span class="material-symbols-outlined" aria-hidden="true" style="font-size:1rem;">gavel</span>
+                    <span class="booster-count" id="cntHammer">1</span>
+                </button>
+                <button type="button" class="booster-btn" id="btnBoostLaser" title="Cross Laser: Blast row and column without using a move" aria-label="Cross Laser booster">
+                    <span class="material-symbols-outlined" aria-hidden="true" style="font-size:1rem;">flare</span>
+                    <span class="booster-count" id="cntLaser">0</span>
+                </button>
+                <button type="button" class="booster-btn" id="btnBoostShuffle" title="Quantum Shuffle: Remix gem colors without using a move" aria-label="Quantum Shuffle booster">
+                    <span class="material-symbols-outlined" aria-hidden="true" style="font-size:1rem;">shuffle</span>
+                    <span class="booster-count" id="cntShuffle">1</span>
+                </button>
+            </div>
+        </div>
+    </section>
+
     <div id="overlay">
-        <div
-            style="font-size: clamp(2.5rem, 10vw, 4rem); font-weight: 900; color: #fff; text-shadow: 0 0 20px #ff00de; margin-bottom: 30px; font-family: 'Orbitron', sans-serif;">
-            GEM RUSH</div>
-        <button class="btn-play" onclick="initGame()">PLAY</button>
+        <h1 class="hero-title">GEM RUSH</h1>
+        <p class="hero-sub">Choose Endless Arcade or Procedural Cyber Saga Campaign</p>
+
+        <div class="mode-cards">
+            <article class="mode-card saga-card">
+                <span class="mode-tag">Campaign &bull; <span id="totalStarsBadge">0 ★</span></span>
+                <h2>CYBER SAGA</h2>
+                <p>Procedurally generated objective stages with sculpted boards, multi-match armored gems, cryo frost, stasis cages, crates, data cores &amp; homing drone combos.</p>
+                <div class="level-picker">
+                    <button type="button" class="lvl-step-btn" id="btnPrevLvl" aria-label="Previous level">&lsaquo;</button>
+                    <div class="lvl-preview">
+                        <div class="lvl-preview-num" id="pickerLvlTitle">LEVEL 1</div>
+                        <div class="lvl-preview-sub" id="pickerLvlSub">Neuro Calibration</div>
+                    </div>
+                    <button type="button" class="lvl-step-btn" id="btnNextLvl" aria-label="Next unlocked level">&rsaquo;</button>
+                </div>
+                <button type="button" class="btn-launch" id="btnStartSaga">LAUNCH SAGA</button>
+            </article>
+
+            <article class="mode-card">
+                <span class="mode-tag">Endless Arcade</span>
+                <h2>CLASSIC RUSH</h2>
+                <p>Pure open-board Match-3 action. Chain cascades, forge 2&times;2 Homing Seekers, Prism Rays &amp; Color Bombs, and chase your all-time high score.</p>
+                <div class="level-picker">
+                    <div class="lvl-preview" style="inline-size:100%;">
+                        <div class="lvl-preview-num">HIGH SCORE: <span id="overlayBestScore" style="color:var(--cyber-yellow);">0</span></div>
+                        <div class="lvl-preview-sub" style="color:var(--cyber-cyan);">8&times;8 Open Grid &bull; No Move Limit</div>
+                    </div>
+                </div>
+                <button type="button" class="btn-launch" id="btnStartClassic">PLAY CLASSIC</button>
+            </article>
+        </div>
     </div>
-    <div id="combo-popup"></div>
-    <canvas id="fx-canvas"></canvas>
+
+    <dialog id="resultDialog" class="cyber-dialog" aria-labelledby="resultDialogTitle">
+        <h1 class="dialog-title" id="resultDialogTitle">SECTOR CLEARED</h1>
+        <div class="result-stars" id="resultStars" aria-hidden="true">
+            <span>★</span><span>★</span><span>★</span>
+        </div>
+        <div class="result-summary" id="resultSummary"></div>
+        <div class="dialog-actions">
+            <button type="button" class="dialog-btn primary" id="btnResultPrimary" autofocus>NEXT LEVEL</button>
+            <button type="button" class="dialog-btn" id="btnResultReplay">REPLAY</button>
+            <button type="button" class="dialog-btn" id="btnResultMenu">MODES</button>
+        </div>
+    </dialog>
+
+    <dialog id="guideDialog" class="cyber-dialog" closedby="any" aria-labelledby="guideDialogTitle">
+        <h1 class="dialog-title" id="guideDialogTitle">GEM RUSH FIELD GUIDE</h1>
+        <div class="guide-grid">
+            <div class="guide-item">
+                <span class="guide-icon" aria-hidden="true">✦</span>
+                <div><strong>2&times;2 Square &rarr; Homing Seeker:</strong> Launches 3 smart drones directly at active blockers, bombs, frost, or level targets.</div>
+            </div>
+            <div class="guide-item">
+                <span class="guide-icon" aria-hidden="true">↔</span>
+                <div><strong>4-in-a-Row &rarr; Line Laser:</strong> Vaporizes a full row or column. Match 5 in L/T for a <strong>3&times;3 Bomb (💣)</strong>, or 6 in T/+ for a <strong>Cross Laser (✛)</strong>.</div>
+            </div>
+            <div class="guide-item">
+                <span class="guide-icon" aria-hidden="true">⚡</span>
+                <div><strong>5-Line Color Core &amp; 6-Line Prism Storm:</strong> 5 straight crafts a Rainbow Core; 6 straight crafts a Prism Ray (⚡) that charges &amp; detonates multiple gems!</div>
+            </div>
+            <div class="guide-item">
+                <span class="guide-icon" aria-hidden="true">💥</span>
+                <div><strong>Power-Up Combos:</strong> Swap <em>any two adjacent Power-Ups</em> together (e.g. Color + Line, Bomb + Line, Seeker + Bomb) for board-sweeping super attacks!</div>
+            </div>
+            <div class="guide-item">
+                <span class="guide-icon" aria-hidden="true">🛡️</span>
+                <div><strong>Shielded Gems (&times;2 / &times;3):</strong> Must be matched or blasted <strong>2 or 3 separate times</strong> before shattering.</div>
+            </div>
+            <div class="guide-item">
+                <span class="guide-icon" aria-hidden="true">❄️</span>
+                <div><strong>Stasis Cages &amp; Frost Tiles:</strong> Caged gems cannot be dragged until matched/blasted once. Match on glowing Frost/Permafrost tiles to thaw them.</div>
+            </div>
+            <div class="guide-item">
+                <span class="guide-icon" aria-hidden="true">▣</span>
+                <div><strong>Crates, Cores (💎), Chameleons (⟳) &amp; Timers (⏱):</strong> Break Crates with adjacent matches, drop Data Cores to bottom <strong>▼</strong> ports, watch Chameleons shift color, and defuse Countdown Gems before 0!</div>
+            </div>
+        </div>
+        <form method="dialog" class="dialog-actions">
+            <button type="submit" class="dialog-btn primary" autofocus>GOT IT</button>
+        </form>
+    </dialog>
+
+    <div id="combo-popup" aria-live="off"></div>
+    <canvas id="fx-canvas" aria-hidden="true"></canvas>
 
     <script>
         const container = document.getElementById('game-container');
+        const boardBgLayer = document.getElementById('board-bg-layer');
+        const gemsLayer = document.getElementById('gems-layer');
         const scoreEl = document.getElementById('score');
         const bestEl = document.getElementById('best-score');
+        const overlayEl = document.getElementById('overlay');
+        const sagaHudEl = document.getElementById('saga-hud');
+        const sagaBoostersEl = document.getElementById('saga-boosters');
+        const goalsListEl = document.getElementById('goalsList');
+        const movesValEl = document.getElementById('movesVal');
+        const movesBoxEl = document.getElementById('movesBox');
+        const sagaTipEl = document.getElementById('sagaTip');
         const fxCanvas = document.getElementById('fx-canvas');
         const comboPopup = document.getElementById('combo-popup');
+        const resultDialog = document.getElementById('resultDialog');
+        const guideDialog = document.getElementById('guideDialog');
         const ctx = fxCanvas.getContext('2d');
 
-        // --- Conf ---
-        const ROWS = 8, COLS = 8, GEM_TYPES = 7;
+        if (window.attachDialogLightDismiss) {
+            window.attachDialogLightDismiss(guideDialog);
+        }
 
-        // --- State ---
+        // --- Constants ---
+        const ROWS = 8, COLS = 8, MAX_GEM_TYPES = 7;
+        const COLOR_NAMES = ['Ruby', 'Emerald', 'Sapphire', 'Topaz', 'Amethyst', 'Amber', 'Quartz'];
+        const PARTICLE_COLORS = ['#ff4d5a', '#4dff88', '#4dc3ff', '#ffee55', '#ff55ff', '#ffa34d', '#ffffff'];
+
+        // --- Persistent State ---
+        let bestScore = 0;
+        let sagaSave = { maxLevel: 1, selectedLevel: 1, stars: {} };
+        try {
+            bestScore = parseInt(localStorage.getItem('gemRushBest') || '0', 10) || 0;
+            const rawSaga = localStorage.getItem('gemRushSagaProgress');
+            if (rawSaga) {
+                const parsed = JSON.parse(rawSaga);
+                if (parsed && typeof parsed === 'object') {
+                    sagaSave.maxLevel = Math.max(1, parseInt(parsed.maxLevel, 10) || 1);
+                    sagaSave.selectedLevel = Math.max(1, Math.min(sagaSave.maxLevel, parseInt(parsed.selectedLevel, 10) || sagaSave.maxLevel));
+                    sagaSave.stars = parsed.stars && typeof parsed.stars === 'object' ? parsed.stars : {};
+                }
+            }
+        } catch (e) {}
+        bestEl.textContent = bestScore;
+        document.getElementById('overlayBestScore').textContent = bestScore;
+
+        function saveSagaProgress() {
+            try {
+                localStorage.setItem('gemRushSagaProgress', JSON.stringify(sagaSave));
+            } catch (e) {}
+        }
+
+        // --- Runtime State ---
+        let gameMode = 'classic'; // 'classic' | 'saga'
+        let activeGemTypes = 7;
         let grid = [];
+        let voidGrid = [];
+        let frostGrid = [];
+        let bgCells = [];
         let gems = new Map();
         let nextId = 1;
         let score = 0;
-        let bestScore = 0;
-        try { bestScore = parseInt(localStorage.getItem('gemRushBest') || '0', 10) || 0; } catch (e) {}
-        bestEl.innerText = bestScore;
         let state = 'IDLE';
         let selected = null;
-        let touchStart = null;
+        let pointerSession = null;
         let comboCount = 0;
         let comboPopupTimer = null;
+        let currentLevelConfig = null;
+        let currentLevel = 1;
+        let movesLeft = 0;
+        let goals = [];
+        let pendingRelicsToSpawn = 0;
+        let bombSpawnCadence = 0;
+        let turnsTaken = 0;
+        let starThresholds = [2000, 4500, 7500];
 
-        // --- Sound Toggle ---
+        // Tactical Boosters (Saga)
+        let boosters = { hammer: 1, laser: 0, shuffle: 1 };
+        let neuroCharge = 0;
+        let activeBooster = null; // null | 'HAMMER' | 'LASER'
+
+        function isReducedMotion() {
+            return Boolean(window.GameSettings?.get()?.reducedMotion) ||
+                window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        }
+
+        // --- Sound & Header Controls ---
         const btnSound = document.getElementById('btnSound');
         const soundIcon = document.getElementById('soundIcon');
         if (window.GameSettings) {
@@ -367,7 +1386,938 @@
             });
             btnSound.addEventListener('click', () => window.GameSettings.toggle('sound'));
         }
-        document.getElementById('btnRestart').addEventListener('click', () => initGame());
+
+        document.getElementById('btnGuide').addEventListener('click', () => {
+            if (!guideDialog.open) guideDialog.showModal();
+        });
+
+        document.getElementById('btnRestart').addEventListener('click', () => {
+            if (overlayEl.style.display !== 'none') return;
+            if (resultDialog.open) resultDialog.close();
+            if (gameMode === 'saga') startSagaLevel(currentLevel);
+            else startClassicGame();
+        });
+
+        document.getElementById('btnModeMenu').addEventListener('click', () => {
+            if (resultDialog.open) resultDialog.close();
+            cancelBoosterTargeting();
+            refreshOverlayUI();
+            overlayEl.style.display = 'flex';
+        });
+
+        // --- Mode Picker Overlay Wiring ---
+        document.getElementById('btnPrevLvl').addEventListener('click', () => {
+            if (sagaSave.selectedLevel > 1) {
+                sagaSave.selectedLevel--;
+                saveSagaProgress();
+                refreshOverlayUI();
+            }
+        });
+        document.getElementById('btnNextLvl').addEventListener('click', () => {
+            if (sagaSave.selectedLevel < sagaSave.maxLevel) {
+                sagaSave.selectedLevel++;
+                saveSagaProgress();
+                refreshOverlayUI();
+            }
+        });
+        document.getElementById('btnStartSaga').addEventListener('click', () => {
+            startSagaLevel(sagaSave.selectedLevel);
+        });
+        document.getElementById('btnStartClassic').addEventListener('click', () => {
+            startClassicGame();
+        });
+
+        document.getElementById('btnResultPrimary').addEventListener('click', () => {
+            const action = resultDialog.dataset.primaryAction;
+            resultDialog.close();
+            if (action === 'next') {
+                const nextLvl = currentLevel + 1;
+                sagaSave.selectedLevel = nextLvl;
+                saveSagaProgress();
+                startSagaLevel(nextLvl);
+            } else {
+                startSagaLevel(currentLevel);
+            }
+        });
+        document.getElementById('btnResultReplay').addEventListener('click', () => {
+            resultDialog.close();
+            startSagaLevel(currentLevel);
+        });
+        document.getElementById('btnResultMenu').addEventListener('click', () => {
+            resultDialog.close();
+            refreshOverlayUI();
+            overlayEl.style.display = 'flex';
+        });
+
+        // --- Booster Buttons ---
+        document.getElementById('btnBoostHammer').addEventListener('click', () => {
+            if (state !== 'IDLE' || gameMode !== 'saga') return;
+            if (activeBooster === 'HAMMER') {
+                cancelBoosterTargeting();
+            } else if (boosters.hammer > 0) {
+                activeBooster = 'HAMMER';
+                container.classList.add('targeting-mode');
+                updateBoostersUI();
+            }
+        });
+
+        document.getElementById('btnBoostLaser').addEventListener('click', () => {
+            if (state !== 'IDLE' || gameMode !== 'saga') return;
+            if (activeBooster === 'LASER') {
+                cancelBoosterTargeting();
+            } else if (boosters.laser > 0) {
+                activeBooster = 'LASER';
+                container.classList.add('targeting-mode');
+                updateBoostersUI();
+            }
+        });
+
+        document.getElementById('btnBoostShuffle').addEventListener('click', () => {
+            if (state !== 'IDLE' || gameMode !== 'saga' || boosters.shuffle <= 0) return;
+            cancelBoosterTargeting();
+            boosters.shuffle--;
+            playSound('swap');
+            shuffleBoard(true);
+            updateBoostersUI();
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && activeBooster) {
+                cancelBoosterTargeting();
+            }
+        });
+
+        function cancelBoosterTargeting() {
+            activeBooster = null;
+            container.classList.remove('targeting-mode');
+            updateBoostersUI();
+        }
+
+        function resize() {
+            fxCanvas.width = window.innerWidth;
+            fxCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        function rnd(n) {
+            return Math.floor(Math.random() * n);
+        }
+
+        // Seeded PRNG (Mulberry32) for deterministic procedural Saga levels
+        function createSeededRng(seed) {
+            let t = (seed >>> 0) + 0x6D2B79F5;
+            return function () {
+                t = Math.imul(t ^ (t >>> 15), t | 1);
+                t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+                return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+            };
+        }
+
+        // --- Procedural Level Architect (Candy Crush / Frozen Free Fall / Angry Birds Match) ---
+        const BOARD_TEMPLATES = [
+            {
+                name: 'Open Matrix',
+                isVoid: () => false
+            },
+            {
+                name: 'Diamond Cut',
+                isVoid: (x, y) => (x + y <= 1) || ((7 - x) + y <= 1) || (x + (7 - y) <= 1) || ((7 - x) + (7 - y) <= 1)
+            },
+            {
+                name: 'Cryo Hourglass',
+                isVoid: (x, y) => (y === 3 || y === 4) && (x === 0 || x === 7)
+            },
+            {
+                name: 'Central Courtyard',
+                isVoid: (x, y) => (x === 3 || x === 4) && (y === 3 || y === 4)
+            },
+            {
+                name: 'Twin Pillars',
+                isVoid: (x, y) => (x === 2 || x === 5) && (y === 2 || y === 5)
+            },
+            {
+                name: 'Citadel Cross',
+                isVoid: (x, y) => ((x === 0 || x === 7) && (y <= 1 || y >= 6)) || ((y === 0 || y === 7) && (x <= 1 || x >= 6))
+            },
+            {
+                name: 'Glacier Channels',
+                isVoid: (x, y) => (x === 3 || x === 4) && (y === 1 || y === 6)
+            },
+            {
+                name: 'Stepped Bastion',
+                isVoid: (x, y) => ((x === 0 || x === 7) && (y === 0 || y === 7)) || ((x === 3 || x === 4) && y === 3)
+            }
+        ];
+
+        function getLevelTitle(lvl, templateName) {
+            const presets = {
+                1: 'Neuro Calibration',
+                2: 'Cryo Layer',
+                3: 'Aegis Protocol',
+                4: 'Stasis Cages',
+                5: 'Firewall Crates',
+                6: 'Core Extraction',
+                7: 'Deep Permafrost',
+                8: 'Chameleon Flux',
+                9: 'Volatile Cores'
+            };
+            if (presets[lvl]) return presets[lvl];
+            const prefixes = ['Quantum', 'Cryo', 'Aegis', 'Prism', 'Vortex', 'Hyper', 'Obsidian', 'Plasma'];
+            return `${prefixes[lvl % prefixes.length]} ${templateName}`;
+        }
+
+        function generateSagaLevel(lvl) {
+            const srng = createSeededRng(lvl * 2654435761);
+            const sInt = (n) => Math.floor(srng() * n);
+
+            let templateIdx = 0;
+            if (lvl === 1 || lvl === 3) templateIdx = 0;
+            else if (lvl === 2) templateIdx = 1;
+            else if (lvl === 4) templateIdx = 2;
+            else if (lvl === 5) templateIdx = 4;
+            else if (lvl === 6) templateIdx = 6;
+            else if (lvl === 7) templateIdx = 3;
+            else if (lvl === 8) templateIdx = 5;
+            else if (lvl === 9) templateIdx = 7;
+            else templateIdx = (lvl + sInt(3)) % BOARD_TEMPLATES.length;
+
+            const tpl = BOARD_TEMPLATES[templateIdx];
+            const vGrid = Array.from({ length: ROWS }, (_, y) =>
+                Array.from({ length: COLS }, (_, x) => Boolean(tpl.isVoid(x, y)))
+            );
+
+            const numColors = lvl <= 3 ? 5 : (lvl >= 12 && lvl % 4 === 0 ? 7 : 6);
+            const fGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+            const specials = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+
+            const playableCoords = [];
+            for (let y = 0; y < ROWS; y++) {
+                for (let x = 0; x < COLS; x++) {
+                    if (!vGrid[y][x]) playableCoords.push({ x, y });
+                }
+            }
+
+            // Helper to pick symmetric or random playable cells matching a filter
+            const pickSymmetricCells = (count, predicate) => {
+                const picked = [];
+                const used = new Set();
+                const candidates = playableCoords.filter(predicate);
+                // Shuffle deterministically
+                for (let i = candidates.length - 1; i > 0; i--) {
+                    const j = sInt(i + 1);
+                    const tmp = candidates[i]; candidates[i] = candidates[j]; candidates[j] = tmp;
+                }
+                for (const c of candidates) {
+                    if (picked.length >= count) break;
+                    const key = `${c.x},${c.y}`;
+                    if (used.has(key)) continue;
+                    used.add(key);
+                    picked.push(c);
+                    const mx = COLS - 1 - c.x;
+                    const mKey = `${mx},${c.y}`;
+                    if (picked.length < count && !vGrid[c.y][mx] && !used.has(mKey) && predicate({ x: mx, y: c.y })) {
+                        used.add(mKey);
+                        picked.push({ x: mx, y: c.y });
+                    }
+                }
+                return picked;
+            };
+
+            const levelGoals = [];
+            let moves = 20;
+            let tip = '';
+            let relicTotal = 0;
+            let initialRelics = 0;
+            let chameleonCount = 0;
+            let initialBombs = 0;
+            let bombCadence = 0;
+            let bombFuse = 10;
+
+            if (lvl === 1) {
+                moves = 20;
+                levelGoals.push({ type: 'COLOR', color: 0, target: 18, current: 0 });
+                levelGoals.push({ type: 'COLOR', color: 2, target: 18, current: 0 });
+                tip = 'Match 4 for Lasers, 2×2 Square for Homing Seekers (✦), 5 for Color Core!';
+            } else if (lvl === 2) {
+                moves = 21;
+                const frostCells = pickSymmetricCells(16, c => c.y >= 1 && c.y <= 6 && c.x >= 1 && c.x <= 6);
+                frostCells.forEach(c => { fGrid[c.y][c.x] = 1; });
+                levelGoals.push({ type: 'FROST', target: frostCells.length, current: 0 });
+                tip = 'Match gems on glowing Frost tiles to thaw every frozen cell.';
+            } else if (lvl === 3) {
+                moves = 22;
+                const armCells = pickSymmetricCells(8, c => c.y >= 2 && c.y <= 6);
+                armCells.forEach(c => { specials[c.y][c.x] = { armorHits: 2 }; });
+                levelGoals.push({ type: 'ARMOR', target: armCells.length, current: 0 });
+                levelGoals.push({ type: 'COLOR', color: 1, target: 18, current: 0 });
+                tip = 'Shielded Gems (×2) require 2 separate matches or blasts to shatter!';
+            } else if (lvl === 4) {
+                moves = 23;
+                const lockCells = pickSymmetricCells(8, c => c.y >= 2 && c.y <= 5);
+                lockCells.forEach(c => { specials[c.y][c.x] = { locked: 1 }; });
+                const frostCells = pickSymmetricCells(12, c => c.y >= 1 && c.y <= 6);
+                frostCells.forEach(c => { fGrid[c.y][c.x] = 1; });
+                levelGoals.push({ type: 'LOCK', target: lockCells.length, current: 0 });
+                levelGoals.push({ type: 'FROST', target: frostCells.length, current: 0 });
+                tip = 'Stasis Cages cannot be dragged—match their color or blast them to unlock!';
+            } else if (lvl === 5) {
+                moves = 23;
+                const crateCells = pickSymmetricCells(10, c => c.y >= 2 && c.y <= 6);
+                crateCells.forEach(c => { specials[c.y][c.x] = { crateHp: 1 }; });
+                levelGoals.push({ type: 'CRATE', target: crateCells.length, current: 0 });
+                levelGoals.push({ type: 'COLOR', color: 3, target: 20, current: 0 });
+                tip = 'Match gems adjacent to Firewall Crates (or blast them) to smash through!';
+            } else if (lvl === 6) {
+                moves = 25;
+                relicTotal = 2;
+                initialRelics = 2;
+                const crateCells = pickSymmetricCells(8, c => c.y >= 4 && c.y <= 7);
+                crateCells.forEach(c => { specials[c.y][c.x] = { crateHp: 1 }; });
+                levelGoals.push({ type: 'RELIC', target: relicTotal, current: 0 });
+                levelGoals.push({ type: 'CRATE', target: crateCells.length, current: 0 });
+                tip = 'Drop Data Cores (💎) all the way to the glowing bottom ▼ extraction ports!';
+            } else if (lvl === 7) {
+                moves = 26;
+                const deepCells = pickSymmetricCells(8, c => c.y >= 2 && c.y <= 6);
+                deepCells.forEach(c => { fGrid[c.y][c.x] = 2; });
+                const thinCells = pickSymmetricCells(8, c => fGrid[c.y][c.x] === 0 && c.y >= 1);
+                thinCells.forEach(c => { fGrid[c.y][c.x] = 1; });
+                const armCells = pickSymmetricCells(6, c => c.y >= 2 && c.y <= 6);
+                armCells.forEach(c => { specials[c.y][c.x] = { armorHits: 3 }; });
+                const totalFrost = deepCells.length * 2 + thinCells.length;
+                levelGoals.push({ type: 'FROST', target: totalFrost, current: 0 });
+                levelGoals.push({ type: 'ARMOR', target: armCells.length, current: 0 });
+                tip = 'Deep Permafrost takes 2 hits, and Heavy Aegis Gems (×3) take 3 matches!';
+            } else if (lvl === 8) {
+                moves = 25;
+                const crateCells = pickSymmetricCells(8, c => c.y >= 2 && c.y <= 6);
+                crateCells.forEach((c, idx) => { specials[c.y][c.x] = { crateHp: idx < 4 ? 2 : 1 }; });
+                chameleonCount = 10;
+                levelGoals.push({ type: 'CRATE', target: crateCells.length, current: 0 });
+                levelGoals.push({ type: 'COLOR', color: 4, target: 24, current: 0 });
+                tip = 'Chameleon Gems (⟳) morph color after every move—plan ahead!';
+            } else if (lvl === 9) {
+                moves = 25;
+                initialBombs = 2;
+                bombCadence = 5;
+                bombFuse = 10;
+                const armCells = pickSymmetricCells(8, c => c.y >= 2 && c.y <= 6);
+                armCells.forEach(c => { specials[c.y][c.x] = { armorHits: 2 }; });
+                const frostCells = pickSymmetricCells(14, c => c.y >= 1 && c.y <= 6);
+                frostCells.forEach(c => { fGrid[c.y][c.x] = 1; });
+                levelGoals.push({ type: 'ARMOR', target: armCells.length, current: 0 });
+                levelGoals.push({ type: 'FROST', target: frostCells.length, current: 0 });
+                tip = 'Defuse Countdown Gems (⏱) before they hit 0! Homing Seekers prioritize them.';
+            } else {
+                // Levels 10+: Escalating procedural multi-objective generator
+                const tier = Math.min(12, Math.floor((lvl - 10) / 3) + 1);
+                const goalPool = ['FROST', 'ARMOR', 'CRATE', 'LOCK', 'RELIC', 'COLOR'];
+                // Deterministically pick 2 or 3 distinct objective types
+                const numGoals = (lvl >= 14 && lvl % 2 === 0) ? 3 : 2;
+                const chosenTypes = [];
+                while (chosenTypes.length < numGoals) {
+                    const pick = goalPool[sInt(goalPool.length)];
+                    if (!chosenTypes.includes(pick)) chosenTypes.push(pick);
+                }
+
+                let effortEstimate = 14;
+
+                if (chosenTypes.includes('RELIC')) {
+                    relicTotal = Math.min(5, 2 + Math.floor(tier / 3) + (sInt(2)));
+                    initialRelics = Math.min(2, relicTotal);
+                    levelGoals.push({ type: 'RELIC', target: relicTotal, current: 0 });
+                    effortEstimate += relicTotal * 3.2;
+                }
+
+                if (chosenTypes.includes('CRATE')) {
+                    const count = Math.min(14, 8 + Math.floor(tier * 0.6));
+                    const heavyRatio = Math.min(0.65, 0.2 + tier * 0.05);
+                    const cells = pickSymmetricCells(count, c => !specials[c.y][c.x] && c.y >= 2 && c.y <= 7);
+                    cells.forEach((c, idx) => {
+                        const hp = (idx / cells.length) < heavyRatio ? 2 : 1;
+                        specials[c.y][c.x] = { crateHp: hp };
+                        effortEstimate += hp * 0.9;
+                    });
+                    if (cells.length > 0) {
+                        levelGoals.push({ type: 'CRATE', target: cells.length, current: 0 });
+                    }
+                }
+
+                if (chosenTypes.includes('ARMOR')) {
+                    const count = Math.min(14, 7 + Math.floor(tier * 0.6));
+                    const heavyRatio = Math.min(0.55, 0.15 + tier * 0.04);
+                    const cells = pickSymmetricCells(count, c => !specials[c.y][c.x] && c.y >= 1 && c.y <= 6);
+                    cells.forEach((c, idx) => {
+                        const hits = (idx / cells.length) < heavyRatio ? 3 : 2;
+                        specials[c.y][c.x] = { armorHits: hits };
+                        effortEstimate += (hits - 1) * 1.1;
+                    });
+                    if (cells.length > 0) {
+                        levelGoals.push({ type: 'ARMOR', target: cells.length, current: 0 });
+                    }
+                }
+
+                if (chosenTypes.includes('LOCK')) {
+                    const count = Math.min(12, 6 + Math.floor(tier * 0.5));
+                    const cells = pickSymmetricCells(count, c => !specials[c.y][c.x] && c.y >= 2 && c.y <= 6);
+                    cells.forEach(c => {
+                        specials[c.y][c.x] = { locked: 1 };
+                        effortEstimate += 0.9;
+                    });
+                    if (cells.length > 0) {
+                        levelGoals.push({ type: 'LOCK', target: cells.length, current: 0 });
+                    }
+                }
+
+                if (chosenTypes.includes('FROST')) {
+                    const count = Math.min(26, 14 + tier);
+                    const deepRatio = Math.min(0.6, 0.2 + tier * 0.04);
+                    const cells = pickSymmetricCells(count, c => c.y >= 1 && c.y <= 7);
+                    let totalLayers = 0;
+                    cells.forEach((c, idx) => {
+                        const layers = (idx / cells.length) < deepRatio ? 2 : 1;
+                        fGrid[c.y][c.x] = layers;
+                        totalLayers += layers;
+                    });
+                    if (totalLayers > 0) {
+                        levelGoals.push({ type: 'FROST', target: totalLayers, current: 0 });
+                        effortEstimate += totalLayers * 0.35;
+                    }
+                }
+
+                if (chosenTypes.includes('COLOR') || levelGoals.length === 0) {
+                    const col = sInt(numColors);
+                    const target = Math.min(44, 24 + tier * 2);
+                    levelGoals.push({ type: 'COLOR', color: col, target, current: 0 });
+                    effortEstimate += target * 0.22;
+                }
+
+                // Ambient Chameleon & Countdown Bomb modifiers for variety
+                if (lvl % 3 === 2) {
+                    chameleonCount = Math.min(12, 6 + Math.floor(tier / 2));
+                }
+                if (lvl % 3 === 0) {
+                    initialBombs = 2;
+                    bombCadence = Math.max(4, 7 - Math.floor(tier / 4));
+                    bombFuse = Math.max(8, 11 - Math.floor(tier / 4));
+                }
+
+                moves = Math.max(20, Math.min(32, Math.round(effortEstimate)));
+                const tips = [
+                    'Combine two adjacent Power-Ups for massive multi-row clears!',
+                    '2×2 Squares forge Homing Seekers (✦) that snipe your hardest blockers.',
+                    'Charge the Neuro Meter to earn free Pulse Hammers & Cross Lasers!',
+                    'Color Core + Line Laser turns every gem of that color into a Laser!'
+                ];
+                tip = tips[lvl % tips.length];
+            }
+
+            // Place initial Relics near top playable rows (never on bottom row)
+            if (initialRelics > 0) {
+                const relicCols = [];
+                for (let x = 0; x < COLS; x++) {
+                    const bottomY = getBottomPlayableRowForMask(vGrid, x);
+                    const topY = getTopPlayableRowForMask(vGrid, x);
+                    if (topY !== -1 && bottomY > topY + 1 && !specials[topY + 1]?.[x]) {
+                        relicCols.push({ x, y: !vGrid[topY][x] && !specials[topY][x] ? topY : topY + 1 });
+                    }
+                }
+                for (let i = 0; i < initialRelics && relicCols.length > 0; i++) {
+                    const idx = sInt(relicCols.length);
+                    const pos = relicCols.splice(idx, 1)[0];
+                    specials[pos.y][pos.x] = { isRelic: true };
+                }
+            }
+
+            // Place Chameleon flags on plain gems
+            if (chameleonCount > 0) {
+                const chamCells = pickSymmetricCells(chameleonCount, c => !specials[c.y][c.x]);
+                chamCells.forEach(c => { specials[c.y][c.x] = { chameleon: true }; });
+            }
+
+            // Place initial Countdown Bombs on plain gems
+            if (initialBombs > 0) {
+                const bombCells = pickSymmetricCells(initialBombs, c => !specials[c.y][c.x] && c.y >= 1 && c.y <= 5);
+                bombCells.forEach(c => { specials[c.y][c.x] = { bombTimer: bombFuse }; });
+            }
+
+            const baseStar = moves * 180;
+            return {
+                level: lvl,
+                title: getLevelTitle(lvl, tpl.name),
+                templateName: tpl.name,
+                numColors,
+                moves,
+                voidGrid: vGrid,
+                frostGrid: fGrid,
+                specials,
+                goals: levelGoals,
+                relicTotal,
+                initialRelics,
+                bombCadence,
+                bombFuse,
+                tip,
+                starThresholds: [baseStar, Math.round(baseStar * 1.85), Math.round(baseStar * 2.8)]
+            };
+        }
+
+        function getBottomPlayableRowForMask(vGrid, x) {
+            for (let y = ROWS - 1; y >= 0; y--) {
+                if (!vGrid[y][x]) return y;
+            }
+            return -1;
+        }
+
+        function getTopPlayableRowForMask(vGrid, x) {
+            for (let y = 0; y < ROWS; y++) {
+                if (!vGrid[y][x]) return y;
+            }
+            return -1;
+        }
+
+        function getBottomPlayableRow(x) {
+            return getBottomPlayableRowForMask(voidGrid, x);
+        }
+
+        function hasRelicGoal() {
+            return goals.some(g => g.type === 'RELIC');
+        }
+
+        function refreshOverlayUI() {
+            const totalStars = Object.values(sagaSave.stars).reduce((acc, s) => acc + (Number(s) || 0), 0);
+            document.getElementById('totalStarsBadge').textContent = `${totalStars} ★`;
+            document.getElementById('overlayBestScore').textContent = bestScore;
+
+            const lvl = sagaSave.selectedLevel;
+            const preview = generateSagaLevel(lvl);
+            const earned = sagaSave.stars[lvl] || 0;
+            const starStr = earned > 0 ? ` • ${'★'.repeat(earned)}${'☆'.repeat(3 - earned)}` : '';
+            document.getElementById('pickerLvlTitle').textContent = `LEVEL ${lvl}${starStr}`;
+            document.getElementById('pickerLvlSub').textContent = `${preview.title} • ${preview.moves} Moves`;
+            document.getElementById('btnPrevLvl').disabled = lvl <= 1;
+            document.getElementById('btnNextLvl').disabled = lvl >= sagaSave.maxLevel;
+            document.getElementById('btnStartSaga').textContent = `LAUNCH LEVEL ${lvl}`;
+        }
+        refreshOverlayUI();
+
+        // --- Start Modes ---
+        function startClassicGame() {
+            gameMode = 'classic';
+            activeGemTypes = MAX_GEM_TYPES;
+            currentLevelConfig = null;
+            goals = [];
+            pendingRelicsToSpawn = 0;
+            bombSpawnCadence = 0;
+            cancelBoosterTargeting();
+
+            overlayEl.style.display = 'none';
+            sagaHudEl.hidden = true;
+            sagaBoostersEl.hidden = true;
+            document.getElementById('modeBadgeText').textContent = 'CLASSIC';
+            document.getElementById('hudPrimaryLabel').textContent = 'Score';
+            document.getElementById('hudSecondaryLabel').hidden = false;
+            document.getElementById('hudSecondaryLabel').textContent = 'Best';
+            bestEl.hidden = false;
+            bestEl.textContent = bestScore;
+            document.getElementById('hudStars').hidden = true;
+
+            voidGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(false));
+            frostGrid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+            buildBoardFromConfig(null);
+        }
+
+        function startSagaLevel(lvl) {
+            gameMode = 'saga';
+            currentLevel = lvl;
+            sagaSave.selectedLevel = lvl;
+            saveSagaProgress();
+
+            const cfg = generateSagaLevel(lvl);
+            currentLevelConfig = cfg;
+            activeGemTypes = cfg.numColors;
+            movesLeft = cfg.moves;
+            goals = cfg.goals.map(g => ({ ...g }));
+            voidGrid = cfg.voidGrid.map(r => r.slice());
+            frostGrid = cfg.frostGrid.map(r => r.slice());
+            starThresholds = cfg.starThresholds;
+            bombSpawnCadence = cfg.bombCadence;
+            turnsTaken = 0;
+            neuroCharge = 0;
+            boosters = {
+                hammer: 1,
+                laser: lvl >= 4 ? 1 : 0,
+                shuffle: 1
+            };
+            cancelBoosterTargeting();
+
+            overlayEl.style.display = 'none';
+            sagaHudEl.hidden = false;
+            sagaBoostersEl.hidden = false;
+            document.getElementById('modeBadgeText').textContent = `LVL ${lvl}`;
+            document.getElementById('hudPrimaryLabel').textContent = 'Score';
+            document.getElementById('hudSecondaryLabel').hidden = true;
+            bestEl.hidden = true;
+            document.getElementById('hudStars').hidden = false;
+            sagaTipEl.textContent = cfg.tip;
+
+            buildBoardFromConfig(cfg);
+
+            // Count actually placed relics so pendingRelicsToSpawn matches goal target
+            let placedRelics = 0;
+            for (let y = 0; y < ROWS; y++) {
+                for (let x = 0; x < COLS; x++) {
+                    if (grid[y][x].kind === 'RELIC') placedRelics++;
+                }
+            }
+            pendingRelicsToSpawn = Math.max(0, cfg.relicTotal - placedRelics);
+
+            updateSagaHud();
+            updateBoostersUI();
+        }
+
+        function initGame() {
+            if (gameMode === 'saga') startSagaLevel(currentLevel);
+            else startClassicGame();
+        }
+
+        function renderBoardUnderlay() {
+            boardBgLayer.innerHTML = '';
+            bgCells = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+            const showPorts = gameMode === 'saga' && hasRelicGoal();
+
+            for (let y = 0; y < ROWS; y++) {
+                for (let x = 0; x < COLS; x++) {
+                    const cellEl = document.createElement('div');
+                    cellEl.className = 'board-cell';
+                    cellEl.style.transform = `translate(${x * 100}%, ${y * 100}%)`;
+                    if (voidGrid[y][x]) {
+                        cellEl.classList.add('void');
+                    } else {
+                        if (frostGrid[y][x] === 1) cellEl.classList.add('frost-1');
+                        else if (frostGrid[y][x] >= 2) cellEl.classList.add('frost-2');
+                        if (showPorts && y === getBottomPlayableRow(x)) {
+                            cellEl.classList.add('extract-port');
+                        }
+                    }
+                    cellEl.innerHTML = '<div class="board-cell-inner"></div>';
+                    boardBgLayer.appendChild(cellEl);
+                    bgCells[y][x] = cellEl;
+                }
+            }
+        }
+
+        function syncUnderlayCell(x, y) {
+            const el = bgCells[y]?.[x];
+            if (!el || voidGrid[y][x]) return;
+            el.classList.remove('frost-1', 'frost-2');
+            if (frostGrid[y][x] === 1) el.classList.add('frost-1');
+            else if (frostGrid[y][x] >= 2) el.classList.add('frost-2');
+        }
+
+        function buildBoardFromConfig(cfg) {
+            renderBoardUnderlay();
+            gemsLayer.innerHTML = '';
+            gems.clear();
+            grid = [];
+            score = 0;
+            comboCount = 0;
+            selected = null;
+            state = 'IDLE';
+            updateScore(0);
+
+            for (let y = 0; y < ROWS; y++) {
+                const row = [];
+                for (let x = 0; x < COLS; x++) {
+                    if (voidGrid[y][x]) {
+                        row.push(makeEmptyCell());
+                        continue;
+                    }
+
+                    const spec = cfg?.specials?.[y]?.[x] || null;
+                    if (spec && spec.crateHp) {
+                        const id = nextId++;
+                        const cell = {
+                            kind: 'CRATE',
+                            type: -2,
+                            id,
+                            hp: spec.crateHp,
+                            power: null,
+                            hitsLeft: spec.crateHp,
+                            isArmored: false,
+                            locked: 0,
+                            chameleon: false,
+                            bombTimer: 0
+                        };
+                        const el = createCellElement(cell, x, y);
+                        gems.set(id, el);
+                        gemsLayer.appendChild(el);
+                        row.push(cell);
+                        continue;
+                    }
+
+                    if (spec && spec.isRelic) {
+                        const id = nextId++;
+                        const cell = {
+                            kind: 'RELIC',
+                            type: -3,
+                            id,
+                            power: null,
+                            hitsLeft: 1,
+                            isArmored: false,
+                            locked: 0,
+                            chameleon: false,
+                            bombTimer: 0
+                        };
+                        const el = createCellElement(cell, x, y);
+                        gems.set(id, el);
+                        gemsLayer.appendChild(el);
+                        row.push(cell);
+                        continue;
+                    }
+
+                    let type;
+                    let guard = 0;
+                    do {
+                        type = rnd(activeGemTypes);
+                        guard++;
+                    } while (
+                        guard < 40 && (
+                            (x >= 2 && row[x - 1].type === type && row[x - 2].type === type) ||
+                            (y >= 2 && grid[y - 1][x].type === type && grid[y - 2][x].type === type) ||
+                            (x >= 1 && y >= 1 && row[x - 1].type === type && grid[y - 1][x].type === type && grid[y - 1][x - 1].type === type)
+                        )
+                    );
+
+                    const id = nextId++;
+                    const armorHits = spec?.armorHits || 1;
+                    const cell = {
+                        kind: 'GEM',
+                        type,
+                        id,
+                        power: null,
+                        hitsLeft: armorHits,
+                        isArmored: armorHits > 1,
+                        locked: spec?.locked ? 1 : 0,
+                        chameleon: Boolean(spec?.chameleon),
+                        bombTimer: spec?.bombTimer || 0
+                    };
+                    const el = createCellElement(cell, x, y);
+                    gems.set(id, el);
+                    gemsLayer.appendChild(el);
+                    row.push(cell);
+                }
+                grid.push(row);
+            }
+
+            if (!hasValidMove()) {
+                shuffleBoard(true);
+            }
+        }
+
+        function makeEmptyCell() {
+            return {
+                kind: 'EMPTY',
+                type: -1,
+                id: -1,
+                power: null,
+                hitsLeft: 0,
+                isArmored: false,
+                locked: 0,
+                chameleon: false,
+                bombTimer: 0
+            };
+        }
+
+        function createCellElement(cell, x, y) {
+            const d = document.createElement('div');
+            d.dataset.id = cell.id;
+            d.style.transform = `translate(${x * 100}%, ${y * 100}%)`;
+            applyCellVisuals(d, cell);
+            return d;
+        }
+
+        function applyCellVisuals(el, cell) {
+            if (!el || !cell) return;
+            const classes = ['gem'];
+
+            if (cell.kind === 'CRATE') {
+                classes.push('kind-crate');
+                if (cell.hp >= 2) classes.push('crate-hp-2');
+                el.className = classes.join(' ');
+                el.innerHTML = `<div class="gem-inner"><span class="center-glyph" aria-hidden="true">${cell.hp >= 2 ? '◈' : '▣'}</span></div>`;
+                return;
+            }
+
+            if (cell.kind === 'RELIC') {
+                classes.push('kind-relic');
+                el.className = classes.join(' ');
+                el.innerHTML = `<div class="gem-inner"><span class="center-glyph" aria-hidden="true">💎</span></div>`;
+                return;
+            }
+
+            classes.push(`g${Math.max(0, cell.type)}`);
+            if (cell.power) {
+                classes.push(`power-${cell.power.replace(/_/g, '-').toLowerCase()}`);
+            }
+            if (cell.hitsLeft >= 3) classes.push('armor-3');
+            else if (cell.hitsLeft === 2) classes.push('armor-2');
+            else if (cell.isArmored && cell.hitsLeft === 1) classes.push('armor-cracked');
+
+            el.className = classes.join(' ');
+
+            let overlays = '<div class="gem-inner"></div>';
+            if (cell.locked > 0) {
+                overlays += '<div class="gem-cage" aria-hidden="true"></div>';
+            }
+            if (cell.hitsLeft >= 2) {
+                overlays += `<span class="gem-badge badge-armor" aria-hidden="true">&times;${cell.hitsLeft}</span>`;
+            }
+            if (cell.chameleon) {
+                overlays += '<span class="gem-badge badge-chameleon" aria-hidden="true">⟳</span>';
+            }
+            if (cell.bombTimer > 0) {
+                const crit = cell.bombTimer <= 3 ? ' critical' : '';
+                overlays += `<span class="gem-badge badge-bomb-timer${crit}" aria-hidden="true">⏱${cell.bombTimer}</span>`;
+            }
+            el.innerHTML = overlays;
+        }
+
+        function syncCellVisual(x, y, flashHit = false) {
+            const cell = grid[y]?.[x];
+            if (!cell || cell.id === -1) return;
+            const el = gems.get(cell.id);
+            if (!el) return;
+            const wasSelected = selected && selected.x === x && selected.y === y;
+            applyCellVisuals(el, cell);
+            if (wasSelected) el.classList.add('selected');
+            if (flashHit) {
+                el.classList.remove('hit-flash');
+                el.offsetHeight;
+                el.classList.add('hit-flash');
+            }
+        }
+
+        function setGemPower(x, y, power) {
+            const cell = grid[y]?.[x];
+            if (!cell || cell.kind !== 'GEM') return;
+            cell.power = power;
+            syncCellVisual(x, y);
+        }
+
+        // --- HUD & Objective Helpers ---
+        function updateSagaHud() {
+            if (gameMode !== 'saga') return;
+            movesValEl.textContent = movesLeft;
+            movesBoxEl.classList.toggle('low-moves', movesLeft <= 5);
+
+            goalsListEl.innerHTML = '';
+            goals.forEach(g => {
+                const rem = Math.max(0, g.target - g.current);
+                const done = rem === 0;
+                const chip = document.createElement('div');
+                chip.className = `goal-chip${done ? ' done' : ''}`;
+
+                let swatchHtml = '';
+                let label = '';
+                if (g.type === 'COLOR') {
+                    swatchHtml = `<span class="goal-swatch swatch-g${g.color}" aria-hidden="true"></span>`;
+                    label = COLOR_NAMES[g.color];
+                } else if (g.type === 'FROST') {
+                    swatchHtml = '<span class="goal-swatch" style="background:#3bd6ff;color:#042038;" aria-hidden="true">❄</span>';
+                    label = 'Frost';
+                } else if (g.type === 'ARMOR') {
+                    swatchHtml = '<span class="goal-swatch" style="background:#07243b;border:1.5px solid #00f3ff;color:#00f3ff;" aria-hidden="true">×2</span>';
+                    label = 'Shields';
+                } else if (g.type === 'LOCK') {
+                    swatchHtml = '<span class="goal-swatch" style="background:#1c3d52;border:1px solid #b8f4ff;color:#fff;" aria-hidden="true">🔒</span>';
+                    label = 'Cages';
+                } else if (g.type === 'CRATE') {
+                    swatchHtml = '<span class="goal-swatch" style="background:#333c57;border:1px solid #ffb703;color:#ffb703;" aria-hidden="true">▣</span>';
+                    label = 'Crates';
+                } else if (g.type === 'RELIC') {
+                    swatchHtml = '<span class="goal-swatch" style="background:rgba(0,243,255,0.2);color:#fff;" aria-hidden="true">💎</span>';
+                    label = 'Cores';
+                }
+
+                chip.title = `${label}: ${g.current} / ${g.target}`;
+                chip.innerHTML = `${swatchHtml}<span>${done ? '✓' : rem}</span>`;
+                goalsListEl.appendChild(chip);
+            });
+
+            updateStarHud();
+        }
+
+        function getEarnedStars() {
+            let s = 0;
+            if (score >= starThresholds[0]) s = 1;
+            if (score >= starThresholds[1]) s = 2;
+            if (score >= starThresholds[2]) s = 3;
+            return s;
+        }
+
+        function updateStarHud() {
+            if (gameMode !== 'saga') return;
+            const s = getEarnedStars();
+            document.getElementById('hudStar1').classList.toggle('earned', s >= 1);
+            document.getElementById('hudStar2').classList.toggle('earned', s >= 2);
+            document.getElementById('hudStar3').classList.toggle('earned', s >= 3);
+        }
+
+        function recordGoalProgress(type, amount = 1, color = -1) {
+            if (gameMode !== 'saga') return;
+            let changed = false;
+            for (const g of goals) {
+                if (g.type === type && (type !== 'COLOR' || g.color === color)) {
+                    if (g.current < g.target) {
+                        g.current = Math.min(g.target, g.current + amount);
+                        changed = true;
+                    }
+                }
+            }
+            if (changed) updateSagaHud();
+        }
+
+        function areAllGoalsComplete() {
+            return gameMode === 'saga' && goals.length > 0 && goals.every(g => g.current >= g.target);
+        }
+
+        function addNeuroCharge(points) {
+            if (gameMode !== 'saga') return;
+            neuroCharge += points;
+            while (neuroCharge >= 100) {
+                neuroCharge -= 100;
+                const pool = ['hammer', 'laser', 'shuffle'];
+                const pick = pool[rnd(pool.length)];
+                boosters[pick]++;
+                const label = pick === 'hammer' ? 'Pulse Hammer' : pick === 'laser' ? 'Cross Laser' : 'Quantum Shuffle';
+                window.showNeuroToast?.('BOOSTER CHARGED!', `+1 ${label}`, 1700);
+            }
+            updateBoostersUI();
+        }
+
+        function updateBoostersUI() {
+            if (gameMode !== 'saga') return;
+            const pct = Math.min(100, Math.round(neuroCharge));
+            document.getElementById('chargePct').textContent = `${pct}%`;
+            document.getElementById('chargeFill').style.inlineSize = `${pct}%`;
+            const promptEl = document.getElementById('boosterPrompt');
+            if (activeBooster === 'HAMMER') promptEl.textContent = 'TAP CELL TO SMASH';
+            else if (activeBooster === 'LASER') promptEl.textContent = 'TAP CELL FOR CROSS';
+            else promptEl.textContent = 'NEURO CHARGE';
+
+            const bH = document.getElementById('btnBoostHammer');
+            const bL = document.getElementById('btnBoostLaser');
+            const bS = document.getElementById('btnBoostShuffle');
+            document.getElementById('cntHammer').textContent = boosters.hammer;
+            document.getElementById('cntLaser').textContent = boosters.laser;
+            document.getElementById('cntShuffle').textContent = boosters.shuffle;
+            bH.disabled = boosters.hammer <= 0;
+            bL.disabled = boosters.laser <= 0;
+            bS.disabled = boosters.shuffle <= 0;
+            bH.classList.toggle('armed', activeBooster === 'HAMMER');
+            bL.classList.toggle('armed', activeBooster === 'LASER');
+        }
 
         function getGemScreenCenter(x, y) {
             const rect = container.getBoundingClientRect();
@@ -376,433 +2326,1270 @@
             return { x: rect.left + x * cellW + cellW / 2, y: rect.top + y * cellH + cellH / 2 };
         }
 
-        // --- Init ---
-        function resize() { fxCanvas.width = window.innerWidth; fxCanvas.height = window.innerHeight; }
-        window.onresize = resize; resize();
-        function rnd(n) { return Math.floor(Math.random() * n); }
-
-        function initGame() {
-            document.getElementById('overlay').style.display = 'none';
-            container.innerHTML = '';
-            gems.clear();
-            grid = []; score = 0; comboCount = 0; selected = null; state = 'IDLE';
-            updateScore(0);
-            for (let y = 0; y < ROWS; y++) {
-                let row = [];
-                for (let x = 0; x < COLS; x++) {
-                    let type;
-                    do { type = rnd(GEM_TYPES); } while (
-                        (x >= 2 && row[x - 1].type === type && row[x - 2].type === type) ||
-                        (y >= 2 && grid[y - 1][x].type === type && grid[y - 2][x].type === type)
-                    );
-                    let id = nextId++;
-                    let g = createGem(id, type, x, y, null);
-                    gems.set(id, g);
-                    container.appendChild(g);
-                    row.push({ type, id, power: null });
-                }
-                grid.push(row);
-            }
-            state = 'IDLE';
+        // --- Unified Pointer Input on Board ---
+        function clientToGrid(clientX, clientY) {
+            const rect = container.getBoundingClientRect();
+            if (rect.width <= 0 || rect.height <= 0) return null;
+            const x = Math.floor(((clientX - rect.left) / rect.width) * COLS);
+            const y = Math.floor(((clientY - rect.top) / rect.height) * ROWS);
+            if (x < 0 || x >= COLS || y < 0 || y >= ROWS) return null;
+            return { x, y, cellSize: rect.width / COLS };
         }
 
-        function createGem(id, type, x, y, power) {
-            let d = document.createElement('div');
-            d.className = `gem g${type}`;
-            if (power) {
-                d.classList.add(`power-${power.replace('_','-').toLowerCase()}`);
-            }
-            d.innerHTML = `<div class="gem-inner"></div>`;
-            d.style.transform = `translate(${x * 100}%, ${y * 100}%)`;
-            d.dataset.id = id;
-            d.onmousedown = (e) => handleInputStart(x, y, e.clientX, e.clientY);
-            d.ontouchstart = (e) => { e.preventDefault(); handleInputStart(x, y, e.touches[0].clientX, e.touches[0].clientY); };
-            return d;
-        }
-
-        function setGemPower(x, y, power) {
-            let id = grid[y][x].id;
-            grid[y][x].power = power;
-            let g = gems.get(id);
-            if(g) {
-                g.className = `gem g${grid[y][x].type}`;
-                if(power) g.classList.add(`power-${power.replace('_','-').toLowerCase()}`);
-            }
-        }
-
-        // --- Input ---
-        function handleInputStart(x, y, cx, cy) {
+        container.addEventListener('pointerdown', (e) => {
             if (state !== 'IDLE') return;
-            touchStart = { x, y, cx, cy };
-            document.onmousemove = handleInputMove;
-            document.onmouseup = handleInputEnd;
-            document.ontouchmove = (e) => handleInputMove(e.touches[0], {passive: false});
-            document.ontouchend = handleInputEnd;
-        }
-        function handleInputMove(e) { }
-        function handleInputEnd(e) {
-            if (!touchStart) return;
-            let cx, cy;
-            if (e.type === 'mouseup') { cx = e.clientX; cy = e.clientY; }
-            else if (e.changedTouches && e.changedTouches.length>0) { cx = e.changedTouches[0].clientX; cy = e.changedTouches[0].clientY; }
-            else { cx = touchStart.cx; cy = touchStart.cy; }
+            if (e.button !== undefined && e.button !== 0) return;
+            const pos = clientToGrid(e.clientX, e.clientY);
+            if (!pos || voidGrid[pos.y][pos.x]) return;
+            e.preventDefault();
+            try { container.setPointerCapture(e.pointerId); } catch (err) {}
+            pointerSession = {
+                pointerId: e.pointerId,
+                x: pos.x,
+                y: pos.y,
+                cx: e.clientX,
+                cy: e.clientY,
+                cellSize: pos.cellSize,
+                swiped: false
+            };
+        });
 
-            let dx = cx - touchStart.cx, dy = cy - touchStart.cy;
-            let tx = touchStart.x, ty = touchStart.y;
-
-            document.onmousemove = null; document.onmouseup = null;
-            document.ontouchmove = null; document.ontouchend = null;
-
-            // threshold tuned from 20 to 10
-            if (Math.sqrt(dx * dx + dy * dy) < 10) handleClick(tx, ty);
-            else {
-                if (Math.abs(dx) > Math.abs(dy)) dx > 0 ? trySwap(tx, ty, tx + 1, ty) : trySwap(tx, ty, tx - 1, ty);
-                else dy > 0 ? trySwap(tx, ty, tx, ty + 1) : trySwap(tx, ty, tx, ty - 1);
-                if (selected) { gems.get(grid[selected.y][selected.x].id).classList.remove('selected'); selected = null; }
+        container.addEventListener('pointermove', (e) => {
+            if (!pointerSession || e.pointerId !== pointerSession.pointerId || pointerSession.swiped) return;
+            if (activeBooster || state !== 'IDLE') return;
+            const dx = e.clientX - pointerSession.cx;
+            const dy = e.clientY - pointerSession.cy;
+            const threshold = Math.max(12, pointerSession.cellSize * 0.3);
+            if (Math.hypot(dx, dy) >= threshold) {
+                pointerSession.swiped = true;
+                clearSelection();
+                const tx = pointerSession.x, ty = pointerSession.y;
+                if (Math.abs(dx) > Math.abs(dy)) {
+                    trySwap(tx, ty, dx > 0 ? tx + 1 : tx - 1, ty);
+                } else {
+                    trySwap(tx, ty, tx, dy > 0 ? ty + 1 : ty - 1);
+                }
             }
-            touchStart = null;
+        });
+
+        function finishPointer(e) {
+            if (!pointerSession || e.pointerId !== pointerSession.pointerId) return;
+            try { container.releasePointerCapture(e.pointerId); } catch (err) {}
+            const sess = pointerSession;
+            pointerSession = null;
+            if (sess.swiped || state !== 'IDLE') return;
+
+            const pos = clientToGrid(e.clientX, e.clientY) || { x: sess.x, y: sess.y };
+            if (activeBooster) {
+                executeTacticalBooster(pos.x, pos.y);
+                return;
+            }
+            handleClick(sess.x, sess.y);
+        }
+
+        container.addEventListener('pointerup', finishPointer);
+        container.addEventListener('pointercancel', () => { pointerSession = null; });
+
+        function clearSelection() {
+            if (selected) {
+                const prevCell = grid[selected.y]?.[selected.x];
+                if (prevCell) gems.get(prevCell.id)?.classList.remove('selected');
+                selected = null;
+            }
+        }
+
+        function isSwappable(x, y) {
+            if (x < 0 || x >= COLS || y < 0 || y >= ROWS || voidGrid[y][x]) return false;
+            const cell = grid[y]?.[x];
+            if (!cell) return false;
+            return (cell.kind === 'GEM' || cell.kind === 'RELIC') && cell.locked === 0;
         }
 
         function handleClick(x, y) {
+            if (!isSwappable(x, y)) {
+                if (grid[y]?.[x]?.locked > 0 || grid[y]?.[x]?.kind === 'CRATE') {
+                    playSound('bad');
+                    syncCellVisual(x, y, true);
+                }
+                clearSelection();
+                return;
+            }
+
             if (selected) {
-                let d = Math.abs(selected.x - x) + Math.abs(selected.y - y);
+                const d = Math.abs(selected.x - x) + Math.abs(selected.y - y);
                 if (d === 1) {
-                    let prev = selected;
-                    gems.get(grid[selected.y][selected.x].id).classList.remove('selected');
-                    selected = null;
+                    const prev = selected;
+                    clearSelection();
                     trySwap(prev.x, prev.y, x, y);
+                } else if (selected.x === x && selected.y === y) {
+                    clearSelection();
                 } else {
-                    gems.get(grid[selected.y][selected.x].id).classList.remove('selected');
-                    if (selected.x === x && selected.y === y) selected = null;
-                    else { selected = { x, y }; gems.get(grid[y][x].id).classList.add('selected'); playSound('select'); }
+                    clearSelection();
+                    selected = { x, y };
+                    gems.get(grid[y][x].id)?.classList.add('selected');
+                    playSound('select');
                 }
             } else {
-                selected = { x, y }; gems.get(grid[y][x].id).classList.add('selected'); playSound('select');
+                selected = { x, y };
+                gems.get(grid[y][x].id)?.classList.add('selected');
+                playSound('select');
             }
         }
 
+        async function executeTacticalBooster(x, y) {
+            if (x < 0 || x >= COLS || y < 0 || y >= ROWS || voidGrid[y][x]) return;
+            const cell = grid[y][x];
+            const mode = activeBooster;
+            if (mode === 'HAMMER') {
+                if (cell.kind === 'EMPTY' && frostGrid[y][x] <= 0) return;
+                if (cell.kind === 'RELIC' && frostGrid[y][x] <= 0) return;
+                boosters.hammer--;
+                cancelBoosterTargeting();
+                state = 'ANIMATING';
+                comboCount = 1;
+                playSound('bomb');
+                await resolveDestruction(new Set([`${x},${y}`]), false);
+                await finishTurn(false);
+            } else if (mode === 'LASER') {
+                boosters.laser--;
+                cancelBoosterTargeting();
+                state = 'ANIMATING';
+                comboCount = 1;
+                playSound('big_bomb');
+                const set = new Set();
+                for (let xx = 0; xx < COLS; xx++) if (!voidGrid[y][xx]) set.add(`${xx},${y}`);
+                for (let yy = 0; yy < ROWS; yy++) if (!voidGrid[yy][x]) set.add(`${x},${yy}`);
+                const cPos = getGemScreenCenter(x, y);
+                spawnBeamFX(cPos.x, cPos.y, true, true);
+                await resolveDestruction(set, false);
+                await finishTurn(false);
+            }
+        }
+
+        // --- Swap & Power-Up Combination Engine ---
+        function isLinePower(p) {
+            return p === 'LINE_H' || p === 'LINE_V' || p === 'CROSS';
+        }
+
+        function isBombPower(p) {
+            return p === 'BOMB' || p === 'MEGA_BOMB';
+        }
+
+        function mostCommonColorOnBoard() {
+            const counts = Array(activeGemTypes).fill(0);
+            for (let y = 0; y < ROWS; y++) {
+                for (let x = 0; x < COLS; x++) {
+                    const c = grid[y][x];
+                    if (c.kind === 'GEM' && c.type >= 0 && c.type < activeGemTypes) counts[c.type]++;
+                }
+            }
+            let best = 0;
+            for (let i = 1; i < activeGemTypes; i++) if (counts[i] > counts[best]) best = i;
+            return best;
+        }
+
         async function trySwap(x1, y1, x2, y2) {
-            if (x2 < 0 || x2 >= COLS || y2 < 0 || y2 >= ROWS) return;
+            if (!isSwappable(x1, y1) || !isSwappable(x2, y2)) {
+                if (x2 >= 0 && x2 < COLS && y2 >= 0 && y2 < ROWS && !voidGrid[y2]?.[x2]) {
+                    playSound('bad');
+                    syncCellVisual(x2, y2, true);
+                }
+                return;
+            }
+
             state = 'ANIMATING';
             comboCount = 0;
 
-            let id1 = grid[y1][x1].id;
-            let id2 = grid[y2][x2].id;
-            
-            let g1_type = grid[y1][x1].type;
-            let g1_pow = grid[y1][x1].power;
-            let g2_type = grid[y2][x2].type;
-            let g2_pow = grid[y2][x2].power;
+            const c1 = grid[y1][x1];
+            const c2 = grid[y2][x2];
+            await animateSwap(c1.id, x1, y1, c2.id, x2, y2, 80);
 
-            // Swap animation faster: 80ms
-            await animateSwap(id1, x1, y1, id2, x2, y2, 80);
+            grid[y1][x1] = c2;
+            grid[y2][x2] = c1;
 
-            let temp = grid[y1][x1]; grid[y1][x1] = grid[y2][x2]; grid[y2][x2] = temp;
-            updateDataset();
-            
-            // Check Color Bomb logic explicitly
-            let colorBombTrigger = false;
-            let destroySet = new Set();
-            if (g1_pow === 'COLOR' || g2_pow === 'COLOR') {
-                colorBombTrigger = true;
-                if (g1_pow === 'COLOR' && g2_pow === 'COLOR') {
-                    // Both color bombs - destroy whole board
-                    for(let yy=0;yy<ROWS;yy++) for(let xx=0;xx<COLS;xx++) destroySet.add(`${xx},${yy}`);
-                } else if (g1_pow === 'COLOR') {
-                    let targetColor = g2_type;
-                    destroySet.add(`${x2},${y2}`); // destroy the color bomb
-                    for(let yy=0;yy<ROWS;yy++) for(let xx=0;xx<COLS;xx++) if(grid[yy][xx].type === targetColor) destroySet.add(`${xx},${yy}`);
-                } else {
-                    let targetColor = g1_type;
-                    destroySet.add(`${x1},${y1}`);
-                    for(let yy=0;yy<ROWS;yy++) for(let xx=0;xx<COLS;xx++) if(grid[yy][xx].type === targetColor) destroySet.add(`${xx},${yy}`);
-                }
-            }
+            // 1. Check Power-Up + Power-Up Super Combos!
+            const p1 = c1.kind === 'GEM' ? c1.power : null;
+            const p2 = c2.kind === 'GEM' ? c2.power : null;
+            const bothPowers = Boolean(p1 && p2);
+            const singleRainbowOrPrism = (!bothPowers) && (
+                ((p1 === 'COLOR' || p1 === 'PRISM') && c2.kind === 'GEM') ||
+                ((p2 === 'COLOR' || p2 === 'PRISM') && c1.kind === 'GEM')
+            );
 
-            let matchGroups = findMatchGroups();
-            if (matchGroups.length > 0 || colorBombTrigger) {
-                playSound('swap');
-                if(!colorBombTrigger) {
-                    await resolveMatches(matchGroups, {x1, y1, x2, y2});
-                } else {
-                    await resolveDestruction(destroySet);
-                }
-            } else {
+            const matchGroups = findMatchGroups();
+            const relicDropsOnPort = gameMode === 'saga' && hasRelicGoal() && (
+                (grid[y1][x1].kind === 'RELIC' && y1 === getBottomPlayableRow(x1)) ||
+                (grid[y2][x2].kind === 'RELIC' && y2 === getBottomPlayableRow(x2))
+            );
+
+            if (!bothPowers && !singleRainbowOrPrism && matchGroups.length === 0 && !relicDropsOnPort) {
                 playSound('bad');
-                await animateSwap(id1, x2, y2, id2, x1, y1, 80); // Swap back
-                temp = grid[y1][x1]; grid[y1][x1] = grid[y2][x2]; grid[y2][x2] = temp;
-                updateDataset();
+                await animateSwap(c2.id, x1, y1, c1.id, x2, y2, 80);
+                grid[y1][x1] = c1;
+                grid[y2][x2] = c2;
                 state = 'IDLE';
+                return;
             }
+
+            if (gameMode === 'saga') {
+                movesLeft = Math.max(0, movesLeft - 1);
+                turnsTaken++;
+                updateSagaHud();
+            }
+
+            playSound('swap');
+
+            if (bothPowers) {
+                await executePowerCombo(x1, y1, c2, x2, y2, c1);
+            } else if (singleRainbowOrPrism) {
+                const specialAt2 = (c1.power === 'COLOR' || c1.power === 'PRISM');
+                const spCell = specialAt2 ? c1 : c2;
+                const spPos = specialAt2 ? { x: x2, y: y2 } : { x: x1, y: y1 };
+                const otherCell = specialAt2 ? c2 : c1;
+                await executeSingleSpecialSwap(spPos.x, spPos.y, spCell, otherCell.type);
+            } else if (matchGroups.length > 0) {
+                await resolveMatches(matchGroups, { x1, y1, x2, y2 });
+            } else {
+                await applyGravity();
+            }
+
+            await finishTurn(true);
+        }
+
+        async function executeSingleSpecialSwap(sx, sy, spCell, targetColor) {
+            const wasPrism = spCell.power === 'PRISM';
+            const color = targetColor >= 0 ? targetColor : mostCommonColorOnBoard();
+            spCell.power = null;
+            spCell.hitsLeft = 1;
+
+            const set = new Set([`${sx},${sy}`]);
+            const colorMatches = [];
+            for (let y = 0; y < ROWS; y++) {
+                for (let x = 0; x < COLS; x++) {
+                    if (grid[y][x].kind === 'GEM' && grid[y][x].type === color) {
+                        set.add(`${x},${y}`);
+                        colorMatches.push({ x, y });
+                    }
+                }
+            }
+            if (wasPrism && colorMatches.length > 0) {
+                const upgrades = ['LINE_H', 'LINE_V', 'BOMB', 'SEEKER'];
+                for (let i = 0; i < Math.min(3, colorMatches.length); i++) {
+                    const pick = colorMatches[i];
+                    if (!grid[pick.y][pick.x].power) {
+                        setGemPower(pick.x, pick.y, upgrades[i % upgrades.length]);
+                    }
+                }
+            }
+            const origin = getGemScreenCenter(sx, sy);
+            colorMatches.forEach(pt => {
+                const dst = getGemScreenCenter(pt.x, pt.y);
+                spawnArcFX(origin.x, origin.y, dst.x, dst.y, PARTICLE_COLORS[color] || '#00f3ff');
+            });
+            showComboText(wasPrism ? 'PRISM STORM!' : 'COLOR PURGE!');
+            playSound('big_bomb');
+            await sleep(isReducedMotion() ? 40 : 120);
+            await resolveDestruction(set, false);
+        }
+
+        async function executePowerCombo(xA, yA, cellA, xB, yB, cellB) {
+            // Note: after grid swap, cellA is at (xA, yA) and cellB is at (xB, yB)
+            const pA = cellA.power;
+            const pB = cellB.power;
+            cellA.power = null;
+            cellB.power = null;
+            cellA.hitsLeft = 1;
+            cellB.hitsLeft = 1;
+            syncCellVisual(xA, yA);
+            syncCellVisual(xB, yB);
+
+            const centerPos = getGemScreenCenter(xB, yB);
+
+            // 1. Dual Color / Prism -> Full Board Overload!
+            if ((pA === 'COLOR' || pA === 'PRISM') && (pB === 'COLOR' || pB === 'PRISM')) {
+                showComboText('SUPERNOVA WIPE!');
+                playSound('big_bomb');
+                shakeWrapper(3);
+                const all = new Set();
+                for (let y = 0; y < ROWS; y++) {
+                    for (let x = 0; x < COLS; x++) {
+                        if (!voidGrid[y][x]) all.add(`${x},${y}`);
+                    }
+                }
+                await resolveDestruction(all, false);
+                return;
+            }
+
+            // 2. Color / Prism + Any Other Power-Up -> Infuse all gems of partner's color & detonate in waves!
+            if (pA === 'COLOR' || pB === 'COLOR' || pA === 'PRISM' || pB === 'PRISM') {
+                const partner = (pA === 'COLOR' || pA === 'PRISM') ? cellB : cellA;
+                const partnerPow = (pA === 'COLOR' || pA === 'PRISM') ? pB : pA;
+                const targetColor = partner.type >= 0 ? partner.type : mostCommonColorOnBoard();
+
+                showComboText('PRISM OVERDRIVE!');
+                playSound('big_bomb');
+
+                // Destroy the two swapped power cells first
+                await resolveDestruction(new Set([`${xA},${yA}`, `${xB},${yB}`]), false, true);
+
+                const targets = [];
+                for (let y = 0; y < ROWS; y++) {
+                    for (let x = 0; x < COLS; x++) {
+                        const c = grid[y][x];
+                        if (c.kind === 'GEM' && c.type === targetColor && c.id !== -1) {
+                            const infused = (partnerPow === 'LINE_H' || partnerPow === 'LINE_V')
+                                ? (targets.length % 2 === 0 ? 'LINE_H' : 'LINE_V')
+                                : partnerPow;
+                            c.power = infused;
+                            syncCellVisual(x, y, true);
+                            const dst = getGemScreenCenter(x, y);
+                            spawnArcFX(centerPos.x, centerPos.y, dst.x, dst.y, '#00f3ff');
+                            targets.push({ x, y });
+                        }
+                    }
+                }
+
+                await sleep(isReducedMotion() ? 60 : 180);
+
+                // Detonate infused gems in crisp mini-volleys so multi-layer blockers/frost take multiple hits!
+                for (let i = 0; i < targets.length; i += 2) {
+                    const wave = new Set();
+                    for (let j = i; j < Math.min(targets.length, i + 2); j++) {
+                        const t = targets[j];
+                        if (grid[t.y][t.x].kind !== 'EMPTY') wave.add(`${t.x},${t.y}`);
+                    }
+                    if (wave.size > 0) {
+                        await resolveDestruction(wave, false, true);
+                    }
+                }
+                await applyGravity();
+                return;
+            }
+
+            // 3. Seeker + Any Power-Up (Armed Homing Drones!)
+            if (pA === 'SEEKER' || pB === 'SEEKER') {
+                const otherPow = pA === 'SEEKER' ? pB : pA;
+                const droneCount = otherPow === 'SEEKER' ? 5 : 3;
+                const payload = otherPow === 'SEEKER' ? null : otherPow;
+                showComboText(payload ? 'ARMED DRONES!' : 'DRONE SWARM!');
+                await resolveDestruction(new Set([`${xA},${yA}`, `${xB},${yB}`]), false, true);
+                const droneSet = await launchSeekerDrones(xB, yB, droneCount, payload);
+                if (droneSet.size > 0) {
+                    await resolveDestruction(droneSet, false, true);
+                }
+                await applyGravity();
+                return;
+            }
+
+            // 4. Line + Bomb -> 3-Row & 3-Col Giant Mega Cross!
+            if ((isLinePower(pA) && isBombPower(pB)) || (isBombPower(pA) && isLinePower(pB))) {
+                showComboText('MEGA CROSS!');
+                playSound('big_bomb');
+                shakeWrapper(3);
+                const set = new Set([`${xA},${yA}`, `${xB},${yB}`]);
+                for (let d = -1; d <= 1; d++) {
+                    const ry = yB + d;
+                    const cx = xB + d;
+                    if (ry >= 0 && ry < ROWS) {
+                        for (let xx = 0; xx < COLS; xx++) if (!voidGrid[ry][xx]) set.add(`${xx},${ry}`);
+                        const p = getGemScreenCenter(xB, ry);
+                        spawnBeamFX(p.x, p.y, true, false);
+                    }
+                    if (cx >= 0 && cx < COLS) {
+                        for (let yy = 0; yy < ROWS; yy++) if (!voidGrid[yy][cx]) set.add(`${cx},${yy}`);
+                        const p = getGemScreenCenter(cx, yB);
+                        spawnBeamFX(p.x, p.y, false, true);
+                    }
+                }
+                await resolveDestruction(set, false);
+                return;
+            }
+
+            // 5. Line + Line -> Full Row + Column Cross Blast!
+            if (isLinePower(pA) && isLinePower(pB)) {
+                showComboText('CROSS LASER!');
+                playSound('bomb');
+                const set = new Set([`${xA},${yA}`, `${xB},${yB}`]);
+                for (let xx = 0; xx < COLS; xx++) if (!voidGrid[yB][xx]) set.add(`${xx},${yB}`);
+                for (let yy = 0; yy < ROWS; yy++) if (!voidGrid[yy][xB]) set.add(`${xB},${yy}`);
+                spawnBeamFX(centerPos.x, centerPos.y, true, true);
+                await resolveDestruction(set, false);
+                return;
+            }
+
+            // 6. Bomb + Bomb -> 5x5 Shockwave!
+            showComboText('SHOCKWAVE!');
+            playSound('big_bomb');
+            shakeWrapper(3);
+            const radius = (pA === 'MEGA_BOMB' || pB === 'MEGA_BOMB') ? 3 : 2;
+            const set = new Set([`${xA},${yA}`, `${xB},${yB}`]);
+            for (let dy = -radius; dy <= radius; dy++) {
+                for (let dx = -radius; dx <= radius; dx++) {
+                    const nx = xB + dx, ny = yB + dy;
+                    if (nx >= 0 && nx < COLS && ny >= 0 && ny < ROWS && !voidGrid[ny][nx]) {
+                        set.add(`${nx},${ny}`);
+                    }
+                }
+            }
+            await resolveDestruction(set, false);
         }
 
         function animateSwap(id1, x1, y1, id2, x2, y2, time) {
             return new Promise(resolve => {
-                let g1 = gems.get(id1);
-                let g2 = gems.get(id2);
-                if(!g1 || !g2) { resolve(); return; }
-                g1.style.transition = `transform ${time}ms ease-out`;
-                g2.style.transition = `transform ${time}ms ease-out`;
-                g1.offsetHeight; // reflow
+                const g1 = gems.get(id1);
+                const g2 = gems.get(id2);
+                if (!g1 || !g2) { resolve(); return; }
+                const dur = isReducedMotion() ? Math.min(40, time) : time;
+                g1.style.transition = `transform ${dur}ms ease-out`;
+                g2.style.transition = `transform ${dur}ms ease-out`;
+                g1.offsetHeight;
                 g1.style.transform = `translate(${x2 * 100}%, ${y2 * 100}%)`;
                 g2.style.transform = `translate(${x1 * 100}%, ${y1 * 100}%)`;
-                setTimeout(resolve, time);
+                setTimeout(resolve, dur);
             });
         }
 
-        function updateDataset() {
-            for (let y = 0; y < ROWS; y++) {
-                for (let x = 0; x < COLS; x++) {
-                    let g = gems.get(grid[y][x].id);
-                    if (g) {
-                        g.onmousedown = (e) => handleInputStart(x, y, e.clientX, e.clientY);
-                        g.ontouchstart = (e) => { e.preventDefault(); handleInputStart(x, y, e.touches[0].clientX, e.touches[0].clientY); };
-                    }
-                }
-            }
+        // --- Advanced Matching Algorithm (3+ Lines + 2x2 Squares!) ---
+        function isColorMatchable(cell) {
+            return cell && cell.kind === 'GEM' && cell.type >= 0 && cell.power !== 'COLOR' && cell.power !== 'PRISM';
         }
 
-        // --- Advanced Matching Algorithm ---
         function findMatchGroups() {
-            let hLines = [];
-            let vLines = [];
-            
-            // Horizontal lines
+            const primitives = [];
+
+            // Horizontal lines (>= 3)
             for (let y = 0; y < ROWS; y++) {
                 for (let x = 0; x < COLS - 2; x++) {
-                    let t = grid[y][x].type; if (t === -1) continue;
-                    let l = 1; while (x + l < COLS && grid[y][x + l].type === t) l++;
+                    if (voidGrid[y][x] || !isColorMatchable(grid[y][x])) continue;
+                    const t = grid[y][x].type;
+                    let l = 1;
+                    while (x + l < COLS && !voidGrid[y][x + l] && isColorMatchable(grid[y][x + l]) && grid[y][x + l].type === t) {
+                        l++;
+                    }
                     if (l >= 3) {
-                        let line = [];
-                        for (let i = 0; i < l; i++) line.push({x: x + i, y});
-                        hLines.push({ type: t, points: line, dir: 'H' });
+                        const points = [];
+                        for (let i = 0; i < l; i++) points.push({ x: x + i, y });
+                        primitives.push({ type: t, points, dir: 'H', kind: 'LINE', len: l });
                         x += l - 1;
                     }
                 }
             }
-            
-            // Vertical lines
+
+            // Vertical lines (>= 3)
             for (let x = 0; x < COLS; x++) {
                 for (let y = 0; y < ROWS - 2; y++) {
-                    let t = grid[y][x].type; if (t === -1) continue;
-                    let l = 1; while (y + l < ROWS && grid[y + l][x].type === t) l++;
+                    if (voidGrid[y][x] || !isColorMatchable(grid[y][x])) continue;
+                    const t = grid[y][x].type;
+                    let l = 1;
+                    while (y + l < ROWS && !voidGrid[y + l][x] && isColorMatchable(grid[y + l][x]) && grid[y + l][x].type === t) {
+                        l++;
+                    }
                     if (l >= 3) {
-                        let line = [];
-                        for (let i = 0; i < l; i++) line.push({x, y: y + i});
-                        vLines.push({ type: t, points: line, dir: 'V' });
+                        const points = [];
+                        for (let i = 0; i < l; i++) points.push({ x, y: y + i });
+                        primitives.push({ type: t, points, dir: 'V', kind: 'LINE', len: l });
                         y += l - 1;
                     }
                 }
             }
-            
-            // Group intersecting lines of the same type
-            let allLines = hLines.concat(vLines);
-            let visited = new Set();
-            let groups = [];
-            
-            for(let i = 0; i < allLines.length; i++) {
-                if(visited.has(i)) continue;
-                let clusterLines = [allLines[i]];
-                let clusterPoints = new Set();
-                allLines[i].points.forEach(p => clusterPoints.add(`${p.x},${p.y}`));
-                visited.add(i);
-                
-                let changed = true;
-                while(changed) {
-                    changed = false;
-                    for(let j = 0; j < allLines.length; j++) {
-                        if(visited.has(j)) continue;
-                        if(allLines[j].type !== allLines[i].type) continue;
-                        
-                        let intersects = false;
-                        for(let p of allLines[j].points) {
-                            if(clusterPoints.has(`${p.x},${p.y}`)) { intersects = true; break; }
+
+            // 2x2 Squares (Homing Seeker Drones!)
+            for (let y = 0; y < ROWS - 1; y++) {
+                for (let x = 0; x < COLS - 1; x++) {
+                    if (voidGrid[y][x] || voidGrid[y][x + 1] || voidGrid[y + 1][x] || voidGrid[y + 1][x + 1]) continue;
+                    const a = grid[y][x], b = grid[y][x + 1], c = grid[y + 1][x], d = grid[y + 1][x + 1];
+                    if (isColorMatchable(a) && isColorMatchable(b) && isColorMatchable(c) && isColorMatchable(d)) {
+                        if (a.type === b.type && a.type === c.type && a.type === d.type) {
+                            primitives.push({
+                                type: a.type,
+                                points: [{ x, y }, { x: x + 1, y }, { x, y: y + 1 }, { x: x + 1, y: y + 1 }],
+                                dir: 'SQ',
+                                kind: 'SQUARE',
+                                len: 4
+                            });
                         }
-                        if(intersects) {
-                            allLines[j].points.forEach(p => clusterPoints.add(`${p.x},${p.y}`));
-                            clusterLines.push(allLines[j]);
+                    }
+                }
+            }
+
+            // Merge intersecting same-color primitives
+            const visited = new Set();
+            const groups = [];
+
+            for (let i = 0; i < primitives.length; i++) {
+                if (visited.has(i)) continue;
+                const clusterPrims = [primitives[i]];
+                const clusterPoints = new Set();
+                primitives[i].points.forEach(p => clusterPoints.add(`${p.x},${p.y}`));
+                visited.add(i);
+
+                let changed = true;
+                while (changed) {
+                    changed = false;
+                    for (let j = 0; j < primitives.length; j++) {
+                        if (visited.has(j) || primitives[j].type !== primitives[i].type) continue;
+                        if (primitives[j].points.some(p => clusterPoints.has(`${p.x},${p.y}`))) {
+                            primitives[j].points.forEach(p => clusterPoints.add(`${p.x},${p.y}`));
+                            clusterPrims.push(primitives[j]);
                             visited.add(j);
                             changed = true;
                         }
                     }
                 }
+
                 groups.push({
-                    type: allLines[i].type,
-                    lines: clusterLines,
-                    points: Array.from(clusterPoints).map(s => { let [x,y] = s.split(',').map(Number); return {x,y}; })
+                    type: primitives[i].type,
+                    primitives: clusterPrims,
+                    points: Array.from(clusterPoints).map(s => {
+                        const [px, py] = s.split(',').map(Number);
+                        return { x: px, y: py };
+                    })
                 });
             }
-            
+
             return groups;
+        }
+
+        function determinePowerFromGroup(g) {
+            const size = g.points.length;
+            const lines = g.primitives.filter(p => p.kind === 'LINE');
+            const hasSquare = g.primitives.some(p => p.kind === 'SQUARE');
+            const hasH = lines.some(l => l.dir === 'H');
+            const hasV = lines.some(l => l.dir === 'V');
+            const maxLine = lines.reduce((m, l) => Math.max(m, l.len), 0);
+
+            if (maxLine >= 6) return 'PRISM';
+            if (size >= 7) return 'MEGA_BOMB';
+            if (maxLine === 5 && !(hasH && hasV)) return 'COLOR';
+            if (hasH && hasV && size >= 6) return 'CROSS';
+            if (hasH && hasV) return 'BOMB';
+            if (maxLine === 4) {
+                const l4 = lines.find(l => l.len === 4);
+                return l4 && l4.dir === 'H' ? 'LINE_H' : 'LINE_V';
+            }
+            if (hasSquare) return 'SEEKER';
+            return null;
         }
 
         async function resolveMatches(matchGroups, swapData) {
             comboCount++;
-            let destroySet = new Set();
-            let newPowers = [];
-            
+            const destroySet = new Set();
+            const matchedCoords = [];
+            const newPowers = [];
+
             matchGroups.forEach(g => {
-                let size = g.points.length;
-                let powerGenerated = null;
+                const powerGenerated = determinePowerFromGroup(g);
                 let targetPos = null;
-                
-                // Determine Power
-                if (size > 5) {
-                    powerGenerated = 'MEGA_BOMB';
-                } else if (size === 5) {
-                    // Check if it's a straight line
-                    let isStraight = g.lines.length === 1;
-                    if (isStraight) powerGenerated = 'COLOR';
-                    else powerGenerated = 'BOMB'; // T, L, or +
-                } else if (size === 4) {
-                    if (g.lines[0].dir === 'H') powerGenerated = 'LINE_H';
-                    else powerGenerated = 'LINE_V';
-                }
-                
-                // Determine Placement
+
                 if (powerGenerated) {
+                    // Prefer placing earned power-up on a clean (unlocked, 1-hit, non-power) swapped cell
+                    const canHostPower = (pt) => {
+                        const c = grid[pt.y][pt.x];
+                        return c.kind === 'GEM' && c.locked === 0 && c.hitsLeft <= 1 && !c.power;
+                    };
+
                     if (swapData) {
-                        if(g.points.find(p => p.x === swapData.x1 && p.y === swapData.y1)) targetPos = {x: swapData.x1, y: swapData.y1};
-                        else if(g.points.find(p => p.x === swapData.x2 && p.y === swapData.y2)) targetPos = {x: swapData.x2, y: swapData.y2};
+                        const p1 = g.points.find(p => p.x === swapData.x1 && p.y === swapData.y1);
+                        const p2 = g.points.find(p => p.x === swapData.x2 && p.y === swapData.y2);
+                        if (p1 && canHostPower(p1)) targetPos = p1;
+                        else if (p2 && canHostPower(p2)) targetPos = p2;
                     }
-                    if(!targetPos) {
-                        // Intersection point
-                        if(g.lines.length > 1) {
-                            let pts0 = g.lines[0].points.map(p=>`${p.x},${p.y}`);
-                            for(let pt of g.lines[1].points) {
-                                if(pts0.includes(`${pt.x},${pt.y}`)) { targetPos = pt; break; }
-                            }
-                        }
+                    if (!targetPos) {
+                        targetPos = g.points.find(canHostPower) || null;
                     }
-                    if(!targetPos) targetPos = g.points[Math.floor(g.points.length/2)];
-                    
-                    newPowers.push({ x: targetPos.x, y: targetPos.y, type: g.type, power: powerGenerated });
+
+                    if (targetPos) {
+                        newPowers.push({ x: targetPos.x, y: targetPos.y, type: g.type, power: powerGenerated });
+                    }
                 }
-                
+
                 g.points.forEach(p => {
-                    if(!targetPos || p.x !== targetPos.x || p.y !== targetPos.y) destroySet.add(`${p.x},${p.y}`);
+                    matchedCoords.push(p);
+                    if (!targetPos || p.x !== targetPos.x || p.y !== targetPos.y) {
+                        destroySet.add(`${p.x},${p.y}`);
+                    } else {
+                        // Still thaw frost underneath the newly forged power gem & credit color!
+                        damageFrostAt(p.x, p.y);
+                        recordGoalProgress('COLOR', 1, g.type);
+                        // Defuse bomb timer if forged into a power-up
+                        grid[p.y][p.x].bombTimer = 0;
+                    }
                 });
             });
 
-            // Set new powers before destruction visual
-            newPowers.forEach(np => {
-                setGemPower(np.x, np.y, np.power);
+            // Adjacent match damage to Firewall Crates!
+            const adjacentCrates = new Set();
+            matchedCoords.forEach(p => {
+                const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+                for (const [dx, dy] of dirs) {
+                    const nx = p.x + dx, ny = p.y + dy;
+                    if (nx >= 0 && nx < COLS && ny >= 0 && ny < ROWS && grid[ny][nx].kind === 'CRATE') {
+                        adjacentCrates.add(`${nx},${ny}`);
+                    }
+                }
             });
-            
-            await resolveDestruction(destroySet);
+            adjacentCrates.forEach(k => destroySet.add(k));
+
+            newPowers.forEach(np => setGemPower(np.x, np.y, np.power));
+
+            await resolveDestruction(destroySet, false);
         }
 
-        async function resolveDestruction(destroySet) {
-            let toDestroy = new Set(destroySet);
-            let processed = new Set();
-            let newScore = 0;
-            
-            // Resolve powerups in destruction queue
-            let chainReaction = true;
-            while(chainReaction) {
-                chainReaction = false;
-                let currentBatch = Array.from(toDestroy);
-                for(let ptStr of currentBatch) {
-                    if(processed.has(ptStr)) continue;
-                    processed.add(ptStr);
-                    let [x,y] = ptStr.split(',').map(Number);
-                    if(grid[y] && grid[y][x]) {
-                        let pow = grid[y][x].power;
-                        if(pow === 'LINE_H') {
-                            for(let xx=0;xx<COLS;xx++) if(!toDestroy.has(`${xx},${y}`)) { toDestroy.add(`${xx},${y}`); chainReaction=true; }
-                            playSound('bomb');
-                            const cPos = getGemScreenCenter(x, y);
-                            spawnParticles(cPos.x, cPos.y, grid[y][x].type, 20);
-                        } else if(pow === 'LINE_V') {
-                            for(let yy=0;yy<ROWS;yy++) if(!toDestroy.has(`${x},${yy}`)) { toDestroy.add(`${x},${yy}`); chainReaction=true; }
-                            playSound('bomb');
-                            const cPos = getGemScreenCenter(x, y);
-                            spawnParticles(cPos.x, cPos.y, grid[y][x].type, 20);
-                        } else if(pow === 'BOMB' || pow === 'CROSS' || pow === 'MEGA_BOMB') {
-                            if(pow==='BOMB') {
-                                for(let dy=-1;dy<=1;dy++) {
-                                    for(let dx=-1;dx<=1;dx++) {
-                                        let nx = x+dx, ny = y+dy;
-                                        if(nx>=0&&nx<COLS&&ny>=0&&ny<ROWS && !toDestroy.has(`${nx},${ny}`)) { toDestroy.add(`${nx},${ny}`); chainReaction=true; }
-                                    }
-                                }
-                            } else if(pow==='MEGA_BOMB') {
-                                for(let dy=-2;dy<=2;dy++) {
-                                    for(let dx=-2;dx<=2;dx++) {
-                                        let nx = x+dx, ny = y+dy;
-                                        if(nx>=0&&nx<COLS&&ny>=0&&ny<ROWS && !toDestroy.has(`${nx},${ny}`)) { toDestroy.add(`${nx},${ny}`); chainReaction=true; }
-                                    }
-                                }
-                            } else {
-                                for(let xx=0;xx<COLS;xx++) if(!toDestroy.has(`${xx},${y}`)) { toDestroy.add(`${xx},${y}`); chainReaction=true; }
-                                for(let yy=0;yy<ROWS;yy++) if(!toDestroy.has(`${x},${yy}`)) { toDestroy.add(`${x},${yy}`); chainReaction=true; }
-                            }
-                            playSound('big_bomb');
-                            const cPos = getGemScreenCenter(x, y);
-                            spawnParticles(cPos.x, cPos.y, grid[y][x].type, pow==='MEGA_BOMB'?50:30);
-                            shakeWrapper(pow==='MEGA_BOMB'?3:2);
-                        } else if(pow === 'COLOR') {
-                            let c = rnd(GEM_TYPES);
-                            for(let yy=0;yy<ROWS;yy++) for(let xx=0;xx<COLS;xx++) if(grid[yy][xx].type === c && !toDestroy.has(`${xx},${yy}`)) { toDestroy.add(`${xx},${yy}`); chainReaction=true; }
-                            playSound('big_bomb');
+        function damageFrostAt(x, y) {
+            if (gameMode !== 'saga' || voidGrid[y]?.[x]) return;
+            if (frostGrid[y][x] > 0) {
+                frostGrid[y][x]--;
+                syncUnderlayCell(x, y);
+                recordGoalProgress('FROST', 1);
+                const cPos = getGemScreenCenter(x, y);
+                spawnColorParticles(cPos.x, cPos.y, '#9bf6ff', 7);
+            }
+        }
+
+        // --- Smart Homing Seeker Drone Targeting ---
+        function pickSeekerTargets(sx, sy, count, excludedSet) {
+            const candidates = [];
+            for (let y = 0; y < ROWS; y++) {
+                for (let x = 0; x < COLS; x++) {
+                    if (voidGrid[y][x] || (x === sx && y === sy)) continue;
+                    const key = `${x},${y}`;
+                    if (excludedSet && excludedSet.has(key)) continue;
+                    const c = grid[y][x];
+                    if (c.kind === 'EMPTY' && frostGrid[y][x] <= 0) continue;
+                    if (c.kind === 'RELIC' && frostGrid[y][x] <= 0) continue;
+
+                    let prio = Math.random() * 12;
+                    if (c.kind === 'GEM' && c.bombTimer > 0) prio += 120 + (12 - c.bombTimer) * 4;
+                    if (c.kind === 'CRATE') prio += 95;
+                    if (c.kind === 'GEM' && c.locked > 0) prio += 90;
+                    if (c.kind === 'GEM' && c.hitsLeft > 1) prio += 86;
+                    if (frostGrid[y][x] > 0) prio += 78 + frostGrid[y][x] * 6;
+                    if (gameMode === 'saga' && c.kind === 'GEM') {
+                        const neededColor = goals.some(g => g.type === 'COLOR' && g.color === c.type && g.current < g.target);
+                        if (neededColor) prio += 55;
+                    }
+                    // Help clear below Relics
+                    if (gameMode === 'saga' && hasRelicGoal()) {
+                        for (let ry = 0; ry < y; ry++) {
+                            if (grid[ry][x].kind === 'RELIC') { prio += 65; break; }
                         }
+                    }
+                    candidates.push({ x, y, prio });
+                }
+            }
+            candidates.sort((a, b) => b.prio - a.prio);
+            return candidates.slice(0, count);
+        }
+
+        async function launchSeekerDrones(sx, sy, count, payloadPower = null, alreadyTargeted = null) {
+            const targets = pickSeekerTargets(sx, sy, count, alreadyTargeted);
+            const resultSet = new Set();
+            if (targets.length === 0) return resultSet;
+
+            const startPos = getGemScreenCenter(sx, sy);
+            playSound('seeker');
+
+            targets.forEach(t => {
+                const dst = getGemScreenCenter(t.x, t.y);
+                spawnDroneProjectileFX(startPos.x, startPos.y, dst.x, dst.y);
+                resultSet.add(`${t.x},${t.y}`);
+
+                if (payloadPower === 'LINE_H' || payloadPower === 'LINE_V') {
+                    const horiz = Math.random() < 0.5;
+                    if (horiz) {
+                        for (let xx = 0; xx < COLS; xx++) if (!voidGrid[t.y][xx]) resultSet.add(`${xx},${t.y}`);
+                    } else {
+                        for (let yy = 0; yy < ROWS; yy++) if (!voidGrid[yy][t.x]) resultSet.add(`${t.x},${yy}`);
+                    }
+                } else if (payloadPower === 'CROSS') {
+                    for (let xx = 0; xx < COLS; xx++) if (!voidGrid[t.y][xx]) resultSet.add(`${xx},${t.y}`);
+                    for (let yy = 0; yy < ROWS; yy++) if (!voidGrid[yy][t.x]) resultSet.add(`${t.x},${yy}`);
+                } else if (payloadPower === 'BOMB' || payloadPower === 'MEGA_BOMB') {
+                    const rad = payloadPower === 'MEGA_BOMB' ? 2 : 1;
+                    for (let dy = -rad; dy <= rad; dy++) {
+                        for (let dx = -rad; dx <= rad; dx++) {
+                            const nx = t.x + dx, ny = t.y + dy;
+                            if (nx >= 0 && nx < COLS && ny >= 0 && ny < ROWS && !voidGrid[ny][nx]) {
+                                resultSet.add(`${nx},${ny}`);
+                            }
+                        }
+                    }
+                }
+            });
+
+            await sleep(isReducedMotion() ? 45 : 155);
+            return resultSet;
+        }
+
+        // --- Destruction & Multi-Hit Blocker Resolution ---
+        async function resolveDestruction(destroySet, skipGravity = false, skipAutoGravityCall = false) {
+            const toDestroy = new Set(destroySet);
+            const processedPowers = new Set();
+
+            let chainReaction = true;
+            while (chainReaction) {
+                chainReaction = false;
+                const currentBatch = Array.from(toDestroy);
+                for (const ptStr of currentBatch) {
+                    if (processedPowers.has(ptStr)) continue;
+                    const [x, y] = ptStr.split(',').map(Number);
+                    if (voidGrid[y]?.[x]) continue;
+                    const cell = grid[y]?.[x];
+                    if (!cell || cell.kind !== 'GEM' || !cell.power) continue;
+
+                    // Only detonate a gem's power-up when the gem itself is unlocked and on its final hit!
+                    if (cell.locked > 0 || cell.hitsLeft > 1) continue;
+
+                    processedPowers.add(ptStr);
+                    const pow = cell.power;
+                    const cPos = getGemScreenCenter(x, y);
+
+                    if (pow === 'LINE_H') {
+                        for (let xx = 0; xx < COLS; xx++) {
+                            if (!voidGrid[y][xx] && !toDestroy.has(`${xx},${y}`)) {
+                                toDestroy.add(`${xx},${y}`);
+                                chainReaction = true;
+                            }
+                        }
+                        playSound('bomb');
+                        spawnBeamFX(cPos.x, cPos.y, true, false);
+                        spawnParticles(cPos.x, cPos.y, cell.type, 16);
+                    } else if (pow === 'LINE_V') {
+                        for (let yy = 0; yy < ROWS; yy++) {
+                            if (!voidGrid[yy][x] && !toDestroy.has(`${x},${yy}`)) {
+                                toDestroy.add(`${x},${yy}`);
+                                chainReaction = true;
+                            }
+                        }
+                        playSound('bomb');
+                        spawnBeamFX(cPos.x, cPos.y, false, true);
+                        spawnParticles(cPos.x, cPos.y, cell.type, 16);
+                    } else if (pow === 'BOMB' || pow === 'CROSS' || pow === 'MEGA_BOMB') {
+                        if (pow === 'CROSS') {
+                            for (let xx = 0; xx < COLS; xx++) if (!voidGrid[y][xx] && !toDestroy.has(`${xx},${y}`)) { toDestroy.add(`${xx},${y}`); chainReaction = true; }
+                            for (let yy = 0; yy < ROWS; yy++) if (!voidGrid[yy][x] && !toDestroy.has(`${x},${yy}`)) { toDestroy.add(`${x},${yy}`); chainReaction = true; }
+                            spawnBeamFX(cPos.x, cPos.y, true, true);
+                        } else {
+                            const rad = pow === 'MEGA_BOMB' ? 2 : 1;
+                            for (let dy = -rad; dy <= rad; dy++) {
+                                for (let dx = -rad; dx <= rad; dx++) {
+                                    const nx = x + dx, ny = y + dy;
+                                    if (nx >= 0 && nx < COLS && ny >= 0 && ny < ROWS && !voidGrid[ny][nx] && !toDestroy.has(`${nx},${ny}`)) {
+                                        toDestroy.add(`${nx},${ny}`);
+                                        chainReaction = true;
+                                    }
+                                }
+                            }
+                        }
+                        playSound('big_bomb');
+                        spawnParticles(cPos.x, cPos.y, cell.type, pow === 'MEGA_BOMB' ? 42 : 24);
+                        shakeWrapper(pow === 'MEGA_BOMB' ? 3 : 2);
+                    } else if (pow === 'COLOR') {
+                        const c = rnd(activeGemTypes);
+                        for (let yy = 0; yy < ROWS; yy++) {
+                            for (let xx = 0; xx < COLS; xx++) {
+                                if (!voidGrid[yy][xx] && grid[yy][xx].kind === 'GEM' && grid[yy][xx].type === c && !toDestroy.has(`${xx},${yy}`)) {
+                                    toDestroy.add(`${xx},${yy}`);
+                                    chainReaction = true;
+                                }
+                            }
+                        }
+                        playSound('big_bomb');
+                    } else if (pow === 'SEEKER') {
+                        const droneHits = await launchSeekerDrones(x, y, 3, null, toDestroy);
+                        droneHits.forEach(k => {
+                            if (!toDestroy.has(k)) {
+                                toDestroy.add(k);
+                                chainReaction = true;
+                            }
+                        });
+                    } else if (pow === 'PRISM') {
+                        // Prism Storm: zaps 6 high-value targets & gifts Line/Seeker bursts!
+                        const stormHits = await launchSeekerDrones(x, y, 6, 'LINE_H', toDestroy);
+                        stormHits.forEach(k => {
+                            if (!toDestroy.has(k)) {
+                                toDestroy.add(k);
+                                chainReaction = true;
+                            }
+                        });
+                        playSound('big_bomb');
                     }
                 }
             }
 
-            let pts = Array.from(toDestroy).map(s=> { let [x,y]=s.split(',').map(Number); return {x,y}; });
-            if(pts.length === 0) {
+            const pts = Array.from(toDestroy)
+                .map(s => { const [px, py] = s.split(',').map(Number); return { x: px, y: py }; })
+                .filter(p => !voidGrid[p.y]?.[p.x]);
+
+            if (pts.length === 0) return;
+
+            if (comboCount < 1) comboCount = 1;
+
+            const fullyDestroyed = [];
+            let hitCountForScore = 0;
+
+            pts.forEach(m => {
+                // Every hit on a cell thaws 1 layer of Frost beneath it!
+                damageFrostAt(m.x, m.y);
+
+                const cell = grid[m.y][m.x];
+                if (!cell || cell.kind === 'EMPTY') return;
+
+                // Relics are indestructible (they only extract at bottom ports)
+                if (cell.kind === 'RELIC') return;
+
+                const cPos = getGemScreenCenter(m.x, m.y);
+                hitCountForScore++;
+
+                // 1. Firewall Crate (1 or 2 HP)
+                if (cell.kind === 'CRATE') {
+                    cell.hp--;
+                    if (cell.hp > 0) {
+                        playSound('armor');
+                        spawnColorParticles(cPos.x, cPos.y, '#ffb703', 10);
+                        syncCellVisual(m.x, m.y, true);
+                    } else {
+                        fullyDestroyed.push(m);
+                        recordGoalProgress('CRATE', 1);
+                        spawnColorParticles(cPos.x, cPos.y, '#cbd5e1', 14);
+                        const el = gems.get(cell.id);
+                        if (el) el.classList.add('match');
+                    }
+                    return;
+                }
+
+                // 2. Stasis Cage (Locked Gem): first match/blast breaks the cage, freeing the gem!
+                if (cell.locked > 0) {
+                    cell.locked = 0;
+                    recordGoalProgress('LOCK', 1);
+                    playSound('armor');
+                    spawnColorParticles(cPos.x, cPos.y, '#b8f4ff', 12);
+                    syncCellVisual(m.x, m.y, true);
+                    return;
+                }
+
+                // 3. Multi-Match Armored Gem (hitsLeft 3 -> 2 -> 1 -> 0)
+                cell.hitsLeft--;
+                if (cell.hitsLeft > 0) {
+                    playSound('armor');
+                    spawnColorParticles(cPos.x, cPos.y, '#00f3ff', 12);
+                    syncCellVisual(m.x, m.y, true);
+                    return;
+                }
+
+                // 4. Gem shatters completely!
+                fullyDestroyed.push(m);
+                if (cell.isArmored) {
+                    recordGoalProgress('ARMOR', 1);
+                }
+                if (cell.type >= 0) {
+                    recordGoalProgress('COLOR', 1, cell.type);
+                }
+                const el = gems.get(cell.id);
+                if (el) {
+                    el.classList.add('match');
+                    spawnParticles(cPos.x, cPos.y, cell.type, 10);
+                }
+            });
+
+            if (hitCountForScore > 0) {
+                score += hitCountForScore * 55 * comboCount;
+                addNeuroCharge(hitCountForScore * 3.2);
+                if (hitCountForScore > 4 || comboCount > 1) playSound('combo', comboCount);
+                else playSound('match');
+                updateScore(score);
+                window.GameSettings?.vibrate(hitCountForScore > 4 ? [25, 20, 35] : 16);
+                if (hitCountForScore > 5) shakeWrapper(2);
+                if (comboCount > 1) showComboText(`${comboCount}X COMBO!`);
+            }
+
+            await sleep(isReducedMotion() ? 45 : 85);
+
+            fullyDestroyed.forEach(m => {
+                const cell = grid[m.y][m.x];
+                const el = gems.get(cell.id);
+                if (el) { el.remove(); gems.delete(cell.id); }
+                grid[m.y][m.x] = makeEmptyCell();
+            });
+
+            if (!skipGravity && !skipAutoGravityCall) {
+                await applyGravity();
+            }
+        }
+
+        // --- Gravity, Obstacle Anchoring & Relic Extraction ---
+        function countActiveOnBoard(predicate) {
+            let n = 0;
+            for (let y = 0; y < ROWS; y++) {
+                for (let x = 0; x < COLS; x++) {
+                    if (!voidGrid[y][x] && predicate(grid[y][x])) n++;
+                }
+            }
+            return n;
+        }
+
+        function shouldSpawnReplenishArmor() {
+            if (gameMode !== 'saga') return false;
+            const armorGoal = goals.find(g => g.type === 'ARMOR');
+            if (!armorGoal) return false;
+            const onBoard = countActiveOnBoard(c => c.kind === 'GEM' && c.isArmored);
+            return (armorGoal.current + onBoard) < armorGoal.target;
+        }
+
+        function shouldSpawnRelicNow(x) {
+            if (gameMode !== 'saga' || pendingRelicsToSpawn <= 0) return false;
+            const bottomY = getBottomPlayableRow(x);
+            const topY = getTopPlayableRowForMask(voidGrid, x);
+            if (topY === -1 || bottomY <= topY) return false;
+            const activeRelics = countActiveOnBoard(c => c.kind === 'RELIC');
+            if (activeRelics === 0) return true;
+            if (activeRelics < 2 && Math.random() < 0.35) return true;
+            if (movesLeft <= pendingRelicsToSpawn * 3) return true;
+            return false;
+        }
+
+        async function applyGravity() {
+            const moves = [];
+
+            for (let x = 0; x < COLS; x++) {
+                // Collect open/movable slots in column x (skipping VOID, fixed CRATEs, and LOCKED cages!)
+                const movableSlots = [];
+                const fallingItems = [];
+
+                for (let y = ROWS - 1; y >= 0; y--) {
+                    if (voidGrid[y][x]) continue;
+                    const cell = grid[y][x];
+                    if (cell.kind === 'CRATE' || (cell.kind === 'GEM' && cell.locked > 0)) {
+                        continue; // Anchored in place!
+                    }
+                    movableSlots.push(y); // From bottom to top
+                    if (cell.kind !== 'EMPTY') {
+                        fallingItems.push({ cell, fromY: y });
+                    }
+                }
+
+                // Place existing movable items into the lowest available movable slots
+                let idx = 0;
+                for (; idx < fallingItems.length; idx++) {
+                    const destY = movableSlots[idx];
+                    const { cell, fromY } = fallingItems[idx];
+                    grid[destY][x] = cell;
+                    if (destY !== fromY) {
+                        const el = gems.get(cell.id);
+                        if (el) {
+                            const dist = Math.abs(destY - fromY);
+                            const dur = isReducedMotion() ? 45 : (60 + dist * 13);
+                            el.style.transition = `transform ${dur}ms cubic-bezier(0.34, 1.45, 0.64, 1)`;
+                            el.style.transform = `translate(${x * 100}%, ${destY * 100}%)`;
+                            moves.push(new Promise(r => setTimeout(() => { playSound('clink'); r(); }, dur)));
+                        }
+                    }
+                }
+
+                // Spawn fresh gems (or pending Relics / Armored / Countdown gems) for remaining top slots
+                const spawnCount = movableSlots.length - idx;
+                for (let s = 0; s < spawnCount; s++) {
+                    const destY = movableSlots[idx + s];
+                    const id = nextId++;
+                    let newCell;
+
+                    if (shouldSpawnRelicNow(x) && destY < getBottomPlayableRow(x)) {
+                        pendingRelicsToSpawn--;
+                        newCell = {
+                            kind: 'RELIC',
+                            type: -3,
+                            id,
+                            power: null,
+                            hitsLeft: 1,
+                            isArmored: false,
+                            locked: 0,
+                            chameleon: false,
+                            bombTimer: 0
+                        };
+                    } else {
+                        const type = rnd(activeGemTypes);
+                        let power = null;
+                        if (gameMode === 'classic') {
+                            if (comboCount >= 4) {
+                                power = ['LINE_H', 'LINE_V', 'BOMB', 'CROSS', 'COLOR', 'SEEKER'][rnd(6)];
+                            } else if (comboCount >= 3 && Math.random() < 0.45) {
+                                power = ['LINE_H', 'LINE_V', 'SEEKER'][rnd(3)];
+                            }
+                        }
+                        const needArmor = shouldSpawnReplenishArmor();
+                        let spawnBombFuse = 0;
+                        if (
+                            gameMode === 'saga' &&
+                            bombSpawnCadence > 0 &&
+                            turnsTaken > 0 &&
+                            turnsTaken % bombSpawnCadence === 0 &&
+                            !needArmor &&
+                            countActiveOnBoard(c => c.kind === 'GEM' && c.bombTimer > 0) < 2 &&
+                            Math.random() < 0.25
+                        ) {
+                            spawnBombFuse = currentLevelConfig?.bombFuse || 9;
+                        }
+
+                        newCell = {
+                            kind: 'GEM',
+                            type,
+                            id,
+                            power,
+                            hitsLeft: needArmor ? 2 : 1,
+                            isArmored: needArmor,
+                            locked: 0,
+                            chameleon: false,
+                            bombTimer: spawnBombFuse
+                        };
+                    }
+
+                    grid[destY][x] = newCell;
+                    const el = createCellElement(newCell, x, destY);
+                    gemsLayer.appendChild(el);
+                    gems.set(id, el);
+
+                    el.style.transition = 'none';
+                    el.style.transform = `translate(${x * 100}%, -${(s + 1) * 100}%)`;
+                    el.offsetHeight;
+
+                    const dur = isReducedMotion() ? 50 : (80 + destY * 11);
+                    el.style.transition = `transform ${dur}ms cubic-bezier(0.34, 1.45, 0.64, 1)`;
+                    el.style.transform = `translate(${x * 100}%, ${destY * 100}%)`;
+                    moves.push(new Promise(r => setTimeout(() => { playSound('clink'); r(); }, dur)));
+                }
+            }
+
+            if (moves.length > 0) await Promise.all(moves);
+
+            // Check Data Core (RELIC) Extraction at bottom playable row of any column!
+            if (gameMode === 'saga' && hasRelicGoal()) {
+                const extracted = [];
+                for (let x = 0; x < COLS; x++) {
+                    const bottomY = getBottomPlayableRow(x);
+                    if (bottomY !== -1 && grid[bottomY][x].kind === 'RELIC') {
+                        extracted.push({ x, y: bottomY });
+                    }
+                }
+                if (extracted.length > 0) {
+                    playSound('relic');
+                    showComboText('CORE EXTRACTED!');
+                    extracted.forEach(({ x, y }) => {
+                        const cell = grid[y][x];
+                        const cPos = getGemScreenCenter(x, y);
+                        spawnColorParticles(cPos.x, cPos.y, '#00f3ff', 24);
+                        spawnBeamFX(cPos.x, cPos.y, false, true);
+                        const el = gems.get(cell.id);
+                        if (el) { el.remove(); gems.delete(cell.id); }
+                        grid[y][x] = makeEmptyCell();
+                        score += 600;
+                        recordGoalProgress('RELIC', 1);
+                    });
+                    updateScore(score);
+                    await sleep(isReducedMotion() ? 40 : 90);
+                    await applyGravity();
+                    return;
+                }
+            }
+
+            // Check cascade matches
+            const newM = findMatchGroups();
+            if (newM.length > 0) {
+                await sleep(25);
+                await resolveMatches(newM, null);
+            }
+        }
+
+        // --- End-of-Turn Lifecycle, Victory Finale & Valid-Move Safeguards ---
+        async function finishTurn(didConsumeMove) {
+            if (window.GlobalScore && comboCount > 0) {
+                window.GlobalScore.add(Math.max(5, Math.min(65, comboCount * 12)));
+            }
+            comboCount = 0;
+
+            if (gameMode === 'classic') {
+                if (!hasValidMove()) shuffleBoard(true);
                 state = 'IDLE';
                 return;
             }
 
-            // Ensure Color Bomb swaps (which bypass resolveMatches) still score & award XP
-            if (comboCount < 1) comboCount = 1;
+            // Saga Mode: 1. Check Victory FIRST!
+            if (areAllGoalsComplete()) {
+                await runSagaVictorySequence();
+                return;
+            }
 
-            // Visual destruction
-            pts.forEach(m => {
-                let id = grid[m.y][m.x].id;
-                let g = gems.get(id);
-                if(g) {
-                    g.classList.add('match');
-                    let rect = g.getBoundingClientRect();
-                    spawnParticles(rect.x + rect.width / 2, rect.y + rect.height / 2, grid[m.y][m.x].type, 10);
+            // 2. Post-move Saga modifiers (Countdown Bombs & Chameleons)
+            if (didConsumeMove) {
+                let overloadedBomb = null;
+                for (let y = 0; y < ROWS; y++) {
+                    for (let x = 0; x < COLS; x++) {
+                        const c = grid[y][x];
+                        if (c.kind === 'GEM' && c.bombTimer > 0) {
+                            c.bombTimer--;
+                            syncCellVisual(x, y, c.bombTimer <= 2);
+                            if (c.bombTimer <= 0 && !overloadedBomb) {
+                                overloadedBomb = { x, y };
+                            }
+                        }
+                    }
                 }
-            });
-            
-            score += pts.length * 50 * comboCount;
-            if (pts.length > 4 || comboCount > 1) playSound('combo', comboCount);
-            else playSound('match');
-            updateScore(score);
-            window.GameSettings?.vibrate(pts.length > 4 ? [25, 20, 35] : 18);
-            shakeWrapper(pts.length > 5 ? 2 : 1);
-            
-            if(comboCount > 1) showComboText(comboCount);
 
-            await sleep(80);
+                if (overloadedBomb) {
+                    const pos = getGemScreenCenter(overloadedBomb.x, overloadedBomb.y);
+                    playSound('big_bomb');
+                    shakeWrapper(3);
+                    spawnColorParticles(pos.x, pos.y, '#ff0044', 45);
+                    showComboText('CORE OVERLOAD!');
+                    await sleep(650);
+                    openSagaResultModal(false, 'A Volatile Countdown Gem reached 0 before being defused.');
+                    return;
+                }
 
-            pts.forEach(m => {
-                let id = grid[m.y][m.x].id;
-                let g = gems.get(id);
-                if(g) { g.remove(); gems.delete(id); }
-                grid[m.y][m.x] = { type: -1, id: -1, power: null };
-            });
-            await applyGravity();
+                // Chameleon color shift (avoids auto-3-match so turns remain tactical)
+                for (let y = 0; y < ROWS; y++) {
+                    for (let x = 0; x < COLS; x++) {
+                        const c = grid[y][x];
+                        if (c.kind === 'GEM' && c.chameleon && !c.power) {
+                            const oldType = c.type;
+                            const candidates = [];
+                            for (let t = 0; t < activeGemTypes; t++) {
+                                if (t !== oldType) candidates.push(t);
+                            }
+                            for (let i = candidates.length - 1; i > 0; i--) {
+                                const j = rnd(i + 1);
+                                const tmp = candidates[i]; candidates[i] = candidates[j]; candidates[j] = tmp;
+                            }
+                            for (const cand of candidates) {
+                                c.type = cand;
+                                if (findMatchGroups().length === 0) break;
+                                c.type = oldType;
+                            }
+                            syncCellVisual(x, y);
+                        }
+                    }
+                }
+
+                if (movesLeft <= 0) {
+                    await sleep(260);
+                    openSagaResultModal(false, 'Out of moves! Combine 2×2 Seekers and Power-Ups to clear blockers faster.');
+                    return;
+                }
+            }
+
+            if (!hasValidMove()) {
+                shuffleBoard(true);
+            }
+            state = 'IDLE';
+        }
+
+        async function runSagaVictorySequence() {
+            state = 'FINALE';
+            cancelBoosterTargeting();
+
+            // Bonus "Rush Finale" for leftover moves!
+            if (movesLeft > 0) {
+                showComboText('RUSH FINALE!');
+                await sleep(isReducedMotion() ? 120 : 320);
+
+                const bonusBlasts = Math.min(movesLeft, 8);
+                const extraMovesBeyondCap = Math.max(0, movesLeft - bonusBlasts);
+                if (extraMovesBeyondCap > 0) {
+                    score += extraMovesBeyondCap * 250;
+                    movesLeft -= extraMovesBeyondCap;
+                }
+
+                while (movesLeft > 0) {
+                    movesLeft--;
+                    updateSagaHud();
+                    score += 250;
+                    updateScore(score);
+
+                    const plainGems = [];
+                    for (let y = 0; y < ROWS; y++) {
+                        for (let x = 0; x < COLS; x++) {
+                            const c = grid[y][x];
+                            if (!voidGrid[y][x] && c.kind === 'GEM' && !c.power && c.locked === 0) {
+                                plainGems.push({ x, y });
+                            }
+                        }
+                    }
+                    if (plainGems.length === 0) break;
+                    const pick = plainGems[rnd(plainGems.length)];
+                    const bonusPow = ['LINE_H', 'LINE_V', 'BOMB', 'SEEKER'][rnd(4)];
+                    grid[pick.y][pick.x].hitsLeft = 1;
+                    setGemPower(pick.x, pick.y, bonusPow);
+                    await sleep(isReducedMotion() ? 35 : 85);
+                    await resolveDestruction(new Set([`${pick.x},${pick.y}`]), false);
+                }
+            }
+
+            const stars = Math.max(1, getEarnedStars());
+            const prevStars = sagaSave.stars[currentLevel] || 0;
+            if (stars > prevStars) sagaSave.stars[currentLevel] = stars;
+            if (currentLevel >= sagaSave.maxLevel) {
+                sagaSave.maxLevel = currentLevel + 1;
+            }
+            saveSagaProgress();
+
+            const xpBonus = 75 + stars * 35 + Math.min(90, currentLevel * 5);
+            window.GlobalScore?.add(xpBonus);
+
+            openSagaResultModal(true, `Level ${currentLevel} (${currentLevelConfig?.title || 'Sector'}) complete! Final Score: ${score.toLocaleString()} (+${xpBonus} Hub XP)`, stars);
+        }
+
+        function openSagaResultModal(won, message, stars = 0) {
+            state = 'MODAL';
+            const titleEl = document.getElementById('resultDialogTitle');
+            const starsEl = document.getElementById('resultStars');
+            const sumEl = document.getElementById('resultSummary');
+            const btnPrim = document.getElementById('btnResultPrimary');
+
+            titleEl.textContent = won ? `LEVEL ${currentLevel} CLEARED!` : `LEVEL ${currentLevel} FAILED`;
+            titleEl.style.color = won ? '#00ff9d' : '#ff4d6d';
+
+            starsEl.innerHTML = [1, 2, 3]
+                .map(i => `<span class="${won && stars >= i ? 'lit' : ''}">★</span>`)
+                .join('');
+            sumEl.textContent = message;
+
+            if (won) {
+                resultDialog.dataset.primaryAction = 'next';
+                btnPrim.textContent = `LEVEL ${currentLevel + 1} →`;
+            } else {
+                resultDialog.dataset.primaryAction = 'retry';
+                btnPrim.textContent = 'RETRY LEVEL';
+            }
+
+            if (!resultDialog.open) resultDialog.showModal();
         }
 
         function hasValidMove() {
             for (let y = 0; y < ROWS; y++) {
                 for (let x = 0; x < COLS; x++) {
-                    if (!grid[y][x] || grid[y][x].type === -1) continue;
-                    if (grid[y][x].power === 'COLOR') return true;
+                    if (!isSwappable(x, y)) continue;
+                    const c1 = grid[y][x];
                     const dirs = [[1, 0], [0, 1]];
                     for (const [dx, dy] of dirs) {
                         const nx = x + dx, ny = y + dy;
-                        if (nx >= COLS || ny >= ROWS || grid[ny][nx].type === -1) continue;
-                        if (grid[ny][nx].power === 'COLOR') return true;
-                        const tmp = grid[y][x]; grid[y][x] = grid[ny][nx]; grid[ny][nx] = tmp;
+                        if (!isSwappable(nx, ny)) continue;
+                        const c2 = grid[ny][nx];
+
+                        // Power-Up + Power-Up or Color/Prism + Gem is always a valid move
+                        if (c1.kind === 'GEM' && c2.kind === 'GEM') {
+                            if (c1.power && c2.power) return true;
+                            if (c1.power === 'COLOR' || c1.power === 'PRISM' || c2.power === 'COLOR' || c2.power === 'PRISM') return true;
+                        }
+                        // Relic swapped directly into extraction port
+                        if (gameMode === 'saga' && hasRelicGoal()) {
+                            if (c1.kind === 'RELIC' && ny === getBottomPlayableRow(nx)) return true;
+                            if (c2.kind === 'RELIC' && y === getBottomPlayableRow(x)) return true;
+                        }
+
+                        grid[y][x] = c2;
+                        grid[ny][nx] = c1;
                         const found = findMatchGroups().length > 0;
-                        grid[ny][nx] = grid[y][x]; grid[y][x] = tmp;
+                        grid[y][x] = c1;
+                        grid[ny][nx] = c2;
                         if (found) return true;
                     }
                 }
@@ -810,188 +3597,283 @@
             return false;
         }
 
-        function shuffleBoard() {
-            window.showNeuroToast?.('NO MOVES', 'Reshuffling gems...', 1600);
-            for (let attempt = 0; attempt < 25; attempt++) {
-                for (let y = 0; y < ROWS; y++) {
-                    for (let x = 0; x < COLS; x++) {
-                        let type;
-                        do { type = rnd(GEM_TYPES); } while (
-                            (x >= 2 && grid[y][x-1].type === type && grid[y][x-2].type === type) ||
-                            (y >= 2 && grid[y-1][x].type === type && grid[y-2][x].type === type)
-                        );
-                        grid[y][x].type = type;
-                        const el = gems.get(grid[y][x].id);
-                        if (el) el.className = `gem g${type}${grid[y][x].power ? ' p-' + grid[y][x].power.toLowerCase() : ''}`;
-                    }
-                }
-                if (hasValidMove()) break;
+        function shuffleBoard(showToast = true) {
+            if (showToast) {
+                window.showNeuroToast?.('QUANTUM SHUFFLE', 'Remixing gem matrix...', 1400);
             }
-        }
-
-        async function applyGravity() {
-            let moves = [];
-            for (let x = 0; x < COLS; x++) {
-                let writeY = ROWS - 1;
-                for (let y = ROWS - 1; y >= 0; y--) {
-                    if (grid[y][x].type !== -1) {
-                        if (writeY !== y) {
-                            let g = gems.get(grid[y][x].id);
-                            grid[writeY][x] = grid[y][x];
-                            grid[y][x] = { type: -1, id: -1, power: null };
-
-                            let dist = (writeY - y);
-                            let time = 60 + (dist * 12); 
-
-                            g.style.transition = `transform ${time}ms cubic-bezier(0.34, 1.56, 0.64, 1)`;
-                            g.style.transform = `translate(${x * 100}%, ${writeY * 100}%)`;
-
-                            moves.push(new Promise(r => setTimeout(() => { playSound('clink'); r(); }, time)));
-                        }
-                        writeY--;
+            const movableCoords = [];
+            for (let y = 0; y < ROWS; y++) {
+                for (let x = 0; x < COLS; x++) {
+                    const c = grid[y]?.[x];
+                    if (!voidGrid[y][x] && c && c.kind === 'GEM' && c.locked === 0 && c.power !== 'COLOR' && c.power !== 'PRISM') {
+                        movableCoords.push({ x, y });
                     }
-                }
-                for (let y = writeY; y >= 0; y--) {
-                    let type = rnd(GEM_TYPES);
-                    let power = null;
-                    if (comboCount >= 4) {
-                        power = ['LINE_H','LINE_V','BOMB', 'CROSS', 'COLOR'][Math.floor(Math.random()*5)];
-                    } else if (comboCount >= 3 && Math.random() < 0.5) {
-                        power = ['LINE_H','LINE_V'][Math.floor(Math.random()*2)];
-                    }
-                    let id = nextId++;
-                    let g = createGem(id, type, x, y, power);
-                    container.appendChild(g); gems.set(id, g);
-                    grid[y][x] = { type, id, power };
-
-                    g.style.transition = 'none';
-                    g.style.transform = `translate(${x * 100}%, -${(writeY - y + 1) * 100}%)`;
-                    g.offsetHeight;
-
-                    let time = 80 + (y * 10);
-                    g.style.transition = `transform ${time}ms cubic-bezier(0.34, 1.56, 0.64, 1)`;
-                    g.style.transform = `translate(${x * 100}%, ${y * 100}%)`;
-
-                    moves.push(new Promise(r => setTimeout(() => { playSound('clink'); r(); }, time)));
                 }
             }
-            updateDataset();
-            if (moves.length > 0) await Promise.all(moves);
 
-            let newM = findMatchGroups();
-            if (newM.length > 0) {
-                await sleep(20);
-                await resolveMatches(newM, null);
-            } else {
-                // Award balanced XP once per settled cascade
-                if (window.GlobalScore && comboCount > 0) {
-                    window.GlobalScore.add(Math.max(5, Math.min(60, comboCount * 12)));
+            let foundMove = false;
+            for (let attempt = 0; attempt < 30; attempt++) {
+                for (const { x, y } of movableCoords) {
+                    let type, guard = 0;
+                    do {
+                        type = rnd(activeGemTypes);
+                        guard++;
+                    } while (
+                        guard < 25 && (
+                            (x >= 2 && grid[y][x - 1].type === type && grid[y][x - 2].type === type) ||
+                            (y >= 2 && grid[y - 1][x].type === type && grid[y - 2][x].type === type)
+                        )
+                    );
+                    grid[y][x].type = type;
                 }
-                state = 'IDLE';
-                comboCount = 0;
-                if (!hasValidMove()) shuffleBoard();
+                if (findMatchGroups().length === 0 && hasValidMove()) {
+                    foundMove = true;
+                    break;
+                }
+            }
+
+            // Deadlock safety guarantee on heavily blocked boards: gift a Color Core if no 3-match exists
+            if (!foundMove && movableCoords.length >= 2) {
+                for (const { x, y } of movableCoords) {
+                    const hasSwappableNeighbor =
+                        isSwappable(x + 1, y) || isSwappable(x - 1, y) || isSwappable(x, y + 1) || isSwappable(x, y - 1);
+                    if (hasSwappableNeighbor) {
+                        grid[y][x].power = 'COLOR';
+                        break;
+                    }
+                }
+            }
+
+            for (const { x, y } of movableCoords) {
+                syncCellVisual(x, y);
             }
         }
 
         function updateScore(s) {
-            scoreEl.innerText = s;
-            if (s > bestScore) {
+            scoreEl.textContent = s;
+            if (gameMode === 'classic' && s > bestScore) {
                 bestScore = s;
-                bestEl.innerText = bestScore;
+                bestEl.textContent = bestScore;
+                document.getElementById('overlayBestScore').textContent = bestScore;
                 try { localStorage.setItem('gemRushBest', String(bestScore)); } catch (e) {}
             }
+            if (gameMode === 'saga') {
+                updateStarHud();
+            }
         }
-        
-        function shakeWrapper(intensity=1) {
-            let w = document.getElementById('game-wrapper');
-            w.classList.remove('shake-anim'); w.offsetHeight; 
-            w.style.animationDuration = intensity === 3 ? '0.9s' : intensity === 2 ? '0.6s' : '0.3s';
+
+        function shakeWrapper(intensity = 1) {
+            if (isReducedMotion()) return;
+            const w = document.getElementById('game-wrapper');
+            w.classList.remove('shake-anim');
+            w.offsetHeight;
+            w.style.animationDuration = intensity === 3 ? '0.65s' : intensity === 2 ? '0.45s' : '0.28s';
             w.classList.add('shake-anim');
         }
 
-        function showComboText(combo) {
-            comboPopup.innerText = combo + "X COMBO!";
+        function showComboText(text) {
+            comboPopup.textContent = typeof text === 'number' ? `${text}X COMBO!` : text;
             comboPopup.classList.add('show');
             if (comboPopupTimer) clearTimeout(comboPopupTimer);
-            comboPopupTimer = setTimeout(() => comboPopup.classList.remove('show'), 800);
+            comboPopupTimer = setTimeout(() => comboPopup.classList.remove('show'), 850);
         }
 
         const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-        // --- Audio (lazy NeuroAudio singleton) ---
+        // --- Audio (Lazy NeuroAudio Singleton) ---
         let fallbackAc = null;
-        function playSound(t, param) {
+        function playSound(t, param = 1) {
             if (window.GameSettings && !window.GameSettings.get().sound) return;
             try {
-                const ac = window.NeuroAudio ? window.NeuroAudio.getContext() : (fallbackAc || (fallbackAc = new (window.AudioContext || window.webkitAudioContext)()));
+                const ac = window.NeuroAudio
+                    ? window.NeuroAudio.getContext()
+                    : (fallbackAc || (fallbackAc = new (window.AudioContext || window.webkitAudioContext)()));
                 if (!ac) return;
                 if (ac.state === 'suspended') ac.resume().catch(() => {});
-                let o = ac.createOscillator(), g = ac.createGain();
-                o.connect(g); g.connect(ac.destination);
-                let n = ac.currentTime;
+                const o = ac.createOscillator(), g = ac.createGain();
+                o.connect(g);
+                g.connect(ac.destination);
+                const n = ac.currentTime;
 
-            if (t === 'select') {
-                o.frequency.setValueAtTime(400, n); g.gain.setValueAtTime(0.05, n);
-                g.gain.linearRampToValueAtTime(0, n + 0.05); o.start(n); o.stop(n + 0.05);
-            } else if (t === 'swap') {
-                o.frequency.setValueAtTime(300, n); o.frequency.linearRampToValueAtTime(500, n + 0.1);
-                g.gain.setValueAtTime(0.05, n); g.gain.linearRampToValueAtTime(0, n + 0.15);
-                o.start(n); o.stop(n + 0.15);
-            } else if (t === 'match') {
-                o.frequency.setValueAtTime(440, n); o.frequency.linearRampToValueAtTime(880, n + 0.1);
-                g.gain.setValueAtTime(0.1, n); g.gain.exponentialRampToValueAtTime(0.001, n + 0.3);
-                o.start(n); o.stop(n + 0.3);
-            } else if (t === 'bad') {
-                o.type = 'sawtooth'; o.frequency.setValueAtTime(150, n); o.frequency.linearRampToValueAtTime(100, n + 0.2);
-                g.gain.setValueAtTime(0.1, n); g.gain.linearRampToValueAtTime(0, n + 0.2);
-                o.start(n); o.stop(n + 0.2);
-            } else if (t === 'bomb' || t === 'big_bomb') {
-                o.type = 'square';
-                o.frequency.setValueAtTime(100, n);
-                o.frequency.exponentialRampToValueAtTime(10, n + 0.5);
-                g.gain.setValueAtTime(t==='big_bomb'?0.3:0.15, n);
-                g.gain.exponentialRampToValueAtTime(0.001, n + 0.5);
-                o.start(n); o.stop(n + 0.5);
-            } else if (t === 'combo') {
-                let base = 440 + (param * 100);
-                o.type = 'triangle';
-                o.frequency.setValueAtTime(base, n);
-                o.frequency.linearRampToValueAtTime(base*1.5, n + 0.3);
-                g.gain.setValueAtTime(0.15, n);
-                g.gain.exponentialRampToValueAtTime(0.001, n + 0.4);
-                o.start(n); o.stop(n + 0.4);
-            } else if (t === 'clink') {
-                o.type = 'triangle';
-                o.frequency.setValueAtTime(1200 + Math.random() * 400, n);
-                g.gain.setValueAtTime(0.015, n); g.gain.exponentialRampToValueAtTime(0.001, n + 0.08);
-                o.start(n); o.stop(n + 0.08);
-            }
+                if (t === 'select') {
+                    o.frequency.setValueAtTime(420, n);
+                    g.gain.setValueAtTime(0.05, n);
+                    g.gain.linearRampToValueAtTime(0, n + 0.05);
+                    o.start(n); o.stop(n + 0.05);
+                } else if (t === 'swap') {
+                    o.frequency.setValueAtTime(300, n);
+                    o.frequency.linearRampToValueAtTime(520, n + 0.1);
+                    g.gain.setValueAtTime(0.05, n);
+                    g.gain.linearRampToValueAtTime(0, n + 0.14);
+                    o.start(n); o.stop(n + 0.14);
+                } else if (t === 'match') {
+                    o.frequency.setValueAtTime(440, n);
+                    o.frequency.linearRampToValueAtTime(880, n + 0.11);
+                    g.gain.setValueAtTime(0.1, n);
+                    g.gain.exponentialRampToValueAtTime(0.001, n + 0.28);
+                    o.start(n); o.stop(n + 0.28);
+                } else if (t === 'armor') {
+                    o.type = 'triangle';
+                    o.frequency.setValueAtTime(780, n);
+                    o.frequency.exponentialRampToValueAtTime(320, n + 0.14);
+                    g.gain.setValueAtTime(0.12, n);
+                    g.gain.exponentialRampToValueAtTime(0.001, n + 0.15);
+                    o.start(n); o.stop(n + 0.15);
+                } else if (t === 'seeker') {
+                    o.type = 'sine';
+                    o.frequency.setValueAtTime(520, n);
+                    o.frequency.exponentialRampToValueAtTime(1280, n + 0.16);
+                    g.gain.setValueAtTime(0.1, n);
+                    g.gain.exponentialRampToValueAtTime(0.001, n + 0.18);
+                    o.start(n); o.stop(n + 0.18);
+                } else if (t === 'relic') {
+                    o.type = 'triangle';
+                    o.frequency.setValueAtTime(523, n);
+                    o.frequency.setValueAtTime(659, n + 0.08);
+                    o.frequency.setValueAtTime(1046, n + 0.16);
+                    g.gain.setValueAtTime(0.14, n);
+                    g.gain.exponentialRampToValueAtTime(0.001, n + 0.36);
+                    o.start(n); o.stop(n + 0.36);
+                } else if (t === 'bad') {
+                    o.type = 'sawtooth';
+                    o.frequency.setValueAtTime(155, n);
+                    o.frequency.linearRampToValueAtTime(105, n + 0.18);
+                    g.gain.setValueAtTime(0.09, n);
+                    g.gain.linearRampToValueAtTime(0, n + 0.18);
+                    o.start(n); o.stop(n + 0.18);
+                } else if (t === 'bomb' || t === 'big_bomb') {
+                    o.type = 'square';
+                    o.frequency.setValueAtTime(110, n);
+                    o.frequency.exponentialRampToValueAtTime(14, n + 0.45);
+                    g.gain.setValueAtTime(t === 'big_bomb' ? 0.25 : 0.14, n);
+                    g.gain.exponentialRampToValueAtTime(0.001, n + 0.45);
+                    o.start(n); o.stop(n + 0.45);
+                } else if (t === 'combo') {
+                    const base = 440 + Math.min(8, param) * 95;
+                    o.type = 'triangle';
+                    o.frequency.setValueAtTime(base, n);
+                    o.frequency.linearRampToValueAtTime(base * 1.5, n + 0.28);
+                    g.gain.setValueAtTime(0.14, n);
+                    g.gain.exponentialRampToValueAtTime(0.001, n + 0.38);
+                    o.start(n); o.stop(n + 0.38);
+                } else if (t === 'clink') {
+                    o.type = 'triangle';
+                    o.frequency.setValueAtTime(1200 + Math.random() * 400, n);
+                    g.gain.setValueAtTime(0.014, n);
+                    g.gain.exponentialRampToValueAtTime(0.001, n + 0.07);
+                    o.start(n); o.stop(n + 0.07);
+                }
             } catch (e) {}
         }
 
-        // --- FX ---
+        // --- Canvas Particle, Laser Beam & Homing Drone FX ---
         let parts = [];
-        function spawnParticles(x, y, t, count=8) {
-            let c = ['#f00', '#0f0', '#00f', '#ff0', '#f0f', '#fa0', '#fff'][t];
-            if(!c) c = '#fff';
-            for (let i = 0; i < count; i++) { 
-                let speed = 5 + Math.random()*15;
-                let angle = Math.random() * Math.PI * 2;
-                parts.push({ x, y, vx: Math.cos(angle)*speed, vy: Math.sin(angle)*speed, l: 1, c, decay: 0.02 + Math.random()*0.05 }); 
+        let beams = [];
+        let drones = [];
+
+        function spawnParticles(x, y, t, count = 8) {
+            const c = PARTICLE_COLORS[t] || '#ffffff';
+            spawnColorParticles(x, y, c, count);
+        }
+
+        function spawnColorParticles(x, y, c, count = 8) {
+            const n = isReducedMotion() ? Math.min(4, count) : count;
+            for (let i = 0; i < n; i++) {
+                const speed = 4 + Math.random() * 13;
+                const angle = Math.random() * Math.PI * 2;
+                parts.push({
+                    x, y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    l: 1,
+                    c,
+                    decay: 0.028 + Math.random() * 0.045
+                });
             }
         }
+
+        function spawnBeamFX(x, y, horiz, vert) {
+            if (isReducedMotion()) return;
+            if (horiz) beams.push({ x1: 0, y1: y, x2: fxCanvas.width, y2: y, l: 1, c: '#00f3ff', w: 14 });
+            if (vert) beams.push({ x1: x, y1: 0, x2: x, y2: fxCanvas.height, l: 1, c: '#ff4dff', w: 14 });
+        }
+
+        function spawnArcFX(x1, y1, x2, y2, color) {
+            if (isReducedMotion()) return;
+            beams.push({ x1, y1, x2, y2, l: 1, c: color || '#00f3ff', w: 5 });
+        }
+
+        function spawnDroneProjectileFX(x1, y1, x2, y2) {
+            if (isReducedMotion()) {
+                spawnColorParticles(x2, y2, '#00f3ff', 4);
+                return;
+            }
+            const midX = (x1 + x2) / 2 + (Math.random() - 0.5) * 110;
+            const midY = (y1 + y2) / 2 - 50 - Math.random() * 50;
+            drones.push({ x1, y1, cx: midX, cy: midY, x2, y2, t: 0 });
+        }
+
         function drawFX() {
             ctx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
-            for (let i = parts.length - 1; i >= 0; i--) {
-                let p = parts[i]; p.x += p.vx; p.y += p.vy; p.vy += 0.8; p.l -= p.decay;
-                if (p.l <= 0) { parts.splice(i, 1); continue; }
-                ctx.globalAlpha = p.l; ctx.fillStyle = p.c;
-                ctx.beginPath(); ctx.arc(p.x, p.y, 6 * p.l, 0, 7); ctx.fill();
+
+            // Beams & arcs
+            for (let i = beams.length - 1; i >= 0; i--) {
+                const b = beams[i];
+                b.l -= 0.09;
+                if (b.l <= 0) { beams.splice(i, 1); continue; }
+                ctx.save();
+                ctx.globalAlpha = b.l;
+                ctx.strokeStyle = b.c;
+                ctx.lineWidth = b.w * b.l;
+                ctx.lineCap = 'round';
+                ctx.beginPath();
+                ctx.moveTo(b.x1, b.y1);
+                ctx.lineTo(b.x2, b.y2);
+                ctx.stroke();
+                ctx.restore();
             }
+
+            // Homing Seeker Drones along quadratic Bezier curves
+            for (let i = drones.length - 1; i >= 0; i--) {
+                const d = drones[i];
+                d.t += 0.11;
+                if (d.t >= 1) {
+                    spawnColorParticles(d.x2, d.y2, '#00f3ff', 10);
+                    drones.splice(i, 1);
+                    continue;
+                }
+                const u = 1 - d.t;
+                const px = u * u * d.x1 + 2 * u * d.t * d.cx + d.t * d.t * d.x2;
+                const py = u * u * d.y1 + 2 * u * d.t * d.cy + d.t * d.t * d.y2;
+                parts.push({ x: px, y: py, vx: 0, vy: 0, l: 0.7, c: '#00f3ff', decay: 0.12 });
+                ctx.save();
+                ctx.fillStyle = '#ffffff';
+                ctx.shadowColor = '#00f3ff';
+                ctx.shadowBlur = 12;
+                ctx.beginPath();
+                ctx.arc(px, py, 6, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // Particles
+            for (let i = parts.length - 1; i >= 0; i--) {
+                const p = parts[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.65;
+                p.l -= p.decay;
+                if (p.l <= 0) { parts.splice(i, 1); continue; }
+                ctx.globalAlpha = p.l;
+                ctx.fillStyle = p.c;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, 5.5 * p.l, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.globalAlpha = 1;
             requestAnimationFrame(drawFX);
         }
         drawFX();
-
     </script>
 </body>
 

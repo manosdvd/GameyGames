@@ -131,8 +131,9 @@ Header quick-toggles persist across all 19 games (and sync across tabs via `stor
     - Large clusters spawn chain-reaction power-ups: **Bomb** (5+ cluster), **Laser** (7+ cluster), and **Rainbow** (9+ cluster), paired with synthesized audio, haptics, and particle FX.
 
 14. **Gem Rush** (`bejewelled/`)
-    - Swipe- and click-friendly Match-3 arcade game with cascading combos, automatic dead-board detection & reshuffling, and persistent best score.
-    - **5 special power gems**: **Line H (`↔`)**, **Line V (`↕`)**, **Bomb (`💣`)**, **Cross (`✛`)**, and **Color Bomb**.
+    - Dual-mode Match-3 featuring **Classic Rush** (endless arcade high-score chase) and **Cyber Saga** (procedurally generated campaign with sculpted boards, move limits, 1–3 star ratings, Rush Finale bonus cascades, and rechargeable tactical boosters: Pulse Hammer, Cross Laser, and Quantum Shuffle).
+    - **Special gems & obstacles**: **Multi-Match Shielded Gems (`×2` / `×3`)**, **Stasis Cages**, **1–2 HP Firewall Crates** (adjacent-match clear), **1–2 Layer Cryo Frost & Permafrost tiles**, **Data Core drops (`💎` → `▼`)**, **Chameleon shifting gems (`⟳`)**, and **Volatile Countdown Gems (`⏱`)**.
+    - **7 craftable power gems & swap combos**: **2×2 Homing Seeker (`✦`)**, **Line H (`↔`)**, **Line V (`↕`)**, **Bomb (`💣`)**, **Cross (`✛`)**, **Color Core**, **6-Line Prism Ray (`⚡`)**, and **Mega Bomb (`☢`)**—plus direct **Power-Up + Power-Up swap super-combos**.
 
 15. **Signal Merge** (`signalmerge/`)
     - Neon 2048-style sliding node merger with smooth slide/merge transitions and coalesced per-move XP awards.
