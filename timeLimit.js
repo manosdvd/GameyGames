@@ -101,6 +101,16 @@
         currentGame = 'geosnap';
     } else if (path.includes('crossword')) {
         currentGame = 'crossword';
+    } else if (path.includes('arrowflow')) {
+        currentGame = 'arrowflow';
+    } else if (path.includes('neonbreaker')) {
+        currentGame = 'neonbreaker';
+    } else if (path.includes('starvector')) {
+        currentGame = 'starvector';
+    } else if (path.includes('orbpop')) {
+        currentGame = 'orbpop';
+    } else if (path.includes('prismdrop')) {
+        currentGame = 'prismdrop';
     }
 
     // Expose live usage snapshot for the Hub dashboard & Wellbeing dialog

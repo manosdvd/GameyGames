@@ -1,0 +1,1855 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta name="game-id" content="arrowflow">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Arrow Flow | NEURO_HUB</title>
+    <link rel="icon" href="../icons/icon-192.png">
+    <script src="../shared/settings.js"></script>
+    <script src="../timeLimit.js"></script>
+    <link rel="stylesheet" href="../shared/theme.css">
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+    <style>
+        :root {
+            --af-bg: #03040e;
+            --af-panel: rgba(10, 14, 34, 0.84);
+            --af-border: rgba(0, 243, 255, 0.3);
+            --af-cyan: #00f3ff;
+            --af-magenta: #ff2ae0;
+            --af-yellow: #ffe600;
+            --af-green: #00ff9d;
+            --af-red: #ff3b6b;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            background: var(--af-bg);
+            color: #e6f6ff;
+            font-family: 'Roboto', system-ui, sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background:
+                radial-gradient(circle at 20% 18%, rgba(0, 243, 255, 0.11) 0%, transparent 48%),
+                radial-gradient(circle at 82% 82%, rgba(255, 42, 224, 0.1) 0%, transparent 50%),
+                var(--af-bg);
+        }
+
+        /* --- Header --- */
+        header.af-header {
+            width: 100%;
+            max-width: 720px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: max(8px, env(safe-area-inset-top)) 10px 6px;
+            flex-shrink: 0;
+            z-index: 20;
+        }
+
+        .af-header .back-btn {
+            padding: 6px 11px;
+            font-size: 0.72rem;
+            white-space: nowrap;
+            touch-action: manipulation;
+        }
+
+        .af-title-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+        }
+
+        .af-lvl-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            background: var(--af-panel);
+            border: 1px solid var(--af-border);
+            box-shadow: 0 0 14px rgba(0, 243, 255, 0.14);
+            font-family: 'Orbitron', sans-serif;
+            cursor: pointer;
+            touch-action: manipulation;
+            color: #fff;
+            transition: border-color 0.15s, background-color 0.15s;
+        }
+
+        .af-lvl-pill:hover {
+            border-color: var(--af-cyan);
+            background: rgba(0, 243, 255, 0.14);
+        }
+
+        .af-lvl-num {
+            font-size: clamp(0.76rem, 2.5vw, 0.92rem);
+            font-weight: 900;
+            letter-spacing: 1px;
+            color: var(--af-cyan);
+        }
+
+        .af-lvl-tag {
+            font-size: 0.62rem;
+            color: #9ab3cc;
+            letter-spacing: 0.6px;
+        }
+
+        .af-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-shrink: 0;
+        }
+
+        .af-icon-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            border: 1px solid rgba(0, 243, 255, 0.28);
+            background: var(--af-panel);
+            color: var(--af-cyan);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            padding: 0;
+            touch-action: manipulation;
+            transition: border-color 0.15s, background-color 0.15s, transform 0.1s;
+        }
+
+        .af-icon-btn:hover {
+            border-color: var(--af-cyan);
+            background: rgba(0, 243, 255, 0.14);
+        }
+
+        .af-icon-btn:active {
+            transform: scale(0.92);
+        }
+
+        .af-icon-btn[aria-pressed="false"] {
+            color: #7d91a8;
+            border-color: rgba(255, 255, 255, 0.18);
+        }
+
+        .af-icon-btn .material-symbols-outlined {
+            font-size: 1.15rem;
+        }
+
+        /* --- Compact Status Strip --- */
+        .af-status-bar {
+            width: 100%;
+            max-width: 560px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 0 12px 6px;
+            flex-shrink: 0;
+            z-index: 15;
+        }
+
+        .af-stat-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 10px;
+            border-radius: 10px;
+            background: var(--af-panel);
+            border: 1px solid rgba(0, 243, 255, 0.22);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.72rem;
+            color: #b7cee4;
+        }
+
+        .af-stat-chip strong {
+            color: #fff;
+            font-size: 0.84rem;
+        }
+
+        .af-hearts {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+            font-size: 0.95rem;
+            line-height: 1;
+        }
+
+        .af-heart {
+            color: var(--af-red);
+            text-shadow: 0 0 8px rgba(255, 59, 107, 0.65);
+            transition: transform 0.2s, opacity 0.2s;
+        }
+
+        .af-heart.lost {
+            opacity: 0.22;
+            text-shadow: none;
+            transform: scale(0.82);
+        }
+
+        .af-mode-btn {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.66rem;
+            font-weight: 800;
+            letter-spacing: 0.7px;
+            padding: 5px 10px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 42, 224, 0.45);
+            background: rgba(255, 42, 224, 0.14);
+            color: #ff9af0;
+            cursor: pointer;
+            touch-action: manipulation;
+            transition: all 0.15s;
+        }
+
+        .af-mode-btn.is-zen {
+            border-color: rgba(0, 255, 157, 0.5);
+            background: rgba(0, 255, 157, 0.14);
+            color: var(--af-green);
+        }
+
+        /* --- Progress Bar --- */
+        .af-progress-wrap {
+            width: 100%;
+            max-width: 536px;
+            padding: 0 12px 6px;
+            flex-shrink: 0;
+        }
+
+        .af-progress-track {
+            width: 100%;
+            height: 5px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.1);
+            overflow: hidden;
+        }
+
+        .af-progress-fill {
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #00f3ff, #00ff9d, #ffe600);
+            transition: width 0.25s ease-out;
+        }
+
+        /* --- Playfield Stage --- */
+        main.af-stage {
+            flex: 1;
+            min-height: 0;
+            width: 100%;
+            max-width: 620px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 4px 10px;
+            position: relative;
+        }
+
+        .af-board-shell {
+            position: relative;
+            border-radius: 18px;
+            background: rgba(6, 9, 24, 0.92);
+            border: 1.5px solid rgba(0, 243, 255, 0.35);
+            box-shadow:
+                0 12px 42px rgba(0, 0, 0, 0.72),
+                0 0 28px rgba(0, 243, 255, 0.14),
+                inset 0 0 24px rgba(0, 243, 255, 0.08);
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+
+        #boardCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            touch-action: none;
+            cursor: pointer;
+        }
+
+        /* --- Bottom Action Dock --- */
+        .af-dock {
+            width: 100%;
+            max-width: 540px;
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 8px;
+            padding: 6px 10px max(10px, env(safe-area-inset-bottom));
+            flex-shrink: 0;
+            z-index: 20;
+        }
+
+        .af-dock-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            padding: 8px 4px;
+            min-height: 50px;
+            border-radius: 12px;
+            border: 1px solid rgba(0, 243, 255, 0.3);
+            background: var(--af-panel);
+            color: #d6ecff;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.6rem;
+            font-weight: 800;
+            letter-spacing: 0.6px;
+            cursor: pointer;
+            touch-action: manipulation;
+            transition: border-color 0.15s, background-color 0.15s, transform 0.1s;
+        }
+
+        .af-dock-btn:hover {
+            border-color: var(--af-cyan);
+            background: rgba(0, 243, 255, 0.14);
+        }
+
+        .af-dock-btn:active {
+            transform: scale(0.94);
+        }
+
+        .af-dock-btn .material-symbols-outlined {
+            font-size: 1.25rem;
+            color: var(--af-cyan);
+        }
+
+        .af-dock-btn.hint-btn .material-symbols-outlined {
+            color: var(--af-yellow);
+        }
+
+        .af-dock-btn[aria-pressed="true"] {
+            border-color: var(--af-green);
+            background: rgba(0, 255, 157, 0.14);
+            color: var(--af-green);
+        }
+
+        .af-dock-btn[aria-pressed="true"] .material-symbols-outlined {
+            color: var(--af-green);
+        }
+
+        /* --- Native Cyber Dialogs --- */
+        dialog.cyber-dialog {
+            background: rgba(9, 13, 30, 0.97);
+            color: #e6f6ff;
+            border: 1.5px solid rgba(0, 243, 255, 0.5);
+            border-radius: 16px;
+            padding: 20px;
+            inline-size: min(92vw, 420px);
+            max-block-size: 86dvh;
+            overflow-y: auto;
+            box-shadow: 0 20px 55px rgba(0, 0, 0, 0.85), 0 0 32px rgba(0, 243, 255, 0.18);
+        }
+
+        dialog.cyber-dialog:modal {
+            overscroll-behavior: contain;
+        }
+
+        dialog.cyber-dialog::backdrop {
+            background: rgba(2, 4, 12, 0.8);
+            backdrop-filter: blur(6px);
+            overscroll-behavior: contain;
+        }
+
+        .dlg-title {
+            margin: 0 0 6px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.3rem;
+            text-align: center;
+            color: #fff;
+        }
+
+        .dlg-sub {
+            margin: 0 0 14px;
+            text-align: center;
+            font-size: 0.84rem;
+            color: #b4cce2;
+            line-height: 1.5;
+        }
+
+        .dlg-stars {
+            text-align: center;
+            font-size: 2.2rem;
+            letter-spacing: 6px;
+            margin: 4px 0 10px;
+            color: rgba(255, 255, 255, 0.18);
+        }
+
+        .dlg-stars .lit {
+            color: var(--af-yellow);
+            text-shadow: 0 0 16px rgba(255, 230, 0, 0.85);
+        }
+
+        .dlg-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            margin-top: 14px;
+        }
+
+        .dlg-btn {
+            flex: 1 1 120px;
+            padding: 11px 14px;
+            border-radius: 10px;
+            border: 1px solid rgba(0, 243, 255, 0.4);
+            background: rgba(0, 243, 255, 0.12);
+            color: #fff;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.78rem;
+            font-weight: 800;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+
+        .dlg-btn.primary {
+            background: linear-gradient(135deg, #00f3ff, #00ff9d);
+            color: #030612;
+            border: none;
+        }
+
+        .level-grid {
+            display: grid;
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+            gap: 7px;
+            margin: 12px 0;
+        }
+
+        .lvl-cell-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 4px;
+            border-radius: 10px;
+            border: 1px solid rgba(0, 243, 255, 0.28);
+            background: rgba(255, 255, 255, 0.05);
+            color: #dff4ff;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.78rem;
+            font-weight: 800;
+            cursor: pointer;
+            touch-action: manipulation;
+            min-height: 48px;
+        }
+
+        .lvl-cell-btn.current {
+            border-color: var(--af-cyan);
+            background: rgba(0, 243, 255, 0.22);
+            box-shadow: 0 0 12px rgba(0, 243, 255, 0.35);
+        }
+
+        .lvl-cell-btn.locked {
+            opacity: 0.36;
+            cursor: not-allowed;
+        }
+
+        .lvl-cell-stars {
+            font-size: 0.56rem;
+            color: var(--af-yellow);
+            letter-spacing: 1px;
+            margin-top: 2px;
+        }
+
+        .help-list {
+            display: grid;
+            gap: 8px;
+            margin: 10px 0 14px;
+            font-size: 0.82rem;
+            line-height: 1.45;
+            color: #c6dbee;
+        }
+
+        .help-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 8px 10px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .help-item .material-symbols-outlined {
+            color: var(--af-cyan);
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+
+        @media (max-width: 360px) {
+            header.af-header {
+                padding: max(6px, env(safe-area-inset-top)) 6px 4px;
+                gap: 4px;
+            }
+            .af-lvl-pill {
+                padding: 4px 8px;
+            }
+            .af-lvl-tag {
+                display: none;
+            }
+            .af-icon-btn {
+                width: 32px;
+                height: 32px;
+            }
+            .af-status-bar {
+                padding: 0 8px 4px;
+                gap: 4px;
+            }
+            .af-stat-chip {
+                padding: 4px 7px;
+                font-size: 0.64rem;
+            }
+            .af-dock {
+                gap: 5px;
+                padding: 4px 6px max(8px, env(safe-area-inset-bottom));
+            }
+            .af-dock-btn {
+                min-height: 44px;
+                font-size: 0.54rem;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="scanlines" aria-hidden="true"></div>
+
+    <!-- Header -->
+    <header class="af-header">
+        <a href="../index.html" class="back-btn">&larr; HUB</a>
+
+        <div class="af-title-group">
+            <button type="button" class="af-lvl-pill" id="btnLevelPicker" aria-label="Select level">
+                <span class="af-lvl-num" id="levelLabel">LVL 1</span>
+                <span class="af-lvl-tag" id="boardShapeTag">5&times;5</span>
+                <span class="material-symbols-outlined" aria-hidden="true" style="font-size:0.95rem;color:#9ab3cc;">expand_more</span>
+            </button>
+        </div>
+
+        <div class="af-header-actions">
+            <button type="button" class="af-icon-btn" id="btnHelp" aria-label="How to play" title="How to Play">
+                <span class="material-symbols-outlined" aria-hidden="true">help</span>
+            </button>
+            <button type="button" class="af-icon-btn" id="btnSound" aria-label="Toggle sound" aria-pressed="true" title="Sound">
+                <span class="material-symbols-outlined" id="soundIcon" aria-hidden="true">volume_up</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Status Strip -->
+    <section class="af-status-bar" aria-label="Puzzle progress">
+        <div class="af-stat-chip">
+            <span>ARROWS</span>
+            <strong id="remainingVal">0</strong>
+        </div>
+
+        <div class="af-stat-chip" id="heartsChip" aria-label="Remaining hearts">
+            <span class="af-hearts" id="heartsDisplay">
+                <span class="af-heart">♥</span><span class="af-heart">♥</span><span class="af-heart">♥</span>
+            </span>
+        </div>
+
+        <button type="button" class="af-mode-btn" id="btnModeToggle" aria-label="Switch between Challenge and Zen mode">CHALLENGE</button>
+    </section>
+
+    <div class="af-progress-wrap" aria-hidden="true">
+        <div class="af-progress-track">
+            <div class="af-progress-fill" id="progressFill"></div>
+        </div>
+    </div>
+
+    <!-- Interactive Puzzle Board -->
+    <main class="af-stage" id="boardStage">
+        <div class="af-board-shell" id="boardShell">
+            <canvas id="boardCanvas" role="application" aria-label="Arrow Flow puzzle grid"></canvas>
+        </div>
+    </main>
+
+    <!-- Bottom Action Dock -->
+    <nav class="af-dock" aria-label="Puzzle tools">
+        <button type="button" class="af-dock-btn hint-btn" id="btnHint">
+            <span class="material-symbols-outlined" aria-hidden="true">lightbulb</span>
+            <span>HINT</span>
+        </button>
+        <button type="button" class="af-dock-btn" id="btnGuides" aria-pressed="false">
+            <span class="material-symbols-outlined" aria-hidden="true">straighten</span>
+            <span>GUIDES</span>
+        </button>
+        <button type="button" class="af-dock-btn" id="btnRestart">
+            <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
+            <span>RESET</span>
+        </button>
+        <button type="button" class="af-dock-btn" id="btnRandom">
+            <span class="material-symbols-outlined" aria-hidden="true">shuffle</span>
+            <span>SHUFFLE</span>
+        </button>
+    </nav>
+
+    <!-- Victory / Fail Result Dialog -->
+    <dialog id="resultDialog" class="cyber-dialog" aria-labelledby="resultTitle">
+        <h1 class="dlg-title" id="resultTitle">SECTOR UNTANGLED!</h1>
+        <div class="dlg-stars" id="resultStars" aria-hidden="true">
+            <span>★</span><span>★</span><span>★</span>
+        </div>
+        <p class="dlg-sub" id="resultSummary"></p>
+        <div class="dlg-actions">
+            <button type="button" class="dlg-btn primary" id="btnResultPrimary" autofocus>NEXT LEVEL &rarr;</button>
+            <button type="button" class="dlg-btn" id="btnResultReplay">REPLAY</button>
+        </div>
+    </dialog>
+
+    <!-- Level Picker Dialog -->
+    <dialog id="levelsDialog" class="cyber-dialog" closedby="any" aria-labelledby="levelsTitle">
+        <h1 class="dlg-title" id="levelsTitle">SELECT LEVEL</h1>
+        <p class="dlg-sub" id="levelsSub">Every level is procedurally generated and mathematically verified 100% solvable.</p>
+        <div class="level-grid" id="levelGrid"></div>
+        <form method="dialog" class="dlg-actions">
+            <button type="submit" class="dlg-btn primary" autofocus>CLOSE</button>
+        </form>
+    </dialog>
+
+    <!-- Field Guide Dialog -->
+    <dialog id="helpDialog" class="cyber-dialog" closedby="any" aria-labelledby="helpTitle">
+        <h1 class="dlg-title" id="helpTitle">HOW TO PLAY</h1>
+        <div class="help-list">
+            <div class="help-item">
+                <span class="material-symbols-outlined" aria-hidden="true">touch_app</span>
+                <div><strong>Tap any arrow</strong> to launch it straight forward in the direction its arrowhead points.</div>
+            </div>
+            <div class="help-item">
+                <span class="material-symbols-outlined" aria-hidden="true">route</span>
+                <div><strong>Clear line of sight:</strong> If no other arrow sits in front of the arrowhead, the entire neon ribbon glides smoothly out of the grid!</div>
+            </div>
+            <div class="help-item">
+                <span class="material-symbols-outlined" aria-hidden="true">favorite</span>
+                <div><strong>Challenge vs. Zen:</strong> Challenge mode gives 3 hearts per level (3★ for zero mistakes). Toggle <strong>Zen</strong> anytime for stress-free unlimited taps.</div>
+            </div>
+            <div class="help-item">
+                <span class="material-symbols-outlined" aria-hidden="true">lightbulb</span>
+                <div><strong>Need a hand?</strong> Toggle <strong>Guides</strong> to see dotted laser sightlines, or tap <strong>Hint</strong> to spotlight a free arrow that unlocks the board.</div>
+            </div>
+        </div>
+        <form method="dialog" class="dlg-actions">
+            <button type="submit" class="dlg-btn primary" autofocus>GOT IT</button>
+        </form>
+    </dialog>
+
+    <script>
+        // --- Constants & Palette ---
+        const DIRS = [
+            { name: 'U', dx: 0, dy: -1 },
+            { name: 'R', dx: 1, dy: 0 },
+            { name: 'D', dx: 0, dy: 1 },
+            { name: 'L', dx: -1, dy: 0 }
+        ];
+        const DIR_MAP = Object.fromEntries(DIRS.map(d => [d.name, d]));
+
+        const ARROW_PALETTE = [
+            { main: '#00f3ff', light: '#b3fcff', glow: 'rgba(0, 243, 255, 0.75)' },    // Cyber Cyan
+            { main: '#ff2ae0', light: '#ffb8f4', glow: 'rgba(255, 42, 224, 0.75)' },   // Neon Magenta
+            { main: '#00ff9d', light: '#b3ffdf', glow: 'rgba(0, 255, 157, 0.75)' },    // Plasma Mint
+            { main: '#ffe600', light: '#fff7a8', glow: 'rgba(255, 230, 0, 0.75)' },    // Solar Gold
+            { main: '#ff6b4a', light: '#ffc2b3', glow: 'rgba(255, 107, 74, 0.75)' },   // Laser Coral
+            { main: '#7b61ff', light: '#c9bdff', glow: 'rgba(123, 97, 255, 0.75)' },   // Electric Violet
+            { main: '#38b6ff', light: '#b8e4ff', glow: 'rgba(56, 182, 255, 0.75)' },   // Sky Pulse
+            { main: '#ff9e00', light: '#ffd999', glow: 'rgba(255, 158, 0, 0.75)' }     // Amber Spark
+        ];
+
+        const BOARD_SHAPES = [
+            { name: 'Matrix', isVoid: () => false },
+            { name: 'Diamond', isVoid: (x, y, n) => {
+                const c = (n - 1) / 2;
+                return Math.abs(x - c) + Math.abs(y - c) > c + 1.1;
+            }},
+            { name: 'Frame', isVoid: (x, y, n) => n >= 7 && x >= 2 && x <= n - 3 && y >= 2 && y <= n - 3 && Math.abs(x - (n - 1) / 2) < 1 && Math.abs(y - (n - 1) / 2) < 1 },
+            { name: 'Cross', isVoid: (x, y, n) => {
+                const cut = n >= 8 ? 2 : 1;
+                return (x < cut || x >= n - cut) && (y < cut || y >= n - cut);
+            }},
+            { name: 'Twin Bays', isVoid: (x, y, n) => {
+                const mid = Math.floor(n / 2);
+                return (y === mid || (n % 2 === 0 && y === mid - 1)) && (x === 0 || x === n - 1);
+            }},
+            { name: 'Pillars', isVoid: (x, y, n) => n >= 7 && (x === 2 || x === n - 3) && (y === 2 || y === n - 3) }
+        ];
+
+        // --- Seeded PRNG (Mulberry32) ---
+        function mulberry32(seed) {
+            let t = (seed >>> 0) + 0x6D2B79F5;
+            return function () {
+                t = Math.imul(t ^ (t >>> 15), t | 1);
+                t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+                return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+            };
+        }
+
+        // --- Persistent Progress ---
+        let save = { maxLevel: 1, currentLevel: 1, stars: {}, zenMode: false, showGuides: false };
+        try {
+            const raw = localStorage.getItem('arrowFlowProgress');
+            if (raw) {
+                const p = JSON.parse(raw);
+                if (p && typeof p === 'object') {
+                    save.maxLevel = Math.max(1, parseInt(p.maxLevel, 10) || 1);
+                    save.currentLevel = Math.max(1, Math.min(save.maxLevel, parseInt(p.currentLevel, 10) || save.maxLevel));
+                    save.stars = p.stars && typeof p.stars === 'object' ? p.stars : {};
+                    save.zenMode = Boolean(p.zenMode);
+                    save.showGuides = Boolean(p.showGuides);
+                }
+            }
+        } catch (_) {}
+
+        function persistSave() {
+            try { localStorage.setItem('arrowFlowProgress', JSON.stringify(save)); } catch (_) {}
+        }
+
+        // --- DOM Elements ---
+        const boardStage = document.getElementById('boardStage');
+        const boardShell = document.getElementById('boardShell');
+        const canvas = document.getElementById('boardCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const levelLabel = document.getElementById('levelLabel');
+        const boardShapeTag = document.getElementById('boardShapeTag');
+        const remainingVal = document.getElementById('remainingVal');
+        const heartsChip = document.getElementById('heartsChip');
+        const heartsDisplay = document.getElementById('heartsDisplay');
+        const progressFill = document.getElementById('progressFill');
+        const btnModeToggle = document.getElementById('btnModeToggle');
+        const btnGuides = document.getElementById('btnGuides');
+        const btnSound = document.getElementById('btnSound');
+        const soundIcon = document.getElementById('soundIcon');
+
+        const resultDialog = document.getElementById('resultDialog');
+        const resultTitle = document.getElementById('resultTitle');
+        const resultStars = document.getElementById('resultStars');
+        const resultSummary = document.getElementById('resultSummary');
+        const btnResultPrimary = document.getElementById('btnResultPrimary');
+        const btnResultReplay = document.getElementById('btnResultReplay');
+
+        const levelsDialog = document.getElementById('levelsDialog');
+        const levelGrid = document.getElementById('levelGrid');
+        const helpDialog = document.getElementById('helpDialog');
+
+        if (window.attachDialogLightDismiss) {
+            window.attachDialogLightDismiss(levelsDialog);
+            window.attachDialogLightDismiss(helpDialog);
+        }
+
+        // --- Audio (Lazy Singleton via NeuroAudio) ---
+        let fallbackAc = null;
+        const PENTATONIC = [329.63, 392.00, 440.00, 523.25, 587.33, 659.25, 783.99, 880.00, 1046.5];
+        function playSound(type, step = 0) {
+            if (window.GameSettings && !window.GameSettings.get().sound) return;
+            try {
+                const ac = window.NeuroAudio
+                    ? window.NeuroAudio.getContext()
+                    : (fallbackAc || (fallbackAc = new (window.AudioContext || window.webkitAudioContext)()));
+                if (!ac) return;
+                if (ac.state === 'suspended') ac.resume().catch(() => {});
+                const now = ac.currentTime;
+
+                const tone = (wave, f0, f1, dur, vol, delay = 0) => {
+                    const o = ac.createOscillator();
+                    const g = ac.createGain();
+                    o.type = wave;
+                    o.connect(g);
+                    g.connect(ac.destination);
+                    const t0 = now + delay;
+                    o.frequency.setValueAtTime(f0, t0);
+                    if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t0 + dur);
+                    g.gain.setValueAtTime(vol, t0);
+                    g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+                    o.start(t0);
+                    o.stop(t0 + dur + 0.01);
+                };
+
+                if (type === 'escape') {
+                    const f = PENTATONIC[step % PENTATONIC.length];
+                    tone('triangle', f, f * 1.35, 0.16, 0.09);
+                    tone('sine', f * 1.5, f * 2, 0.14, 0.045, 0.02);
+                } else if (type === 'blocked') {
+                    tone('sawtooth', 165, 92, 0.14, 0.08);
+                    tone('triangle', 110, 70, 0.12, 0.06, 0.03);
+                } else if (type === 'hint') {
+                    tone('sine', 587.33, 880, 0.18, 0.07);
+                } else if (type === 'win') {
+                    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone('triangle', f, f * 1.02, 0.28, 0.09, i * 0.065));
+                } else if (type === 'fail') {
+                    tone('sawtooth', 220, 95, 0.4, 0.09);
+                    tone('triangle', 146, 65, 0.45, 0.07, 0.12);
+                }
+            } catch (_) {}
+        }
+
+        function isReducedMotion() {
+            return Boolean(window.GameSettings?.get()?.reducedMotion) ||
+                window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        }
+
+        // --- Runtime Puzzle State ---
+        let currentLevel = save.currentLevel;
+        let currentSeed = 0;
+        let isCustomShuffle = false;
+        let gridSize = 5;
+        let voidMask = [];
+        let shapeName = 'Matrix';
+        let arrows = []; // { id, cells: [{x,y}], dir, colorIdx, state: 'IDLE'|'ESCAPING'|'RECOIL'|'GONE', anim: {...} }
+        let totalArrows = 0;
+        let clearedArrows = 0;
+        let mistakes = 0;
+        const MAX_HEARTS = 3;
+        let streak = 0;
+        let hoveredArrowId = null;
+        let hintArrowId = null;
+        let hintTimer = 0;
+        let levelEnded = false;
+
+        // Visual FX
+        let particles = [];
+        let rings = [];
+        let blockFlashes = []; // { x, y, life, fromX, fromY }
+        let lastFrameTs = 0;
+
+        // Board Geometry (logical square 600x600 scaled to HiDPI canvas)
+        const LOGICAL = 600;
+        let boardPad = 30;
+        let cellSize = 100;
+
+        // --- Level Configuration ---
+        function getLevelSpec(lvl) {
+            let n = 5;
+            if (lvl >= 2 && lvl <= 3) n = 6;
+            else if (lvl >= 4 && lvl <= 6) n = 7;
+            else if (lvl >= 7 && lvl <= 10) n = 8;
+            else if (lvl >= 11) n = 9;
+
+            let shapeIdx = 0;
+            if (lvl === 1 || lvl === 2) shapeIdx = 0;
+            else if (lvl === 3) shapeIdx = 1;
+            else if (lvl === 5) shapeIdx = 3;
+            else if (lvl >= 6) shapeIdx = (lvl % 3 === 0) ? 0 : (1 + (lvl % (BOARD_SHAPES.length - 1)));
+
+            const minLen = lvl <= 2 ? 2 : 2;
+            const maxLen = lvl === 1 ? 3 : lvl <= 3 ? 4 : lvl <= 6 ? 5 : lvl <= 10 ? 6 : 7;
+            const bendChance = lvl === 1 ? 0.35 : lvl <= 3 ? 0.52 : 0.68;
+
+            return { n, shape: BOARD_SHAPES[shapeIdx], minLen, maxLen, bendChance };
+        }
+
+        // --- Guaranteed-Solvable Topological Solver (Kahn's Peeling) ---
+        function computeBlockingInfo(list, n) {
+            const occ = Array.from({ length: n }, () => Array(n).fill(-1));
+            for (const a of list) {
+                for (const c of a.cells) occ[c.y][c.x] = a.id;
+            }
+
+            const blockedBy = new Map();
+            const blocks = new Map();
+            for (const a of list) {
+                blockedBy.set(a.id, new Set());
+                blocks.set(a.id, new Set());
+            }
+
+            for (const a of list) {
+                const head = a.cells[a.cells.length - 1];
+                const d = DIR_MAP[a.dir];
+                let x = head.x + d.dx;
+                let y = head.y + d.dy;
+                while (x >= 0 && x < n && y >= 0 && y < n) {
+                    const hitId = occ[y][x];
+                    if (hitId !== -1) {
+                        if (hitId === a.id) {
+                            return { solvable: false, selfBlocked: true, waves: 0, freeIds: [] };
+                        }
+                        blockedBy.get(a.id).add(hitId);
+                        blocks.get(hitId).add(a.id);
+                    }
+                    x += d.dx;
+                    y += d.dy;
+                }
+            }
+
+            // Peel waves: find if every arrow can escape
+            const remaining = new Set(list.map(a => a.id));
+            const initialFree = [];
+            let waves = 0;
+
+            while (remaining.size > 0) {
+                const wave = [];
+                for (const id of remaining) {
+                    const deps = blockedBy.get(id);
+                    let blocked = false;
+                    for (const depId of deps) {
+                        if (remaining.has(depId)) { blocked = true; break; }
+                    }
+                    if (!blocked) wave.push(id);
+                }
+                if (wave.length === 0) {
+                    return { solvable: false, selfBlocked: false, waves, freeIds: initialFree };
+                }
+                if (waves === 0) initialFree.push(...wave);
+                for (const id of wave) remaining.delete(id);
+                waves++;
+            }
+
+            return { solvable: true, selfBlocked: false, waves, freeIds: initialFree, blockedBy, blocks };
+        }
+
+        function rayHitsSelf(cells, dirName, n) {
+            const head = cells[cells.length - 1];
+            const d = DIR_MAP[dirName];
+            const bodySet = new Set(cells.map(c => `${c.x},${c.y}`));
+            let x = head.x + d.dx;
+            let y = head.y + d.dy;
+            while (x >= 0 && x < n && y >= 0 && y < n) {
+                if (bodySet.has(`${x},${y}`)) return true;
+                x += d.dx;
+                y += d.dy;
+            }
+            return false;
+        }
+
+        function generateSolvablePuzzle(lvl, seed) {
+            const spec = getLevelSpec(lvl);
+            const n = spec.n;
+            const rng = mulberry32(seed);
+            const rInt = (max) => Math.floor(rng() * max);
+
+            const vMask = Array.from({ length: n }, (_, y) =>
+                Array.from({ length: n }, (_, x) => spec.shape.isVoid(x, y, n))
+            );
+
+            const shuffle = (arr) => {
+                for (let i = arr.length - 1; i > 0; i--) {
+                    const j = rInt(i + 1);
+                    [arr[i], arr[j]] = [arr[j], arr[i]];
+                }
+                return arr;
+            };
+
+            const playableCells = [];
+            for (let y = 0; y < n; y++) {
+                for (let x = 0; x < n; x++) {
+                    if (!vMask[y][x]) playableCells.push({ x, y });
+                }
+            }
+
+            const occ = Array.from({ length: n }, () => Array(n).fill(-1));
+            const placed = [];
+            let nextArrowId = 1;
+
+            const isFreeCell = (x, y) => x >= 0 && x < n && y >= 0 && y < n && !vMask[y][x] && occ[y][x] === -1;
+
+            const tryPlaceFromStart = (startCell, minL, maxL, bendProb) => {
+                if (!isFreeCell(startCell.x, startCell.y)) return false;
+
+                const targetLen = minL + rInt(Math.max(1, maxL - minL + 1));
+                const path = [{ x: startCell.x, y: startCell.y }];
+                const used = new Set([`${startCell.x},${startCell.y}`]);
+                let prevDir = null;
+
+                for (let step = 1; step < targetLen; step++) {
+                    const cur = path[path.length - 1];
+                    const neighbors = [];
+                    for (const d of DIRS) {
+                        const nx = cur.x + d.dx;
+                        const ny = cur.y + d.dy;
+                        if (isFreeCell(nx, ny) && !used.has(`${nx},${ny}`)) {
+                            neighbors.push({ x: nx, y: ny, dir: d.name });
+                        }
+                    }
+                    if (neighbors.length === 0) break;
+
+                    // Choose straight vs bend according to bendProb
+                    let chosen = null;
+                    if (prevDir) {
+                        const straight = neighbors.find(nb => nb.dir === prevDir);
+                        const turns = neighbors.filter(nb => nb.dir !== prevDir);
+                        if (straight && (turns.length === 0 || rng() > bendProb)) {
+                            chosen = straight;
+                        } else if (turns.length > 0) {
+                            chosen = turns[rInt(turns.length)];
+                        }
+                    }
+                    if (!chosen) chosen = neighbors[rInt(neighbors.length)];
+                    path.push({ x: chosen.x, y: chosen.y });
+                    used.add(`${chosen.x},${chosen.y}`);
+                    prevDir = chosen.dir;
+                }
+
+                if (path.length < minL) return false;
+
+                // Evaluate candidate orientations (both forward path and reversed path!)
+                const orientations = [path, [...path].reverse()];
+                let bestCandidate = null;
+                let bestScore = -1e9;
+
+                for (const orient of orientations) {
+                    const head = orient[orient.length - 1];
+                    const neck = orient.length >= 2 ? orient[orient.length - 2] : null;
+                    const dirList = shuffle([...DIRS]);
+
+                    for (const d of dirList) {
+                        // Never point directly backward into neck
+                        if (neck && head.x + d.dx === neck.x && head.y + d.dy === neck.y) continue;
+                        if (rayHitsSelf(orient, d.name, n)) continue;
+
+                        const cand = {
+                            id: nextArrowId,
+                            cells: orient,
+                            dir: d.name
+                        };
+
+                        const check = computeBlockingInfo([...placed, cand], n);
+                        if (!check.solvable) continue;
+
+                        // Prefer interesting dependencies (higher peel waves & interlocking), avoid pointing straight off edge on turn 1 every time
+                        const myBlockers = check.blockedBy.get(cand.id).size;
+                        const iBlockOthers = check.blocks.get(cand.id).size;
+                        const edgeExitDist = (() => {
+                            let dist = 0, rx = head.x + d.dx, ry = head.y + d.dy;
+                            while (rx >= 0 && rx < n && ry >= 0 && ry < n) { dist++; rx += d.dx; ry += d.dy; }
+                            return dist;
+                        })();
+
+                        const score =
+                            check.waves * 18 +
+                            (myBlockers > 0 ? 22 : 0) +
+                            (iBlockOthers > 0 ? 16 : 0) +
+                            Math.min(4, edgeExitDist) * 3 +
+                            rng() * 8;
+
+                        if (score > bestScore) {
+                            bestScore = score;
+                            bestCandidate = cand;
+                        }
+                    }
+                }
+
+                if (!bestCandidate) return false;
+
+                // Pick a visually distinct color from neighboring arrows!
+                const neighborColors = new Set();
+                for (const c of bestCandidate.cells) {
+                    for (const d of DIRS) {
+                        const nx = c.x + d.dx, ny = c.y + d.dy;
+                        if (nx >= 0 && nx < n && ny >= 0 && ny < n && occ[ny][nx] !== -1) {
+                            const hit = placed.find(a => a.id === occ[ny][nx]);
+                            if (hit) neighborColors.add(hit.colorIdx);
+                        }
+                    }
+                }
+                const availColors = [];
+                for (let ci = 0; ci < ARROW_PALETTE.length; ci++) {
+                    if (!neighborColors.has(ci)) availColors.push(ci);
+                }
+                const colorIdx = availColors.length > 0
+                    ? availColors[rInt(availColors.length)]
+                    : rInt(ARROW_PALETTE.length);
+
+                bestCandidate.colorIdx = colorIdx;
+                bestCandidate.state = 'IDLE';
+                bestCandidate.anim = null;
+
+                for (const c of bestCandidate.cells) occ[c.y][c.x] = bestCandidate.id;
+                placed.push(bestCandidate);
+                nextArrowId++;
+                return true;
+            };
+
+            // Pass 1: Fill main interlocking multi-cell snakes
+            const starts1 = shuffle([...playableCells]);
+            for (const cell of starts1) {
+                tryPlaceFromStart(cell, spec.minLen, spec.maxLen, spec.bendChance);
+            }
+
+            // Pass 2: Pack leftover 2-cell pockets so the board feels lush & complete
+            const starts2 = shuffle([...playableCells]);
+            for (const cell of starts2) {
+                if (isFreeCell(cell.x, cell.y)) {
+                    tryPlaceFromStart(cell, 2, 3, 0.4);
+                }
+            }
+
+            // Final verification
+            const finalCheck = computeBlockingInfo(placed, n);
+            return {
+                n,
+                voidMask: vMask,
+                shapeName: spec.shape.name,
+                arrows: placed,
+                solvable: finalCheck.solvable,
+                waves: finalCheck.waves
+            };
+        }
+
+        // --- Load / Reset Level ---
+        function loadLevel(lvl, customSeed = null) {
+            currentLevel = Math.max(1, lvl);
+            isCustomShuffle = customSeed !== null;
+            currentSeed = customSeed !== null ? customSeed : (currentLevel * 2654435761 + 1013904223);
+
+            // Retry with stepped seed if needed (guarantees solvable & >= 3 arrows)
+            let puzzle = null;
+            for (let attempt = 0; attempt < 8; attempt++) {
+                const candidate = generateSolvablePuzzle(currentLevel, currentSeed + attempt * 7919);
+                if (candidate.solvable && candidate.arrows.length >= 4) {
+                    puzzle = candidate;
+                    currentSeed = currentSeed + attempt * 7919;
+                    break;
+                }
+            }
+
+            gridSize = puzzle.n;
+            voidMask = puzzle.voidMask;
+            shapeName = puzzle.shapeName;
+            arrows = puzzle.arrows;
+            totalArrows = arrows.length;
+            clearedArrows = 0;
+            mistakes = 0;
+            streak = 0;
+            hoveredArrowId = null;
+            hintArrowId = null;
+            hintTimer = 0;
+            levelEnded = false;
+            particles = [];
+            rings = [];
+            blockFlashes = [];
+
+            boardPad = Math.round(LOGICAL * 0.065);
+            cellSize = (LOGICAL - boardPad * 2) / gridSize;
+
+            if (!isCustomShuffle) {
+                save.currentLevel = currentLevel;
+                persistSave();
+            }
+
+            if (resultDialog.open) resultDialog.close();
+            updateHUD();
+            layoutBoard();
+        }
+
+        function updateHUD() {
+            const activeCount = arrows.filter(a => a.state !== 'GONE').length;
+            levelLabel.textContent = isCustomShuffle ? `SHUFFLE L${currentLevel}` : `LVL ${currentLevel}`;
+            boardShapeTag.textContent = `${gridSize}×${gridSize} ${shapeName}`;
+            remainingVal.textContent = String(activeCount);
+
+            const pct = totalArrows > 0 ? ((totalArrows - activeCount) / totalArrows) * 100 : 0;
+            progressFill.style.width = `${pct}%`;
+
+            btnModeToggle.textContent = save.zenMode ? 'ZEN' : 'CHALLENGE';
+            btnModeToggle.classList.toggle('is-zen', save.zenMode);
+            heartsChip.hidden = save.zenMode;
+
+            const left = Math.max(0, MAX_HEARTS - mistakes);
+            heartsDisplay.innerHTML = Array.from({ length: MAX_HEARTS }, (_, i) =>
+                `<span class="af-heart${i >= left ? ' lost' : ''}">♥</span>`
+            ).join('');
+
+            btnGuides.setAttribute('aria-pressed', String(save.showGuides));
+        }
+
+        // --- Gameplay: Check Clear Path, Escape, Recoil, Hint ---
+        function findBlockingCell(arrow) {
+            const activeOcc = Array.from({ length: gridSize }, () => Array(gridSize).fill(null));
+            for (const a of arrows) {
+                if (a.state === 'GONE' || a.state === 'ESCAPING' || a.id === arrow.id) continue;
+                for (const c of a.cells) activeOcc[c.y][c.x] = a;
+            }
+            const head = arrow.cells[arrow.cells.length - 1];
+            const d = DIR_MAP[arrow.dir];
+            let x = head.x + d.dx;
+            let y = head.y + d.dy;
+            while (x >= 0 && x < gridSize && y >= 0 && y < gridSize) {
+                if (activeOcc[y][x]) {
+                    return { x, y, blocker: activeOcc[y][x] };
+                }
+                x += d.dx;
+                y += d.dy;
+            }
+            return null;
+        }
+
+        function cellCenter(cx, cy) {
+            return {
+                x: boardPad + (cx + 0.5) * cellSize,
+                y: boardPad + (cy + 0.5) * cellSize
+            };
+        }
+
+        function buildEscapePolyline(arrow) {
+            const pts = arrow.cells.map(c => cellCenter(c.x, c.y));
+            const head = arrow.cells[arrow.cells.length - 1];
+            const d = DIR_MAP[arrow.dir];
+            // Extend straight past the canvas border so the entire tail exits cleanly
+            const bodySpan = Math.max(1, arrow.cells.length) * cellSize;
+            const exitDist = LOGICAL + bodySpan + cellSize * 2;
+            const headPt = pts[pts.length - 1];
+            pts.push({
+                x: headPt.x + d.dx * exitDist,
+                y: headPt.y + d.dy * exitDist
+            });
+            return pts;
+        }
+
+        function tapArrow(arrow) {
+            if (levelEnded || !arrow || arrow.state !== 'IDLE') return;
+
+            const blockerInfo = findBlockingCell(arrow);
+            const pal = ARROW_PALETTE[arrow.colorIdx];
+            const head = arrow.cells[arrow.cells.length - 1];
+            const headPt = cellCenter(head.x, head.y);
+
+            if (!blockerInfo) {
+                // CLEAR PATH -> Launch smooth path-following escape!
+                if (hintArrowId === arrow.id) {
+                    hintArrowId = null;
+                    hintTimer = 0;
+                }
+                arrow.state = 'ESCAPING';
+                const poly = buildEscapePolyline(arrow);
+                const bodyLenPx = Math.max(cellSize * 0.55, (arrow.cells.length - 1) * cellSize);
+                const headPtEnd = poly[poly.length - 2];
+                const d = DIR_MAP[arrow.dir];
+                // Distance needed for tail to clear canvas edge
+                let edgeDist = 0;
+                if (d.dx > 0) edgeDist = LOGICAL - headPtEnd.x;
+                else if (d.dx < 0) edgeDist = headPtEnd.x;
+                else if (d.dy > 0) edgeDist = LOGICAL - headPtEnd.y;
+                else edgeDist = headPtEnd.y;
+
+                arrow.anim = {
+                    poly,
+                    bodyLenPx,
+                    travel: 0,
+                    speed: isReducedMotion() ? 42 : 12,
+                    maxTravel: Math.max(cellSize * 2, edgeDist + bodyLenPx + cellSize * 1.2)
+                };
+
+                playSound('escape', streak);
+                streak++;
+                window.GameSettings?.vibrate(14);
+                spawnParticles(headPt.x, headPt.y, pal.main, 12, 1);
+                spawnShockwave(headPt.x, headPt.y, pal.main, cellSize * 0.95);
+                updateHUD();
+            } else {
+                // BLOCKED -> Spring-bounce recoil + highlight blocking cell!
+                streak = 0;
+                arrow.state = 'RECOIL';
+                arrow.anim = { t: 0 };
+
+                const hitPt = cellCenter(blockerInfo.x, blockerInfo.y);
+                blockFlashes.push({
+                    x: blockerInfo.x,
+                    y: blockerInfo.y,
+                    fromX: headPt.x,
+                    fromY: headPt.y,
+                    toX: hitPt.x,
+                    toY: hitPt.y,
+                    life: 1
+                });
+                spawnParticles(hitPt.x, hitPt.y, '#ff3b6b', 10, 0.85);
+                playSound('blocked');
+                window.GameSettings?.vibrate([25, 20, 25]);
+
+                if (!save.zenMode) {
+                    mistakes++;
+                    updateHUD();
+                    if (mistakes >= MAX_HEARTS) {
+                        levelEnded = true;
+                        setTimeout(() => openResultDialog(false), 360);
+                    }
+                }
+            }
+        }
+
+        function triggerHint() {
+            if (levelEnded) return;
+            const live = arrows.filter(a => a.state === 'IDLE');
+            if (live.length === 0) return;
+
+            const info = computeBlockingInfo(live, gridSize);
+            if (!info.freeIds || info.freeIds.length === 0) return;
+
+            // Pick the free arrow that unblocks the most other arrows!
+            let bestId = info.freeIds[0];
+            let bestUnlock = -1;
+            for (const id of info.freeIds) {
+                const unlockCount = info.blocks?.get(id)?.size || 0;
+                if (unlockCount > bestUnlock) {
+                    bestUnlock = unlockCount;
+                    bestId = id;
+                }
+            }
+            hintArrowId = bestId;
+            hintTimer = 3.2; // seconds
+            playSound('hint');
+            window.GameSettings?.vibrate(12);
+        }
+
+        function checkVictory() {
+            if (levelEnded) return;
+            const stillActive = arrows.some(a => a.state !== 'GONE');
+            if (!stillActive) {
+                levelEnded = true;
+                playSound('win');
+                window.GameSettings?.vibrate([30, 20, 45]);
+
+                const stars = save.zenMode ? 3 : (mistakes === 0 ? 3 : mistakes === 1 ? 2 : 1);
+                if (!isCustomShuffle) {
+                    const prev = save.stars[currentLevel] || 0;
+                    if (stars > prev) save.stars[currentLevel] = stars;
+                    if (currentLevel >= save.maxLevel) save.maxLevel = currentLevel + 1;
+                    persistSave();
+                }
+
+                const xp = 40 + gridSize * 8 + stars * 15;
+                window.GlobalScore?.add(xp);
+
+                // Celebratory burst
+                for (let i = 0; i < 4; i++) {
+                    const rx = LOGICAL * (0.25 + Math.random() * 0.5);
+                    const ry = LOGICAL * (0.25 + Math.random() * 0.5);
+                    const c = ARROW_PALETTE[i * 2 % ARROW_PALETTE.length].main;
+                    spawnShockwave(rx, ry, c, 150);
+                    spawnParticles(rx, ry, c, 16, 1.2);
+                }
+
+                setTimeout(() => openResultDialog(true, stars, xp), 420);
+            }
+        }
+
+        function openResultDialog(won, stars = 0, xp = 0) {
+            if (won) {
+                resultTitle.textContent = isCustomShuffle ? 'SHUFFLE CLEARED!' : `LEVEL ${currentLevel} CLEARED!`;
+                resultTitle.style.color = '#00ff9d';
+                resultStars.innerHTML = [1, 2, 3].map(i => `<span class="${stars >= i ? 'lit' : ''}">★</span>`).join('');
+                resultSummary.textContent = save.zenMode
+                    ? `Untangled all ${totalArrows} arrows in Zen Mode! (+${xp} Hub XP)`
+                    : mistakes === 0
+                        ? `Flawless! All ${totalArrows} arrows cleared with 0 mistakes! (+${xp} Hub XP)`
+                        : `Cleared all ${totalArrows} arrows with ${mistakes} mistake${mistakes === 1 ? '' : 's'}. (+${xp} Hub XP)`;
+                btnResultPrimary.textContent = isCustomShuffle ? 'NEXT SHUFFLE →' : `LEVEL ${currentLevel + 1} →`;
+                resultDialog.dataset.action = 'next';
+            } else {
+                resultTitle.textContent = 'OUT OF HEARTS';
+                resultTitle.style.color = '#ff3b6b';
+                resultStars.innerHTML = '<span>★</span><span>★</span><span>★</span>';
+                resultSummary.textContent = 'Blocked arrows cost a heart in Challenge mode. Retry or toggle Zen mode for unlimited taps!';
+                btnResultPrimary.textContent = 'RETRY LEVEL';
+                resultDialog.dataset.action = 'retry';
+            }
+            if (!resultDialog.open) resultDialog.showModal();
+        }
+
+        function openLevelPicker() {
+            levelGrid.innerHTML = '';
+            const showCount = Math.max(20, Math.ceil((save.maxLevel + 5) / 5) * 5);
+            for (let i = 1; i <= showCount; i++) {
+                const locked = i > save.maxLevel;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `lvl-cell-btn${i === currentLevel && !isCustomShuffle ? ' current' : ''}${locked ? ' locked' : ''}`;
+                btn.disabled = locked;
+                const st = save.stars[i] || 0;
+                const starStr = locked ? '🔒' : (st > 0 ? '★'.repeat(st) : '···');
+                btn.innerHTML = `<span>${i}</span><span class="lvl-cell-stars">${starStr}</span>`;
+                if (!locked) {
+                    btn.addEventListener('click', () => {
+                        levelsDialog.close();
+                        loadLevel(i);
+                    });
+                }
+                levelGrid.appendChild(btn);
+            }
+            if (!levelsDialog.open) levelsDialog.showModal();
+        }
+
+        // --- Particle & Ring Spawners ---
+        function spawnParticles(x, y, color, count = 10, scale = 1) {
+            const n = isReducedMotion() ? Math.min(3, count) : count;
+            for (let i = 0; i < n; i++) {
+                if (particles.length > 260) particles.shift();
+                const a = Math.random() * Math.PI * 2;
+                const spd = (2.2 + Math.random() * 6.5) * scale;
+                particles.push({
+                    x, y,
+                    vx: Math.cos(a) * spd,
+                    vy: Math.sin(a) * spd,
+                    life: 1,
+                    decay: 0.026 + Math.random() * 0.032,
+                    color,
+                    size: (3 + Math.random() * 3.5) * scale,
+                    star: i % 3 === 0,
+                    rot: Math.random() * Math.PI
+                });
+            }
+        }
+
+        function spawnShockwave(x, y, color, maxR = 80) {
+            if (isReducedMotion()) return;
+            rings.push({ x, y, r: 8, maxR, life: 1, decay: 0.055, color });
+        }
+
+        // --- Polyline Sub-Path Slicer (Makes bent arrows slither around their own corners!) ---
+        function slicePolyline(pts, startDist, endDist) {
+            const out = [];
+            let acc = 0;
+            for (let i = 0; i < pts.length - 1; i++) {
+                const a = pts[i], b = pts[i + 1];
+                const segLen = Math.hypot(b.x - a.x, b.y - a.y);
+                if (segLen < 0.001) continue;
+                const segStart = acc;
+                const segEnd = acc + segLen;
+                if (segEnd >= startDist && segStart <= endDist) {
+                    const t0 = Math.max(0, (startDist - segStart) / segLen);
+                    const t1 = Math.min(1, (endDist - segStart) / segLen);
+                    const p0 = { x: a.x + (b.x - a.x) * t0, y: a.y + (b.y - a.y) * t0 };
+                    const p1 = { x: a.x + (b.x - a.x) * t1, y: a.y + (b.y - a.y) * t1 };
+                    if (out.length === 0) out.push(p0);
+                    else {
+                        const prev = out[out.length - 1];
+                        if (Math.hypot(prev.x - p0.x, prev.y - p0.y) > 0.5) out.push(p0);
+                    }
+                    out.push(p1);
+                }
+                acc = segEnd;
+                if (acc > endDist) break;
+            }
+            return out;
+        }
+
+        // --- Canvas Rendering (60/120fps Delta-Time Normalized) ---
+        function drawArrowRibbon(pts, dirName, pal, opts = {}) {
+            if (pts.length === 0) return;
+            const d = DIR_MAP[dirName];
+            const headPt = pts[pts.length - 1];
+            const width = Math.max(10, cellSize * 0.34);
+            const headSize = Math.max(13, cellSize * 0.42);
+            const alpha = opts.alpha ?? 1;
+            const pulse = opts.pulse ?? 0;
+            const hovered = Boolean(opts.hovered);
+
+            // Shorten the ribbon tip slightly so the sharp triangular arrowhead sits cleanly at the front
+            const bodyPts = pts.map(p => ({ ...p }));
+            const tipOffset = headSize * 0.32;
+            const tipX = headPt.x + d.dx * tipOffset;
+            const tipY = headPt.y + d.dy * tipOffset;
+
+            ctx.save();
+            ctx.globalAlpha = alpha;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            // 1. Outer Neon Glow Ribbon
+            ctx.shadowColor = opts.hint ? '#ffe600' : pal.glow;
+            ctx.shadowBlur = (hovered ? 18 : 11) + pulse * 10;
+            ctx.strokeStyle = opts.hint ? '#ffe600' : pal.main;
+            ctx.lineWidth = width + (hovered ? 2 : 0) + pulse * 2.5;
+            ctx.beginPath();
+            ctx.moveTo(bodyPts[0].x, bodyPts[0].y);
+            for (let i = 1; i < bodyPts.length; i++) ctx.lineTo(bodyPts[i].x, bodyPts[i].y);
+            ctx.stroke();
+
+            // 2. Crisp Specular Inner Spine
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = opts.hint ? '#ffffff' : pal.light;
+            ctx.globalAlpha = alpha * (hovered ? 0.85 : 0.58);
+            ctx.lineWidth = Math.max(3, width * 0.28);
+            ctx.beginPath();
+            ctx.moveTo(bodyPts[0].x, bodyPts[0].y);
+            for (let i = 1; i < bodyPts.length; i++) ctx.lineTo(bodyPts[i].x, bodyPts[i].y);
+            ctx.stroke();
+
+            // 3. Subtle Tail Anchor Dot
+            ctx.globalAlpha = alpha * 0.9;
+            ctx.fillStyle = opts.hint ? '#ffffff' : pal.light;
+            ctx.beginPath();
+            ctx.arc(bodyPts[0].x, bodyPts[0].y, width * 0.22, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 4. Crisp Neon Arrowhead Triangle
+            const angle = Math.atan2(d.dy, d.dx);
+            ctx.save();
+            ctx.translate(tipX, tipY);
+            ctx.rotate(angle);
+            ctx.globalAlpha = alpha;
+            ctx.fillStyle = opts.hint ? '#ffe600' : pal.main;
+            ctx.shadowColor = opts.hint ? '#ffe600' : pal.glow;
+            ctx.shadowBlur = 12 + pulse * 8;
+
+            ctx.beginPath();
+            ctx.moveTo(headSize * 0.55, 0);
+            ctx.lineTo(-headSize * 0.45, -headSize * 0.52);
+            ctx.lineTo(-headSize * 0.22, 0);
+            ctx.lineTo(-headSize * 0.45, headSize * 0.52);
+            ctx.closePath();
+            ctx.fill();
+
+            // Inner white arrowhead shine
+            ctx.shadowBlur = 0;
+            ctx.fillStyle = '#ffffff';
+            ctx.globalAlpha = alpha * 0.72;
+            ctx.beginPath();
+            ctx.moveTo(headSize * 0.3, 0);
+            ctx.lineTo(-headSize * 0.2, -headSize * 0.22);
+            ctx.lineTo(-headSize * 0.1, 0);
+            ctx.lineTo(-headSize * 0.2, headSize * 0.22);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.restore();
+            ctx.restore();
+        }
+
+        function drawSightline(arrow, isHovered) {
+            const head = arrow.cells[arrow.cells.length - 1];
+            const headPt = cellCenter(head.x, head.y);
+            const d = DIR_MAP[arrow.dir];
+            const blocker = findBlockingCell(arrow);
+            const endPt = blocker
+                ? cellCenter(blocker.x, blocker.y)
+                : {
+                    x: d.dx > 0 ? LOGICAL : d.dx < 0 ? 0 : headPt.x,
+                    y: d.dy > 0 ? LOGICAL : d.dy < 0 ? 0 : headPt.y
+                };
+
+            ctx.save();
+            ctx.strokeStyle = blocker ? 'rgba(255, 59, 107, 0.55)' : 'rgba(0, 255, 157, 0.6)';
+            ctx.lineWidth = isHovered ? 2.5 : 1.5;
+            ctx.setLineDash([6, 6]);
+            ctx.beginPath();
+            ctx.moveTo(headPt.x + d.dx * cellSize * 0.35, headPt.y + d.dy * cellSize * 0.35);
+            ctx.lineTo(endPt.x, endPt.y);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        function drawStar(x, y, r, rot) {
+            ctx.beginPath();
+            for (let i = 0; i < 8; i++) {
+                const rad = i % 2 === 0 ? r : r * 0.34;
+                const a = rot + (i * Math.PI) / 4;
+                const px = x + Math.cos(a) * rad;
+                const py = y + Math.sin(a) * rad;
+                if (i === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        function render(ts) {
+            if (!lastFrameTs) lastFrameTs = ts;
+            const elapsedMs = Math.min(50, Math.max(4, ts - lastFrameTs));
+            const dt = elapsedMs / 16.667;
+            lastFrameTs = ts;
+
+            if (hintTimer > 0) {
+                hintTimer = Math.max(0, hintTimer - elapsedMs / 1000);
+                if (hintTimer === 0) hintArrowId = null;
+            }
+
+            const scale = canvas.width / LOGICAL;
+            ctx.save();
+            ctx.scale(scale, scale);
+
+            // 1. Background
+            ctx.fillStyle = '#060918';
+            ctx.fillRect(0, 0, LOGICAL, LOGICAL);
+
+            // 2. Playable cell dots & subtle grid tiles
+            for (let y = 0; y < gridSize; y++) {
+                for (let x = 0; x < gridSize; x++) {
+                    if (voidMask[y]?.[x]) continue;
+                    const cx = boardPad + x * cellSize;
+                    const cy = boardPad + y * cellSize;
+                    ctx.fillStyle = 'rgba(0, 243, 255, 0.035)';
+                    ctx.strokeStyle = 'rgba(0, 243, 255, 0.09)';
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.roundRect(cx + 3, cy + 3, cellSize - 6, cellSize - 6, 8);
+                    ctx.fill();
+                    ctx.stroke();
+
+                    ctx.fillStyle = 'rgba(130, 175, 215, 0.22)';
+                    ctx.beginPath();
+                    ctx.arc(cx + cellSize / 2, cy + cellSize / 2, 2.2, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            // 3. Sightlines (when Guides enabled or hovering an arrow)
+            for (const a of arrows) {
+                if (a.state !== 'IDLE') continue;
+                if (save.showGuides || a.id === hoveredArrowId) {
+                    drawSightline(a, a.id === hoveredArrowId);
+                }
+            }
+
+            // 4. Blocked collision flash lines & target cell warning glow
+            for (let i = blockFlashes.length - 1; i >= 0; i--) {
+                const bf = blockFlashes[i];
+                bf.life -= 0.045 * dt;
+                if (bf.life <= 0) { blockFlashes.splice(i, 1); continue; }
+                ctx.save();
+                ctx.globalAlpha = bf.life * 0.85;
+                ctx.strokeStyle = '#ff3b6b';
+                ctx.lineWidth = 3;
+                ctx.setLineDash([6, 4]);
+                ctx.beginPath();
+                ctx.moveTo(bf.fromX, bf.fromY);
+                ctx.lineTo(bf.toX, bf.toY);
+                ctx.stroke();
+
+                const rx = boardPad + bf.x * cellSize;
+                const ry = boardPad + bf.y * cellSize;
+                ctx.setLineDash([]);
+                ctx.fillStyle = 'rgba(255, 59, 107, 0.28)';
+                ctx.strokeStyle = '#ff3b6b';
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.roundRect(rx + 2, ry + 2, cellSize - 4, cellSize - 4, 8);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // 5. Update & Draw Arrows
+            let justFinishedAny = false;
+            for (const a of arrows) {
+                if (a.state === 'GONE') continue;
+                const pal = ARROW_PALETTE[a.colorIdx];
+
+                if (a.state === 'IDLE') {
+                    const pts = a.cells.map(c => cellCenter(c.x, c.y));
+                    const isHint = a.id === hintArrowId;
+                    const pulse = isHint ? (0.5 + 0.5 * Math.sin(ts * 0.012)) : 0;
+                    drawArrowRibbon(pts, a.dir, pal, {
+                        hovered: a.id === hoveredArrowId,
+                        hint: isHint,
+                        pulse
+                    });
+                } else if (a.state === 'RECOIL') {
+                    a.anim.t += 0.12 * dt;
+                    if (a.anim.t >= 1) {
+                        a.state = 'IDLE';
+                        a.anim = null;
+                    }
+                    const bump = a.anim ? Math.sin(a.anim.t * Math.PI) * cellSize * 0.26 : 0;
+                    const d = DIR_MAP[a.dir];
+                    const pts = a.cells.map(c => {
+                        const pt = cellCenter(c.x, c.y);
+                        return { x: pt.x + d.dx * bump, y: pt.y + d.dy * bump };
+                    });
+                    drawArrowRibbon(pts, a.dir, pal, { hovered: true });
+                } else if (a.state === 'ESCAPING') {
+                    const an = a.anim;
+                    an.speed = Math.min(isReducedMotion() ? 55 : 34, an.speed + (isReducedMotion() ? 3 : 1.75) * dt);
+                    an.travel += an.speed * dt;
+                    if (an.travel >= an.maxTravel) {
+                        a.state = 'GONE';
+                        a.anim = null;
+                        clearedArrows++;
+                        justFinishedAny = true;
+                        continue;
+                    }
+                    const sub = slicePolyline(an.poly, an.travel, an.travel + an.bodyLenPx);
+                    if (sub.length >= 2) {
+                        // Emit sparkling neon trail particles from the retreating tail!
+                        if (!isReducedMotion() && Math.random() < 0.55) {
+                            const tail = sub[0];
+                            spawnParticles(tail.x, tail.y, pal.main, 1, 0.55);
+                        }
+                        drawArrowRibbon(sub, a.dir, pal, { hovered: true, pulse: 0.4 });
+                    }
+                }
+            }
+
+            if (justFinishedAny) {
+                updateHUD();
+                checkVictory();
+            }
+
+            // 6. Shockwave Rings
+            for (let i = rings.length - 1; i >= 0; i--) {
+                const rg = rings[i];
+                rg.life -= rg.decay * dt;
+                if (rg.life <= 0) { rings.splice(i, 1); continue; }
+                const p = 1 - rg.life;
+                const rad = rg.r + (rg.maxR - rg.r) * (1 - Math.pow(1 - p, 2));
+                ctx.save();
+                ctx.globalAlpha = rg.life * 0.78;
+                ctx.strokeStyle = rg.color;
+                ctx.lineWidth = Math.max(1.2, 5 * rg.life);
+                ctx.shadowColor = rg.color;
+                ctx.shadowBlur = 12;
+                ctx.beginPath();
+                ctx.arc(rg.x, rg.y, rad, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // 7. Sparkles & Particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.vx *= 0.96;
+                p.vy *= 0.96;
+                p.life -= p.decay * dt;
+                if (p.life <= 0) { particles.splice(i, 1); continue; }
+                ctx.save();
+                ctx.globalAlpha = p.life;
+                ctx.fillStyle = p.color;
+                ctx.shadowColor = p.color;
+                ctx.shadowBlur = 6;
+                const r = p.size * p.life;
+                if (p.star) {
+                    p.rot += 0.1 * dt;
+                    drawStar(p.x, p.y, r * 1.25, p.rot);
+                } else {
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+
+            ctx.restore();
+            requestAnimationFrame(render);
+        }
+
+        // --- Pointer Hit-Testing (Tap any cell of an arrow!) ---
+        function getArrowAtClientPoint(clientX, clientY) {
+            const rect = canvas.getBoundingClientRect();
+            const lx = ((clientX - rect.left) / rect.width) * LOGICAL;
+            const ly = ((clientY - rect.top) / rect.height) * LOGICAL;
+            const gx = Math.floor((lx - boardPad) / cellSize);
+            const gy = Math.floor((ly - boardPad) / cellSize);
+            if (gx < 0 || gx >= gridSize || gy < 0 || gy >= gridSize) return null;
+
+            for (const a of arrows) {
+                if (a.state !== 'IDLE') continue;
+                if (a.cells.some(c => c.x === gx && c.y === gy)) return a;
+            }
+            return null;
+        }
+
+        canvas.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            const hit = getArrowAtClientPoint(e.clientX, e.clientY);
+            if (hit) tapArrow(hit);
+        });
+
+        canvas.addEventListener('pointermove', (e) => {
+            if (e.pointerType !== 'mouse') return;
+            const hit = getArrowAtClientPoint(e.clientX, e.clientY);
+            hoveredArrowId = hit ? hit.id : null;
+        });
+
+        canvas.addEventListener('pointerleave', () => {
+            hoveredArrowId = null;
+        });
+
+        // --- Responsive Square HiDPI Board Layout ---
+        function layoutBoard() {
+            const rect = boardStage.getBoundingClientRect();
+            const size = Math.max(220, Math.floor(Math.min(rect.width - 12, rect.height - 8, 560)));
+            boardShell.style.width = `${size}px`;
+            boardShell.style.height = `${size}px`;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            const px = Math.round(size * dpr);
+            if (canvas.width !== px || canvas.height !== px) {
+                canvas.width = px;
+                canvas.height = px;
+            }
+        }
+
+        if (window.ResizeObserver) {
+            new ResizeObserver(layoutBoard).observe(boardStage);
+        }
+        window.addEventListener('resize', layoutBoard);
+        window.addEventListener('orientationchange', () => setTimeout(layoutBoard, 120));
+
+        // --- Controls & Dialog Wiring ---
+        document.getElementById('btnHint').addEventListener('click', triggerHint);
+        document.getElementById('btnRestart').addEventListener('click', () => {
+            playSound('hint');
+            loadLevel(currentLevel, isCustomShuffle ? currentSeed : null);
+        });
+        document.getElementById('btnRandom').addEventListener('click', () => {
+            playSound('hint');
+            loadLevel(currentLevel, Math.floor(Math.random() * 0x7fffffff));
+        });
+        btnGuides.addEventListener('click', () => {
+            save.showGuides = !save.showGuides;
+            persistSave();
+            updateHUD();
+        });
+        btnModeToggle.addEventListener('click', () => {
+            save.zenMode = !save.zenMode;
+            persistSave();
+            updateHUD();
+            window.showNeuroToast?.(
+                save.zenMode ? 'ZEN MODE' : 'CHALLENGE MODE',
+                save.zenMode ? 'Unlimited taps — relax and untangle.' : '3 hearts per level — aim for 3 stars!',
+                2000
+            );
+        });
+
+        document.getElementById('btnLevelPicker').addEventListener('click', openLevelPicker);
+        document.getElementById('btnHelp').addEventListener('click', () => {
+            if (!helpDialog.open) helpDialog.showModal();
+        });
+
+        btnResultPrimary.addEventListener('click', () => {
+            const act = resultDialog.dataset.action;
+            resultDialog.close();
+            if (act === 'next') {
+                if (isCustomShuffle) loadLevel(currentLevel, Math.floor(Math.random() * 0x7fffffff));
+                else loadLevel(currentLevel + 1);
+            } else {
+                loadLevel(currentLevel, isCustomShuffle ? currentSeed : null);
+            }
+        });
+        btnResultReplay.addEventListener('click', () => {
+            resultDialog.close();
+            loadLevel(currentLevel, isCustomShuffle ? currentSeed : null);
+        });
+
+        if (window.GameSettings) {
+            window.GameSettings.subscribe(s => {
+                soundIcon.textContent = s.sound ? 'volume_up' : 'volume_off';
+                btnSound.setAttribute('aria-pressed', String(s.sound));
+            });
+            btnSound.addEventListener('click', () => window.GameSettings.toggle('sound'));
+        }
+
+        // --- Boot ---
+        loadLevel(save.currentLevel);
+        requestAnimationFrame(render);
+    </script>
+</body>
+
+</html>

@@ -701,6 +701,26 @@ window.DefinitionManager = {
     console.log('> Building Cyber Crossword...');
     copyRecursiveWithLog(path.join(__dirname, 'crossword'), path.join(distDir, 'crossword'));
 
+    // 8n. Build Arrow Flow (Static + Assets)
+    console.log('> Building Arrow Flow...');
+    copyRecursiveWithLog(path.join(__dirname, 'arrowflow'), path.join(distDir, 'arrowflow'));
+
+    // 8o. Build Neon Breaker (Static + Assets)
+    console.log('> Building Neon Breaker...');
+    copyRecursiveWithLog(path.join(__dirname, 'neonbreaker'), path.join(distDir, 'neonbreaker'));
+
+    // 8p. Build Star Vector (Static + Assets)
+    console.log('> Building Star Vector...');
+    copyRecursiveWithLog(path.join(__dirname, 'starvector'), path.join(distDir, 'starvector'));
+
+    // 8q. Build Orb Pop (Static + Assets)
+    console.log('> Building Orb Pop...');
+    copyRecursiveWithLog(path.join(__dirname, 'orbpop'), path.join(distDir, 'orbpop'));
+
+    // 8r. Build Prism Drop (Static + Assets)
+    console.log('> Building Prism Drop...');
+    copyRecursiveWithLog(path.join(__dirname, 'prismdrop'), path.join(distDir, 'prismdrop'));
+
     // 9. Copy Shared Scripts/Assets
     console.log('> Copying Shared Assets...');
     copyRecursiveWithLog(path.join(__dirname, 'shared'), path.join(distDir, 'shared'));

@@ -1,6 +1,6 @@
 # NEURO_HUB (GameyGames)
 
-A cybernetic collection of **19 accessible, offline-ready web and desktop games** spanning **Word & Language (6)**, **Logic & Spatial (6)**, **Arcade (4)**, and **Calm & Focus (3)**—all unified under one shared design system, progression engine, audio/haptics layer, and Digital Wellbeing suite.
+A cybernetic collection of **24 accessible, offline-ready web and desktop games** spanning **Word & Language (6)**, **Logic & Spatial (7)**, **Arcade (8)**, and **Calm & Focus (3)**—all unified under one shared design system, progression engine, audio/haptics layer, and Digital Wellbeing suite.
 
 - **Zero accounts or backend required** — all XP, streaks, high scores, settings, and play history save locally in your browser via `localStorage`.
 - **Play anywhere** — installable Progressive Web App (PWA) with offline caching, Netlify-ready static + serverless TTS hosting, and Electron desktop packaging.
@@ -13,7 +13,7 @@ A cybernetic collection of **19 accessible, offline-ready web and desktop games*
 ### Hub Shell (`index.html`, `style.css`, `main.js`)
 - Responsive desktop and mobile interface with semantic `<header>`, `<main>`, and `<footer>` landmarks plus a keyboard skip link.
 - **Live Search & Category Filters** — instant filtering across `All`, `Word`, `Logic`, `Arcade`, and `Calm` modules.
-- **Favorites Shelf** — quick-launch row surfacing top games alongside the full 19-game catalog.
+- **Favorites Shelf** — quick-launch row surfacing top games alongside the full 24-game catalog.
 - **Random Game Launcher** — jumps straight into a random module.
 - **Per-Game Play Badges** — live play counts rendered directly on each game card.
 - **Dismissible PWA Install Banner** — prompts installation when supported by the browser.
@@ -33,12 +33,12 @@ Every game feeds into one shared **XP** ledger (`neuro_hub_global_score`):
 - **Daily Streak Multipliers**: Consecutive-day play scales earned XP automatically — `1.0×` (day 1), `1.1×` (day 2), `1.2×` (day 3), `1.3×` (day 4), and `1.5×` (day 5+).
 
 ### Audio, Haptics & Visual Accessibility (`shared/theme.css`, `shared/settings.js`)
-Header quick-toggles persist across all 19 games (and sync across tabs via `storage` events):
+Header quick-toggles persist across all 24 games (and sync across tabs via `storage` events):
 - **Sound** — powered by the singleton `NeuroAudio` Web Audio synthesizer (with a 350 ms chime cooldown to prevent overlapping noise and `AudioContext` exhaustion).
 - **Haptics** — centralized `GameSettings.vibrate()` helper honoring your mute preference.
 - **CRT Scanlines** — toggleable retro scanline overlay (`body.no-scanlines`).
 - **Reduced Motion** — respects both an in-app preference (`body.reduce-motion`) and system `@media (prefers-reduced-motion: reduce)`.
-- **Fullscreen by Default** — opens fullscreen automatically across the hub, all 19 games, installed PWAs (`display: fullscreen`), and Electron desktop builds, with a header toggle to exit or re-enter anytime.
+- **Fullscreen by Default** — opens fullscreen automatically across the hub, all 24 games, installed PWAs (`display: fullscreen`), and Electron desktop builds, with a header toggle to exit or re-enter anytime.
 - **Modern UI Primitives** — native `<dialog>` modals with scroll containment and light-dismiss support (`window.attachDialogLightDismiss`), explicit `<label>` associations, global `:focus-visible` outlines, and `aria-live="polite"` toast notifications (`window.showNeuroToast`).
 
 ### Digital Wellbeing (`timeLimit.js`)
@@ -52,13 +52,13 @@ Header quick-toggles persist across all 19 games (and sync across tabs via `stor
 
 ---
 
-## Complete Game Catalog (19 Games)
+## Complete Game Catalog (24 Games)
 
 | Category | Count | Games |
 | :--- | :---: | :--- |
 | **Word & Language** | 6 | Crossword, Cryptograms, Dyslexia, Lexicon Drop, Spelling Bee, Wordle |
-| **Logic & Spatial** | 6 | Discalculia, GeoSnap, HexEnergy, Lights Out, Pixel Decode, Synapse Flow |
-| **Arcade** | 4 | Cluster Purge, Gem Rush, Signal Merge, Tetraflow |
+| **Logic & Spatial** | 7 | Arrow Flow, Discalculia, GeoSnap, HexEnergy, Lights Out, Pixel Decode, Synapse Flow |
+| **Arcade** | 8 | Cluster Purge, Gem Rush, Neon Breaker, Orb Pop, Prism Drop, Signal Merge, Star Vector, Tetraflow |
 | **Calm & Focus** | 3 | Anxiety, Memory Pulse, Minesweeper Zen |
 
 ### Word & Language (6)
@@ -95,66 +95,87 @@ Header quick-toggles persist across all 19 games (and sync across tabs via `stor
    - Classic 5-letter word deduction using a curated common-word solution pool paired with full offline dictionary guess validation.
    - High-contrast tile states, responsive on-screen & physical keyboard input, local win/streak statistics modal, post-game definition lookup, and spoiler-free emoji grid sharing.
 
-### Logic & Spatial (6)
+### Logic & Spatial (7)
 
-7. **Discalculia** (`anxiety3/discalculia.html`)
+7. **Arrow Flow** (`arrowflow/`)
+   - Interlocking neon arrow-escape puzzle where multi-segment bent & straight arrow ribbons glide smoothly along their own spines and shoot off the board when their arrowhead line of sight is clear.
+   - Procedural Mulberry32 level campaign scaling from `5×5` up to `9×9` sculpted boards (Matrix, Diamond, Frame, Cross, Twin Bays, Pillars), mathematically verified 100% solvable via topological wave peeling.
+   - Includes **Challenge Mode** (3 hearts & 1–3★ ratings), **Zen Mode** (unlimited taps), toggleable dotted laser **Sightline Guides**, smart solver **Hints**, level picker, and endless shuffle.
+
+8. **Discalculia** (`anxiety3/discalculia.html`)
    - Arithmetic equation builder supporting `+`, `-`, `*`, and `/` with accurate order-of-operations (`PEMDAS`/`BODMAS`) evaluation and multi-digit grouping.
    - Configurable starting level, top/bottom equation layout modes, pause overlay, gentle visual feedback, and synced Sound/Haptics settings.
 
-8. **GeoSnap** (`geopuzzle/`)
+9. **GeoSnap** (`geopuzzle/`)
    - Procedurally sliced geometric tangram puzzles with real-time grid snapping and neon particle bursts.
    - **5 board silhouettes**: `Square`, `Hexagon`, `Octagon`, `Triangle`, `Diamond`.
    - **3 snap grid resolutions**: `Fine (10px)`, `Medium (20px)`, `Coarse (40px)`.
    - **4 piece-count difficulties**: `Easy (4–5)`, `Medium (7–8)`, `Hard (10–12)`, `Expert (14–16)`.
    - Includes Jumble, Regenerate Map, move counter, and timer.
 
-9. **HexEnergy** (`hexenergy/`)
-   - Hexagonal circuit-rotation puzzle where you rotate connected tiles from power anchors to energize 100% of the grid.
-   - Deterministic **Mulberry32 seed sharing** supporting custom `W×H` dimensions (`2×2` to `12×12`), move counter, live timer, **Undo**, **Reset**, header sound toggle, and Settings overlay.
+10. **HexEnergy** (`hexenergy/`)
+    - Hexagonal circuit-rotation puzzle where you rotate connected tiles from power anchors to energize 100% of the grid.
+    - Deterministic **Mulberry32 seed sharing** supporting custom `W×H` dimensions (`2×2` to `12×12`), move counter, live timer, **Undo**, **Reset**, header sound toggle, and Settings overlay.
 
-10. **Lights Out** (`lightsout/`)
+11. **Lights Out** (`lightsout/`)
     - Classic orthogonal toggle-matrix puzzle across `3×3`, `5×5`, and `7×7` grids.
     - Guaranteed-solvable scrambles, move counter, and an animated **Auto-Solve** demonstrator (unrewarded so XP stays earned).
 
-11. **Pixel Decode** (`pixeldecode/`)
+12. **Pixel Decode** (`pixeldecode/`)
     - Nonogram / Picross logic grids in `5×5` (Beginner), `8×8` (Standard), and `10×10` (Advanced) sizes.
     - Drag-painting, **Fill / `×`** mode toggle (plus right-click), row/column run-length clue validation (accepts valid alternate solutions), responsive mobile scrolling, and solved counter.
 
-12. **Synapse Flow** (`synapseflow/`)
+13. **Synapse Flow** (`synapseflow/`)
     - Classic sliding tile puzzle across `3×3`, `4×4`, and `5×5` grids.
     - Touch swipe, click, and **Arrow / WASD** keyboard controls, guaranteed-solvable shuffles, and grid-scaled XP rewards.
 
-### Arcade (4)
+### Arcade (8)
 
-13. **Cluster Purge** (`clusterpurge/`)
+14. **Cluster Purge** (`clusterpurge/`)
     - Physics-driven marble-popping arcade game powered by Matter.js with escalating level recipe targets and refill charges.
     - Large clusters spawn chain-reaction power-ups: **Bomb** (5+ cluster), **Laser** (7+ cluster), and **Rainbow** (9+ cluster), paired with synthesized audio, haptics, and particle FX.
 
-14. **Gem Rush** (`bejewelled/`)
+15. **Gem Rush** (`bejewelled/`)
     - Dual-mode Match-3 featuring **Classic Rush** (endless arcade high-score chase) and **Cyber Saga** (procedurally generated campaign with sculpted boards, move limits, 1–3 star ratings, Rush Finale bonus cascades, and rechargeable tactical boosters: Pulse Hammer, Cross Laser, and Quantum Shuffle).
     - **Special gems & obstacles**: **Multi-Match Shielded Gems (`×2` / `×3`)**, **Stasis Cages**, **1–2 HP Firewall Crates** (adjacent-match clear), **1–2 Layer Cryo Frost & Permafrost tiles**, **Data Core drops (`💎` → `▼`)**, **Chameleon shifting gems (`⟳`)**, and **Volatile Countdown Gems (`⏱`)**.
     - **7 craftable power gems & swap combos**: **2×2 Homing Seeker (`✦`)**, **Line H (`↔`)**, **Line V (`↕`)**, **Bomb (`💣`)**, **Cross (`✛`)**, **Color Core**, **6-Line Prism Ray (`⚡`)**, and **Mega Bomb (`☢`)**—plus direct **Power-Up + Power-Up swap super-combos**.
     - **Configurable FX & Animation Pacing**: Settings modal (`Snappy` / `Juicy FX` / `Cinematic`) applies across both modes, expanding animation frames and special effects (shockwave rings, dual-core beams, crackling lightning arcs, star sparkles, and smoother homing drones) while honoring Reduced Motion.
 
-15. **Signal Merge** (`signalmerge/`)
+16. **Neon Breaker** (`neonbreaker/`)
+    - Touch-drag, mouse, and keyboard brick breaker across procedural neon formations featuring standard, multi-hit armored, explosive chain-detonation, and indestructible steel bricks.
+    - Falling capsule power-ups (**Multi-Ball ×3**, **Wide Paddle**, **Twin Lasers**, **Fireball Pierce**, and **+1 Extra Life**), escalating combo multipliers, neon ball trails, shockwaves, and screen shake.
+
+17. **Orb Pop** (`orbpop/`)
+    - Hex-grid bubble shooter with touch/mouse drag-to-aim and live wall-bounce ricochet laser preview plus predicted landing reticle.
+    - Current/Next orb swap, 3+ cluster matching with colorblind-friendly inner core glyphs, ceiling-anchored BFS **Avalanche Drops** (`+100` each), rechargeable **Rainbow Wild** and **Plasma Bomb** power orbs, shot-counter ceiling pressure, and escalating multi-pattern stages.
+
+18. **Prism Drop** (`prismdrop/`)
+    - Peggle-style neon arcade across 6 procedural pegboard formations with real-gravity parabolic trajectory previews and sub-stepped elastic physics with anti-stuck safeguards.
+    - Clear every **Orange Fever Peg** (with climbing pentatonic chimes and dramatic last-peg slow-motion) to trigger **EXTREME FEVER!** and drop into bonus Fever Slots, plus selectable **Green Power Pegs** (**Multi-Ball**, **Prism Blast**, **Super Guide**), shifting **Purple 3× Bonus Peg**, and a moving bottom **Free-Ball Catcher**.
+
+19. **Signal Merge** (`signalmerge/`)
     - Neon 2048-style sliding node merger with smooth slide/merge transitions and coalesced per-move XP awards.
     - Touch swipe and **Arrow / WASD** keyboard support, persistent best score, and a **2048 milestone** toast & bonus XP celebration.
 
-16. **Tetraflow** (`tetris/`)
+20. **Star Vector** (`starvector/`)
+    - Touch-first neon vector Asteroids featuring a left virtual aim-and-thrust thumbstick, right Fire + **EMP Pulse** buttons, toggleable **Auto-Fire**, and full keyboard controls.
+    - Splitting vector asteroids across progressive waves, hostile UFO saucers, and collectible **Spread Shot** & **Shield** pickups with wrap-around space physics and invulnerability grace frames.
+
+21. **Tetraflow** (`tetris/`)
     - Modern falling-block stacker featuring Super Rotation System (**SRS**) wall kicks, **T-Spin** & **Back-to-Back** detection, **3-Piece Next Preview Queue**, tappable **Hold** slot, toggleable **Ghost Piece**, and toggleable **Cascade Mode**.
-    - Level progression with live progress bar and theme shifts, beveled glass-neon blocks, hard-drop beam trails, line-clear plasma sweeps & shockwaves, full direct board touch gestures (continuous drag, tap rotate, flick down drop, flick up hold), plus an ergonomic toggleable touch pad (**DAS/ARR**).
+    - Level progression with live progress bar and theme shifts, beveled glass-neon blocks, hard-drop beam trails, line-clear plasma sweeps & shockwaves, full direct board touch gestures (axis-locked anti-drift drop, continuous drag, tap rotate, flick up hold), plus an ergonomic toggleable touch pad (**DAS/ARR**).
 
 ### Calm & Focus (3)
 
-17. **Anxiety** (`anxiety3/`)
+22. **Anxiety** (`anxiety3/`)
     - Real-time block-matching puzzle built with React & TypeScript under steadily rising cognitive load.
     - Dedicated **Colorblind Shapes Mode** (distinct square, triangle, circle, and star glyphs overlaid on blocks), pause menu with Sound/Haptics/Colorblind toggles, `Esc` pause, and keyboard/touch controls.
 
-18. **Memory Pulse** (`memorypulse/`)
+23. **Memory Pulse** (`memorypulse/`)
     - Simon-style audio-visual sequence recall with 4 synthesized tonal pads and ramping tempo as rounds progress.
     - Persistent **PEAK** round record, quick `START` / `RESTART` control, and **1–4** / **Arrow key** keyboard shortcuts alongside touch/click play.
 
-19. **Minesweeper Zen** (`minesweeperzen/`)
+24. **Minesweeper Zen** (`minesweeperzen/`)
     - Focused proximity-deduction minesweeper with `Easy (8×8, 10 mines)`, `Medium (16×16, 40 mines)`, `Hard (30×16, 99 mines)`, and clamped `Custom` boards (`5–30` cols × `5–24` rows).
     - Guaranteed safe first click, fast BFS zero-cascade flood fill, number **chording**, **Sweep / Flag** mode toggle, right-click & long-press haptic flagging, and scrollable mobile boards.
 

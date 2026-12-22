@@ -535,6 +535,11 @@ body {
 .bg-tetris { background: radial-gradient(circle, #2a0066 0%, #03030c 82%); }
 .bg-geosnap { background: radial-gradient(circle, #005959 0%, #03030c 82%); }
 .bg-crossword { background: radial-gradient(circle, #36005e 0%, #03030c 82%); }
+.bg-arrowflow { background: linear-gradient(135deg, #003e52 0%, #2d004d 100%); }
+.bg-neonbreaker { background: linear-gradient(135deg, #00385e 0%, #4d0044 100%); }
+.bg-starvector { background: radial-gradient(circle, #003c59 0%, #03030c 82%); }
+.bg-orbpop { background: linear-gradient(135deg, #4b0052 0%, #003b5c 100%); }
+.bg-prismdrop { background: linear-gradient(135deg, #5c2400 0%, #3a005c 100%); }
 
 .card-content {
     padding: 0.95rem 1rem 1rem;
