@@ -2318,7 +2318,7 @@
         bindTapBtn('btnHardDrop', hardDrop);
         bindTapBtn('btnHold', holdSwap);
 
-        // --- Direct Board Touch / Pointer Gestures (Continuous Drag + Tap Rotate + Flick Drop/Hold) ---
+        // --- Direct Board Touch / Pointer Gestures (Axis-Locked Straight Drop + Anti-Drift Drag) ---
         let gesture = null;
 
         canvas.addEventListener('pointerdown', (e) => {
@@ -2335,20 +2335,67 @@
                 anchorY: e.clientY,
                 startTime: performance.now(),
                 cellPx,
+                lockAxis: null, // null | 'H' | 'V'
+                startPieceRef: activePiece,
+                startPieceX: activePiece.x,
                 movedCellsX: 0,
                 movedCellsY: 0,
+                hardDropped: false,
                 consumed: false
             };
         });
 
         canvas.addEventListener('pointermove', (e) => {
-            if (!gesture || e.pointerId !== gesture.id || !canControl()) return;
+            if (!gesture || e.pointerId !== gesture.id || gesture.hardDropped || !canControl()) return;
+            if (activePiece !== gesture.startPieceRef) { gesture = null; return; }
             e.preventDefault();
 
-            const stepX = gesture.cellPx * 0.85;
-            const stepY = gesture.cellPx * 0.85;
+            const totalDx = e.clientX - gesture.startX;
+            const totalDy = e.clientY - gesture.startY;
+            const absDx = Math.abs(totalDx);
+            const absDy = Math.abs(totalDy);
+            const dist = Math.hypot(totalDx, totalDy);
+            const elapsed = performance.now() - gesture.startTime;
 
-            // Continuous horizontal glide
+            // 1. Deadzone & strict axis lock so arched downward swipes never shift sideways
+            if (gesture.lockAxis === null) {
+                if (dist < 14) return;
+                if (absDy >= absDx * 1.1) {
+                    gesture.lockAxis = 'V';
+                    gesture.anchorY = e.clientY;
+                } else if (absDx >= Math.max(gesture.cellPx * 0.72, absDy * 1.45)) {
+                    gesture.lockAxis = 'H';
+                    gesture.anchorX = gesture.startX;
+                } else {
+                    return;
+                }
+            }
+
+            // 2. Vertical-locked gesture: horizontal movement is strictly blocked!
+            if (gesture.lockAxis === 'V') {
+                // Fast, decisive downward flick drops straight down immediately
+                if (totalDy >= Math.max(54, gesture.cellPx * 1.9) && elapsed < 150 && gesture.movedCellsY === 0) {
+                    gesture.hardDropped = true;
+                    gesture.consumed = true;
+                    hardDrop();
+                    return;
+                }
+
+                // Controlled slow downward drag -> straight-down soft drop cell-by-cell
+                if (elapsed >= 150) {
+                    const stepY = gesture.cellPx * 0.85;
+                    while (e.clientY - gesture.anchorY >= stepY) {
+                        softDrop(true);
+                        gesture.anchorY += stepY;
+                        gesture.movedCellsY++;
+                        gesture.consumed = true;
+                    }
+                }
+                return;
+            }
+
+            // 3. Horizontal-locked gesture: smooth cell-by-cell lateral glide (no accidental drops)
+            const stepX = gesture.cellPx * 0.85;
             while (e.clientX - gesture.anchorX >= stepX) {
                 moveRight();
                 gesture.anchorX += stepX;
@@ -2361,38 +2408,42 @@
                 gesture.movedCellsX++;
                 gesture.consumed = true;
             }
-
-            // Continuous downward soft-drop glide (only if moving clearly downward, not a quick flick)
-            if (performance.now() - gesture.startTime > 120) {
-                while (e.clientY - gesture.anchorY >= stepY) {
-                    softDrop(true);
-                    gesture.anchorY += stepY;
-                    gesture.movedCellsY++;
-                    gesture.consumed = true;
-                }
-            }
         });
 
         function finishGesture(e) {
             if (!gesture || e.pointerId !== gesture.id) return;
             const g = gesture;
             gesture = null;
-            if (!canControl()) return;
+            if (g.hardDropped || !canControl()) return;
+            if (activePiece !== g.startPieceRef) return;
 
             const dx = e.clientX - g.startX;
             const dy = e.clientY - g.startY;
             const dur = performance.now() - g.startTime;
 
-            // Fast flick down -> Hard Drop!
-            if (dy > 44 && dy > Math.abs(dx) * 1.4 && dur < 260 && g.movedCellsY <= 1) {
+            // Vertical-locked fast flick down -> Hard Drop straight down!
+            if (g.lockAxis === 'V' && dy >= 36 && dur < 300 && g.movedCellsY <= 1) {
                 hardDrop();
                 return;
             }
-            // Fast flick up -> Hold Swap!
-            if (dy < -44 && Math.abs(dy) > Math.abs(dx) * 1.4 && dur < 280) {
+
+            // Retroactive snap-back safety net: if an early thumb twitch locked 'H' and nudged 1 column
+            // right before a fast, steep downward flick, restore original X before hard dropping!
+            if (g.lockAxis === 'H' && dy >= 52 && dy >= Math.abs(dx) * 1.5 && dur < 260 && g.movedCellsX <= 1) {
+                const snapOffset = g.startPieceX - activePiece.x;
+                if (snapOffset !== 0 && !checkCollision(activePiece, snapOffset, 0)) {
+                    activePiece.x = g.startPieceX;
+                }
+                hardDrop();
+                return;
+            }
+
+            // Vertical-locked flick up -> Hold Swap!
+            if (g.lockAxis !== 'H' && dy <= -40 && Math.abs(dy) >= Math.abs(dx) * 1.25 && dur < 300) {
                 holdSwap();
                 return;
             }
+
             // Quick tap -> Rotate CW!
             if (!g.consumed && Math.hypot(dx, dy) < 16 && dur < 260) {
                 rotatePiece('CW');
