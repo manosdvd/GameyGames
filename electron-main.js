@@ -10,8 +10,11 @@ protocol.registerSchemesAsPrivileged([
 
 function createWindow () {
   const mainWindow = new BrowserWindow({
-    width: 1024,
-    height: 768,
+    width: 1280,
+    height: 800,
+    fullscreen: true,
+    autoHideMenuBar: true,
+    backgroundColor: '#03030c',
     webPreferences: {
       webSecurity: true, // Enabled web security strictly for production safety
       nodeIntegration: false,

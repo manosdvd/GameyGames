@@ -67,10 +67,11 @@ function initializeHeaderControls() {
 
     if (btnFullscreen) {
         const updateFs = () => {
-            const isFs = Boolean(document.fullscreenElement);
+            const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
             syncButton(btnFullscreen, isFs, 'fullscreen_exit', 'fullscreen');
         };
         document.addEventListener('fullscreenchange', updateFs);
+        document.addEventListener('webkitfullscreenchange', updateFs);
         btnFullscreen.addEventListener('click', () => {
             if (window.toggleFullscreen) window.toggleFullscreen();
         });

@@ -47,7 +47,8 @@
                 sound: true,
                 haptics: true,
                 scanlines: true,
-                reducedMotion: false
+                reducedMotion: false,
+                fullscreen: true
             };
             this.state = this.load();
             this.listeners = [];
@@ -372,19 +373,69 @@
     window.GlobalScore = new GlobalScoreManager();
 
     /**
-     * Opt-in Fullscreen helper (no longer hijacks first user interaction)
+     * Fullscreen manager — defaults ON across the hub and all games.
+     * Browsers require a user gesture to enter Fullscreen API mode, so we attempt on load
+     * (for runtimes that permit it) and automatically on the first gesture per page when enabled.
      */
-    window.toggleFullscreen = function () {
+    function isFullscreenActive() {
+        return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    }
+
+    function requestFullscreenNow() {
         try {
-            if (!document.fullscreenElement) {
-                if (document.documentElement.requestFullscreen) {
-                    document.documentElement.requestFullscreen().catch(() => {});
-                }
-            } else if (document.exitFullscreen) {
-                document.exitFullscreen().catch(() => {});
+            if (isFullscreenActive()) return;
+            const el = document.documentElement;
+            const fn = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+            if (typeof fn === 'function') {
+                const res = fn.call(el);
+                if (res && typeof res.catch === 'function') res.catch(() => {});
             }
         } catch (e) {}
+    }
+
+    function exitFullscreenNow() {
+        try {
+            const fn = document.exitFullscreen || document.webkitExitFullscreen || document.msExitFullscreen;
+            if (typeof fn === 'function') {
+                const res = fn.call(document);
+                if (res && typeof res.catch === 'function') res.catch(() => {});
+            }
+        } catch (e) {}
+    }
+
+    window.toggleFullscreen = function () {
+        if (isFullscreenActive()) {
+            window.GameSettings?.set('fullscreen', false);
+            exitFullscreenNow();
+        } else {
+            window.GameSettings?.set('fullscreen', true);
+            requestFullscreenNow();
+        }
     };
+
+    let autoFullscreenDone = false;
+    function tryAutoFullscreen(e) {
+        if (autoFullscreenDone) return;
+        if (window.GameSettings && !window.GameSettings.get().fullscreen) {
+            autoFullscreenDone = true;
+            return;
+        }
+        // Let the user click the fullscreen toggle button directly without double-triggering
+        if (e && e.target && typeof e.target.closest === 'function' && e.target.closest('#btnToggleFullscreen')) {
+            autoFullscreenDone = true;
+            return;
+        }
+        // Skip if already in fullscreen or native fullscreen PWA display mode
+        if (isFullscreenActive() || window.matchMedia?.('(display-mode: fullscreen)').matches) {
+            autoFullscreenDone = true;
+            return;
+        }
+        autoFullscreenDone = true;
+        requestFullscreenNow();
+    }
+
+    document.addEventListener('pointerdown', tryAutoFullscreen, { capture: true, passive: true });
+    document.addEventListener('keydown', tryAutoFullscreen, { capture: true, passive: true });
 
     /**
      * Light-dismiss fallback for native <dialog closedby="any">

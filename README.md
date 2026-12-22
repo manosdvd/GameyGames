@@ -38,7 +38,7 @@ Header quick-toggles persist across all 19 games (and sync across tabs via `stor
 - **Haptics** — centralized `GameSettings.vibrate()` helper honoring your mute preference.
 - **CRT Scanlines** — toggleable retro scanline overlay (`body.no-scanlines`).
 - **Reduced Motion** — respects both an in-app preference (`body.reduce-motion`) and system `@media (prefers-reduced-motion: reduce)`.
-- **Opt-In Fullscreen** — manual fullscreen toggle (never forced on load or input).
+- **Fullscreen by Default** — opens fullscreen automatically across the hub, all 19 games, installed PWAs (`display: fullscreen`), and Electron desktop builds, with a header toggle to exit or re-enter anytime.
 - **Modern UI Primitives** — native `<dialog>` modals with scroll containment and light-dismiss support (`window.attachDialogLightDismiss`), explicit `<label>` associations, global `:focus-visible` outlines, and `aria-live="polite"` toast notifications (`window.showNeuroToast`).
 
 ### Digital Wellbeing (`timeLimit.js`)
@@ -141,8 +141,8 @@ Header quick-toggles persist across all 19 games (and sync across tabs via `stor
     - Touch swipe and **Arrow / WASD** keyboard support, persistent best score, and a **2048 milestone** toast & bonus XP celebration.
 
 16. **Tetraflow** (`tetris/`)
-    - Modern falling-block stacker featuring Super Rotation System (**SRS**) wall kicks, **Hold** slot, toggleable **Ghost Piece**, and toggleable **Cascade Mode**.
-    - Progressive speed levels, pause controls (`P` / `Esc` + header Pause button), physical keyboard support, and a mobile touch pad with hold-to-repeat (**DAS/ARR**).
+    - Modern falling-block stacker featuring Super Rotation System (**SRS**) wall kicks, **T-Spin** & **Back-to-Back** detection, **3-Piece Next Preview Queue**, tappable **Hold** slot, toggleable **Ghost Piece**, and toggleable **Cascade Mode**.
+    - Level progression with live progress bar and theme shifts, beveled glass-neon blocks, hard-drop beam trails, line-clear plasma sweeps & shockwaves, full direct board touch gestures (continuous drag, tap rotate, flick down drop, flick up hold), plus an ergonomic toggleable touch pad (**DAS/ARR**).
 
 ### Calm & Focus (3)
 

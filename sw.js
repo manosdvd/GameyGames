@@ -1,4 +1,4 @@
-const CACHE_NAME = 'neuro-hub-v5';
+const CACHE_NAME = 'neuro-hub-v7';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
