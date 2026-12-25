@@ -1,4 +1,4 @@
-const CACHE_NAME = 'neuro-hub-v11';
+const CACHE_NAME = 'neuro-hub-v12';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
@@ -60,41 +60,77 @@ self.addEventListener('activate', event => {
   );
 });
 
-self.addEventListener('fetch', event => {
-  const requestUrl = new URL(event.request.url);
+// Heavy, rarely-changing payloads (multi-MB dictionaries, hashed Vite bundles): serve straight from cache
+// so phones don't re-download them in the background on every visit. A CACHE_NAME bump refreshes them.
+const CACHE_FIRST = [
+  /\/shared\/dict\/[a-z]\.json$/,
+  /\/shared\/dictionary(_meta|_rarity)?\.(js|json)$/,
+  /\/shared\/spelling_bee_words\.json$/,
+  /\/shared\/react18-umd\.min\.js$/,
+  /\/assets\/[^/]+-[A-Za-z0-9_-]{6,}\.(js|css)$/
+];
+const NETWORK_TIMEOUT_MS = 3500;
 
-  if (event.request.method !== 'GET' || requestUrl.origin !== self.location.origin) {
+const putInCache = (request, response) => {
+  if (response && response.status === 200 && response.type === 'basic') {
+    const copy = response.clone();
+    caches.open(CACHE_NAME).then(cache => cache.put(request, copy)).catch(() => {});
+  }
+  return response;
+};
+
+const offlinePage = request =>
+  caches.match(request).then(res => res || caches.match('./index.html')).then(res => res || caches.match('./'));
+
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  const requestUrl = new URL(request.url);
+
+  if (request.method !== 'GET' || requestUrl.origin !== self.location.origin) {
     return;
   }
 
-  event.respondWith(
-    caches.match(event.request).then(cachedResponse => {
-      if (cachedResponse) {
-        fetch(event.request)
-          .then(networkResponse => {
-            if (networkResponse && networkResponse.status === 200) {
-              caches.open(CACHE_NAME).then(cache => cache.put(event.request, networkResponse));
-            }
-          })
-          .catch(() => {});
-        return cachedResponse;
-      }
-
-      return fetch(event.request)
-        .then(networkResponse => {
-          if (!networkResponse || networkResponse.status !== 200 || networkResponse.type !== 'basic') {
-            return networkResponse;
-          }
-          const responseToCache = networkResponse.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(event.request, responseToCache));
-          return networkResponse;
+  // 1. Pages: network-first so deploys show up immediately; fall back to cache on flaky/slow mobile links.
+  const accept = request.headers.get('accept') || '';
+  if (request.mode === 'navigate' || accept.includes('text/html')) {
+    event.respondWith(new Promise(resolve => {
+      let settled = false;
+      const timer = setTimeout(() => {
+        caches.match(request).then(cached => {
+          if (cached && !settled) { settled = true; resolve(cached); }
+        });
+      }, NETWORK_TIMEOUT_MS);
+      fetch(request)
+        .then(response => {
+          putInCache(request, response);
+          if (!settled) { settled = true; clearTimeout(timer); resolve(response); }
         })
         .catch(() => {
-          const accept = event.request.headers.get('accept') || '';
-          if (accept.includes('text/html')) {
-            return caches.match('./index.html').then(res => res || caches.match('./'));
-          }
+          clearTimeout(timer);
+          if (!settled) { settled = true; resolve(offlinePage(request)); }
         });
+    }));
+    return;
+  }
+
+  // 2. Heavy data: cache-first, network only on miss.
+  if (CACHE_FIRST.some(re => re.test(requestUrl.pathname))) {
+    event.respondWith(
+      caches.match(request).then(cached => cached || fetch(request).then(res => putInCache(request, res)))
+    );
+    return;
+  }
+
+  // 3. Everything else: stale-while-revalidate.
+  event.respondWith(
+    caches.match(request).then(cachedResponse => {
+      const network = fetch(request).then(res => putInCache(request, res));
+      if (cachedResponse) {
+        network.catch(() => {});
+        return cachedResponse;
+      }
+      return network;
     })
   );
 });
+

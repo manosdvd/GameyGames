@@ -412,33 +412,40 @@ body {
 .cyber-card {
     text-decoration: none;
     color: inherit;
-    background: var(--cyber-glass-bg);
-    backdrop-filter: var(--cyber-glass-blur);
-    -webkit-backdrop-filter: var(--cyber-glass-blur);
+    background: rgba(10, 10, 31, 0.9);
     border: 1px solid rgba(0, 243, 255, 0.2);
     border-radius: var(--md-shape-corner-large);
     overflow: hidden;
-    transition: var(--transition-bounce);
+    transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275), border-color 0.2s ease, box-shadow 0.2s ease;
     position: relative;
     cursor: pointer;
     box-shadow: var(--cyber-glass-shadow);
     display: flex;
     flex-direction: column;
+    content-visibility: auto;
+    contain-intrinsic-size: 240px;
 }
 
 .cyber-card[hidden] {
     display: none;
 }
 
-.cyber-card:hover {
-    transform: translateY(-5px) scale(1.02);
-    box-shadow: 0 14px 30px rgba(0, 243, 255, 0.16), var(--cyber-glass-shadow);
-    border-color: var(--cyber-magenta);
+.cyber-card:active {
+    transform: scale(0.98);
+    border-color: var(--cyber-cyan);
 }
 
-.cyber-card:hover .card-title {
-    color: var(--cyber-magenta);
-    text-shadow: var(--neon-magenta-glow);
+@media (hover: hover) and (pointer: fine) {
+    .cyber-card:hover {
+        transform: translateY(-5px) scale(1.02);
+        box-shadow: 0 14px 30px rgba(0, 243, 255, 0.16), var(--cyber-glass-shadow);
+        border-color: var(--cyber-magenta);
+    }
+
+    .cyber-card:hover .card-title {
+        color: var(--cyber-magenta);
+        text-shadow: var(--neon-magenta-glow);
+    }
 }
 
 .card-media {

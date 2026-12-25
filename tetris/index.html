@@ -9,9 +9,12 @@
     <link rel="icon" href="../icons/icon-192.png">
     <script src="../shared/settings.js"></script>
     <script src="../timeLimit.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;800;900&family=Roboto:wght@300;400;500;700&display=swap">
     <link rel="stylesheet" href="../shared/theme.css">
     <link rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
     <style>
         :root {
             --bg-color: var(--cyber-bg, #03030c);
@@ -2057,8 +2060,6 @@
                 ctx.save();
                 ctx.globalAlpha = p.life;
                 ctx.fillStyle = p.color;
-                ctx.shadowColor = p.color;
-                ctx.shadowBlur = 6;
                 const r = p.size * p.life;
                 if (p.star) {
                     p.rot += 0.1 * dt;
@@ -2097,6 +2098,12 @@
 
         // --- Continuous 60/120fps Animation Loop (Always running so screen is alive on load!) ---
         function mainLoop(ts) {
+            if (document.hidden) {
+                lastFrameTs = 0;
+                lastDropTime = 0;
+                requestAnimationFrame(mainLoop);
+                return;
+            }
             if (!lastFrameTs) lastFrameTs = ts;
             const elapsedMs = Math.min(50, Math.max(4, ts - lastFrameTs));
             const dt = elapsedMs / 16.667;
@@ -2238,6 +2245,9 @@
         btnRestartOverlay.addEventListener('click', startNewGame);
         btnPause.addEventListener('click', () => {
             if (gamePhase === 'PLAYING' || gamePhase === 'PAUSED') togglePause();
+        });
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden && gamePhase === 'PLAYING') togglePause();
         });
 
         dHoldPanel.addEventListener('click', holdSwap);

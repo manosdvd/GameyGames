@@ -39,6 +39,131 @@ const copyRecursiveWithLog = (src, dest) => {
 
 const hasNodeModules = (dir) => fs.existsSync(path.join(dir, 'node_modules'));
 
+// Mobile perf: turn pages that compile JSX/Tailwind in the browser into static assets.
+// Each page is restored to its original markup if anything fails, so the build never breaks a game.
+const RUNTIME_PAGES = [
+    'wordle/index.html',
+    'spellingbee/index.html',
+    'anxiety3/index.html',
+    'anxiety3/dyslexia.html',
+    'anxiety3/discalculia.html'
+];
+const optimizeRuntimePages = (distDir, toolModules) => {
+    console.log('> Precompiling in-browser Babel/Tailwind pages for mobile...');
+    let esbuild = null;
+    try {
+        esbuild = require(path.join(toolModules, 'esbuild'));
+    } catch (e) {
+        console.warn('  ⚠️ esbuild unavailable; leaving in-browser Babel pages as-is');
+    }
+    const twBin = path.join(toolModules, '.bin', process.platform === 'win32' ? 'tailwindcss.cmd' : 'tailwindcss');
+    const hasTailwind = fs.existsSync(twBin);
+    if (!hasTailwind) console.warn('  ⚠️ tailwindcss CLI unavailable; leaving Tailwind CDN pages as-is');
+
+    let hasLocalReact = false;
+    if (esbuild) {
+        try {
+            const reactOutDir = path.join(distDir, 'shared');
+            fs.mkdirSync(reactOutDir, { recursive: true });
+            const reactOut = path.join(reactOutDir, 'react18-umd.min.js');
+            esbuild.buildSync({
+                stdin: {
+                    contents: `import React from 'react'; import * as ReactDOM from 'react-dom'; import * as ReactDOMClient from 'react-dom/client'; window.React = React; window.ReactDOM = Object.assign({}, ReactDOM, ReactDOMClient);`,
+                    resolveDir: path.dirname(toolModules),
+                    loader: 'js'
+                },
+                bundle: true,
+                minify: true,
+                format: 'iife',
+                target: 'es2019',
+                define: { 'process.env.NODE_ENV': '"production"' },
+                legalComments: 'none',
+                outfile: reactOut
+            });
+            hasLocalReact = fs.existsSync(reactOut);
+            if (hasLocalReact) {
+                console.log('  -> shared/react18-umd.min.js bundled locally for offline React pages');
+            }
+        } catch (e) {
+            console.warn(`  ⚠️ Could not bundle local React 18 (${e.message}); keeping unpkg.com script tags`);
+        }
+    }
+
+    const reactTagRe = /<script src="https:\/\/unpkg\.com\/react@18\/umd\/react\.(?:production\.min|development)\.js"><\/script>\s*<script src="https:\/\/unpkg\.com\/react-dom@18\/umd\/react-dom\.(?:production\.min|development)\.js"><\/script>/;
+
+    RUNTIME_PAGES.forEach(rel => {
+        const htmlPath = path.join(distDir, rel);
+        if (!fs.existsSync(htmlPath)) return;
+        const original = fs.readFileSync(htmlPath, 'utf8');
+        const dir = path.dirname(htmlPath);
+        const base = path.basename(rel, '.html');
+        const written = [];
+        let html = original;
+        try {
+            // 0. Replace unpkg React 18 UMD pair with single local deferred bundle
+            if (hasLocalReact && reactTagRe.test(html)) {
+                html = html.replace(reactTagRe, '<script defer src="../shared/react18-umd.min.js"></script>');
+            }
+
+            // A. JSX -> plain deferred script (deferred classic scripts keep global scope and run
+            //    right before DOMContentLoaded, matching when @babel/standalone would have run them).
+            if (esbuild && html.includes('<script type="text/babel">')) {
+                let index = 0;
+                html = html.replace(/<script type="text\/babel">([\s\S]*?)<\/script>/g, (_m, code) => {
+                    const out = esbuild.transformSync(code, {
+                        loader: 'jsx',
+                        jsxFactory: 'React.createElement',
+                        jsxFragment: 'React.Fragment',
+                        target: 'es2019',
+                        minify: true,
+                        legalComments: 'none'
+                    });
+                    const name = `${base}.app${index ? '-' + index : ''}.js`;
+                    index++;
+                    fs.writeFileSync(path.join(dir, name), out.code, 'utf8');
+                    written.push(name);
+                    return `<script defer src="${name}"></script>`;
+                });
+                html = html.replace(/\s*<script src="https:\/\/unpkg\.com\/@babel\/standalone\/babel\.min\.js"><\/script>/, '');
+            }
+
+            // B. Tailwind Play CDN -> static minified CSS linked at the end of <head>
+            //    (the CDN appends its <style> last, so cascade order is preserved).
+            const cdnTag = '<script src="https://cdn.tailwindcss.com"></script>';
+            if (hasTailwind && html.includes(cdnTag)) {
+                const cssName = `${base}.tw.css`;
+                const content = [htmlPath, ...written.map(n => path.join(dir, n))];
+                const assetsDir = path.join(dir, 'assets');
+                if (rel === 'anxiety3/index.html' && fs.existsSync(assetsDir)) {
+                    fs.readdirSync(assetsDir).filter(f => f.endsWith('.js')).forEach(f => content.push(path.join(assetsDir, f)));
+                }
+                const input = path.join(dir, `.${base}.tw.in.css`);
+                const config = path.join(dir, `.${base}.tw.config.js`);
+                fs.writeFileSync(input, '@tailwind base;\n@tailwind components;\n@tailwind utilities;\n', 'utf8');
+                fs.writeFileSync(config, `module.exports = { content: ${JSON.stringify(content)}, theme: { extend: {} }, plugins: [] };\n`, 'utf8');
+                try {
+                    execSync(`"${twBin}" -c "${config}" -i "${input}" -o "${path.join(dir, cssName)}" --minify`, { stdio: 'pipe' });
+                } finally {
+                    fs.rmSync(input, { force: true });
+                    fs.rmSync(config, { force: true });
+                }
+                written.push(cssName);
+                html = html.replace(/\s*<script src="https:\/\/cdn\.tailwindcss\.com"><\/script>/, '');
+                html = html.replace('</head>', `    <link rel="stylesheet" href="${cssName}">\n</head>`);
+            }
+
+            if (html !== original) {
+                fs.writeFileSync(htmlPath, html, 'utf8');
+                console.log(`  -> ${rel}: precompiled (${written.join(', ')})`);
+            }
+        } catch (e) {
+            console.warn(`  ⚠️ Could not precompile ${rel} (${e.message}); keeping runtime version`);
+            fs.writeFileSync(htmlPath, original, 'utf8');
+            written.forEach(n => fs.rmSync(path.join(dir, n), { force: true }));
+        }
+    });
+};
+
 // Main Build Process
 try {
     const distDir = path.join(__dirname, 'dist');
@@ -466,34 +591,70 @@ window.DefinitionManager = {
     dict: {}, // Cache of loaded letter chunks, e.g. { a: { apple: "...", ... } }
     meta: null,
     _loadingPromise: null,
+    // Builds a read-through view over the compact rarity file so callers can keep using
+    // meta[word]?.rarity without materialising ~300k objects (big parse + memory win on phones).
+    _buildMeta(compact) {
+        const rarity = new Map();
+        const buckets = compact.r || {};
+        for (const value in buckets) {
+            const r = parseFloat(value);
+            buckets[value].split(' ').forEach(w => { if (w) rarity.set(w, r); });
+        }
+        const extra = new Set((compact.x || '').split(' ').filter(Boolean));
+        const tags = compact.t || {};
+        const fallback = compact.d !== undefined ? compact.d : 1;
+        const overrides = new Map();
+        let lexicon = null;
+        const inLexicon = (w) => {
+            if (extra.has(w)) return true;
+            if (!lexicon) {
+                const src = window.LEXICON_WORDS;
+                lexicon = new Set(typeof src === 'string' ? src.toLowerCase().split(' ')
+                    : (src && typeof src === 'object' ? Object.keys(src).map(k => k.toLowerCase()) : []));
+            }
+            return lexicon.has(w);
+        };
+        const lookup = (key) => {
+            if (typeof key !== 'string') return undefined;
+            if (overrides.has(key)) return overrides.get(key);
+            if (rarity.has(key)) return { rarity: rarity.get(key), tags: tags[key] || [] };
+            if (inLexicon(key)) return { rarity: fallback, tags: tags[key] || [] };
+            return undefined;
+        };
+        return new Proxy({}, {
+            get: (_t, key) => lookup(key),
+            has: (_t, key) => lookup(key) !== undefined,
+            set: (_t, key, value) => { overrides.set(key, value); return true; }
+        });
+    },
     async load() {
         if (this.meta) return;
         if (this._loadingPromise) return this._loadingPromise;
         
-        this._loadingPromise = new Promise((resolve) => {
-            fetch('../shared/dictionary_meta.json')
+        this._loadingPromise = fetch('../shared/dictionary_rarity.json')
+            .then(res => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+            .then(data => { this.meta = this._buildMeta(data); })
+            .catch(() => fetch('../shared/dictionary_meta.json')
                 .then(res => res.json())
-                .then(data => {
-                    this.meta = data;
-                    resolve();
-                })
-                .catch(err => {
-                    console.error("Failed to load local dictionary meta:", err);
-                    this.meta = {};
-                    resolve();
-                });
-        });
+                .then(data => { this.meta = data; }))
+            .catch(err => {
+                console.error("Failed to load local dictionary meta:", err);
+                this.meta = {};
+            });
 
         return this._loadingPromise;
     },
+
     async getChunk(letter) {
         if (this.dict[letter]) return this.dict[letter];
         try {
             const res = await fetch(\`../shared/dict/\${letter}.json\`);
             const data = await res.json();
             this.dict[letter] = data.words || {};
-            if (!this.meta) this.meta = {};
-            Object.assign(this.meta, data.meta || {});
+            if (!this.meta) {
+                this.meta = {};
+                Object.assign(this.meta, data.meta || {});
+            }
             return this.dict[letter];
         } catch (e) {
             console.error(\`Failed to load chunk for letter \${letter}:\`, e);
@@ -569,6 +730,27 @@ window.DefinitionManager = {
     }
 };
 `;
+
+        // Compact rarity file for mobile: words at the default rarity (1) are implied by LEXICON_WORDS,
+        // so only the ~8% with real frequency data are stored, bucketed by exact rarity value.
+        {
+            const lexiconLower = new Set(lexiconArr.map(w => w.toLowerCase()));
+            const buckets = {};
+            const extra = [];
+            const tagsOut = {};
+            for (const [w, m] of Object.entries(dictionaryMeta)) {
+                if (m.tags && m.tags.length) tagsOut[w] = m.tags;
+                if (m.rarity === 1) {
+                    if (!lexiconLower.has(w)) extra.push(w);
+                    continue;
+                }
+                (buckets[m.rarity] = buckets[m.rarity] || []).push(w);
+            }
+            const compact = { v: 1, d: 1, r: {}, x: extra.join(' '), t: tagsOut };
+            for (const k of Object.keys(buckets)) compact.r[k] = buckets[k].join(' ');
+            fs.writeFileSync(path.join(__dirname, 'shared', 'dictionary_rarity.json'), JSON.stringify(compact), 'utf8');
+            console.log('  -> shared/dictionary_rarity.json compiled (compact rarity map for mobile)!');
+        }
 
         const jsContent = `window.COMMON_WORDS_SEED = "${commonArr.join(' ')}";\nwindow.WORDLE_WORDS = "${wordleArr.join(' ')}";\nwindow.LEXICON_WORDS = "${lexiconArr.join(' ')}";\n${managerScript}`;
         fs.writeFileSync(dictionaryPath, jsContent, 'utf8');
@@ -728,13 +910,21 @@ window.DefinitionManager = {
     // 9. Copy Shared Scripts/Assets
     console.log('> Copying Shared Assets...');
     copyRecursiveWithLog(path.join(__dirname, 'shared'), path.join(distDir, 'shared'));
+    // dictionary_compact.json (22 MB) is a build intermediate that no page fetches; keep it out of the deploy.
+    fs.rmSync(path.join(distDir, 'shared', 'dictionary_compact.json'), { force: true });
 
     // 10. Copy Shared Scripts
     if (fs.existsSync(path.join(__dirname, 'timeLimit.js'))) {
         fs.copyFileSync(path.join(__dirname, 'timeLimit.js'), path.join(distDir, 'timeLimit.js'));
     }
 
+    // 11. Mobile: precompile in-browser Babel + Tailwind Play CDN pages into static assets.
+    // @babel/standalone (~3 MB) and the Tailwind JIT runtime (MutationObserver on every DOM change)
+    // are the two heaviest costs on phones. Tools come from the cryptograms toolchain installed above.
+    optimizeRuntimePages(distDir, path.join(__dirname, 'cryptograms', 'node_modules'));
+
     console.log('\n✅ Build verification passed! Output is in /dist');
+
 
 } catch (error) {
     console.error('\n❌ Build Failed:', error.message);

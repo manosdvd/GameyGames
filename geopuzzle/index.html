@@ -7,11 +7,15 @@
     <meta name="viewport"
         content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>GeoSnap | NEURO_HUB</title>
+    <link rel="icon" href="../icons/icon-192.png">
     <script src="../timeLimit.js"></script>
     <script src="../shared/settings.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;800;900&family=Roboto:wght@300;400;500;700&display=swap">
     <link rel="stylesheet" href="../shared/theme.css">
     <link rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
     <style>
         :root {
             --bg-color: var(--cyber-bg);
@@ -574,7 +578,19 @@
             }
         }
 
+        // Idle when empty: one final clear, then no per-frame full-screen work until particles spawn.
+        let fxCleared = false;
         function animateParticles() {
+            if (document.hidden) {
+                requestAnimationFrame(animateParticles);
+                return;
+            }
+            if (particles.length === 0) {
+                if (!fxCleared) { ctx.clearRect(0, 0, canvas.width, canvas.height); fxCleared = true; }
+                requestAnimationFrame(animateParticles);
+                return;
+            }
+            fxCleared = false;
             ctx.clearRect(0, 0, canvas.width, canvas.height);
             for (let i = particles.length - 1; i >= 0; i--) {
                 const p = particles[i];

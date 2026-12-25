@@ -37,6 +37,16 @@
         }
     };
 
+    document.addEventListener('visibilitychange', () => {
+        const ctx = window.NeuroAudio && window.NeuroAudio._ctx;
+        if (!ctx || ctx.state === 'closed') return;
+        if (document.hidden && ctx.state === 'running') {
+            ctx.suspend().catch(() => {});
+        } else if (!document.hidden && ctx.state === 'suspended' && window.GameSettings?.get().sound) {
+            ctx.resume().catch(() => {});
+        }
+    });
+
     /**
      * Shared Settings Manager
      * Persists sound, haptics, scanlines, and reducedMotion preferences to localStorage.

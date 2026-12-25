@@ -842,6 +842,17 @@ export default function App() {
         return () => { delete window.__anxietyDebug; };
     }, []);
 
+    // Auto-pause when tab or app is backgrounded
+    useEffect(() => {
+        const onVis = () => {
+            if (document.hidden && gameStartedRef.current && !gameOverRef.current) {
+                setIsPaused(true);
+            }
+        };
+        document.addEventListener('visibilitychange', onVis);
+        return () => document.removeEventListener('visibilitychange', onVis);
+    }, []);
+
     const togglePause = () => setIsPaused(prev => !prev);
     const progress = Math.min(100, (levelScore / getThresholdForLevel(level)) * 100);
     const selectedPos = findBlockPos(board, selectedBlockId);

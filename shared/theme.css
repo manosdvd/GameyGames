@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;800;900&family=Roboto:wght@300;400;500;700&display=swap');
+/* Fonts (Orbitron/Roboto) are loaded via <link> in each page head to avoid a render-blocking @import chain. */
 
 :root {
     /* ==========================================================================
@@ -85,6 +85,21 @@
    GLOBAL STYLES & INTERACTION
    ========================================================================== */
 
+html {
+    overscroll-behavior: none;
+}
+
+button, a, [role="button"], input, select {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+    :root {
+        --cyber-glass-blur: blur(6px) saturate(130%);
+    }
+}
+
 body {
     background-color: var(--cyber-bg);
     background-image: 
@@ -109,6 +124,7 @@ body {
     pointer-events: none;
     z-index: 9999;
     opacity: 0.32;
+    contain: strict;
 }
 
 body.no-scanlines .scanlines {

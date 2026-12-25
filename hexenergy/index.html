@@ -6,11 +6,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>HexEnergy | NEURO_HUB</title>
+    <link rel="icon" href="../icons/icon-192.png">
     <script src="../timeLimit.js"></script>
     <script src="../shared/settings.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;800;900&family=Roboto:wght@300;400;500;700&display=swap">
     <link rel="stylesheet" href="../shared/theme.css">
     <link rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
     <style>
         :root {
             --bg-color: transparent;
@@ -1147,7 +1151,12 @@
             bgDrops = new Array(columns).fill(0).map(() => Math.random() * (bgCanvas.height / 20));
         }
 
-        function drawBg() {
+        let bgLastTs = 0;
+        function drawBg(ts) {
+            if (document.hidden) { requestAnimationFrame(drawBg); return; }
+            // Fixed ~60 Hz step: identical look at 60 Hz, half the work on 120 Hz phones.
+            if (ts !== undefined && ts - bgLastTs < 15) { requestAnimationFrame(drawBg); return; }
+            bgLastTs = ts || 0;
             bgCtx.fillStyle = 'rgba(5, 5, 5, 0.05)';
             bgCtx.fillRect(0, 0, bgCanvas.width, bgCanvas.height);
 

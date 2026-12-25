@@ -7,9 +7,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>Gem Rush | NEURO_HUB</title>
     <link rel="icon" type="image/png" href="../icons/icon-192.png">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
     <script src="../shared/settings.js"></script>
     <script src="../timeLimit.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;800;900&family=Roboto:wght@300;400;500;700&display=swap">
     <link rel="stylesheet" href="../shared/theme.css">
     <style>
         :root {
@@ -4393,7 +4396,23 @@
             ctx.fill();
         }
 
+        let fxCleared = false;
         function drawFX(ts) {
+            if (document.hidden) {
+                lastFxTs = 0;
+                requestAnimationFrame(drawFX);
+                return;
+            }
+            if (!screenFlash && rings.length === 0 && beams.length === 0 && drones.length === 0 && parts.length === 0) {
+                if (!fxCleared) {
+                    ctx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
+                    fxCleared = true;
+                }
+                lastFxTs = 0;
+                requestAnimationFrame(drawFX);
+                return;
+            }
+            fxCleared = false;
             if (!lastFxTs) lastFxTs = ts || performance.now();
             const now = ts || performance.now();
             const dt = Math.min(2.5, Math.max(0.25, (now - lastFxTs) / 16.667));

@@ -6,34 +6,70 @@ window.DefinitionManager = {
     dict: {}, // Cache of loaded letter chunks, e.g. { a: { apple: "...", ... } }
     meta: null,
     _loadingPromise: null,
+    // Builds a read-through view over the compact rarity file so callers can keep using
+    // meta[word]?.rarity without materialising ~300k objects (big parse + memory win on phones).
+    _buildMeta(compact) {
+        const rarity = new Map();
+        const buckets = compact.r || {};
+        for (const value in buckets) {
+            const r = parseFloat(value);
+            buckets[value].split(' ').forEach(w => { if (w) rarity.set(w, r); });
+        }
+        const extra = new Set((compact.x || '').split(' ').filter(Boolean));
+        const tags = compact.t || {};
+        const fallback = compact.d !== undefined ? compact.d : 1;
+        const overrides = new Map();
+        let lexicon = null;
+        const inLexicon = (w) => {
+            if (extra.has(w)) return true;
+            if (!lexicon) {
+                const src = window.LEXICON_WORDS;
+                lexicon = new Set(typeof src === 'string' ? src.toLowerCase().split(' ')
+                    : (src && typeof src === 'object' ? Object.keys(src).map(k => k.toLowerCase()) : []));
+            }
+            return lexicon.has(w);
+        };
+        const lookup = (key) => {
+            if (typeof key !== 'string') return undefined;
+            if (overrides.has(key)) return overrides.get(key);
+            if (rarity.has(key)) return { rarity: rarity.get(key), tags: tags[key] || [] };
+            if (inLexicon(key)) return { rarity: fallback, tags: tags[key] || [] };
+            return undefined;
+        };
+        return new Proxy({}, {
+            get: (_t, key) => lookup(key),
+            has: (_t, key) => lookup(key) !== undefined,
+            set: (_t, key, value) => { overrides.set(key, value); return true; }
+        });
+    },
     async load() {
         if (this.meta) return;
         if (this._loadingPromise) return this._loadingPromise;
         
-        this._loadingPromise = new Promise((resolve) => {
-            fetch('../shared/dictionary_meta.json')
+        this._loadingPromise = fetch('../shared/dictionary_rarity.json')
+            .then(res => { if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+            .then(data => { this.meta = this._buildMeta(data); })
+            .catch(() => fetch('../shared/dictionary_meta.json')
                 .then(res => res.json())
-                .then(data => {
-                    this.meta = data;
-                    resolve();
-                })
-                .catch(err => {
-                    console.error("Failed to load local dictionary meta:", err);
-                    this.meta = {};
-                    resolve();
-                });
-        });
+                .then(data => { this.meta = data; }))
+            .catch(err => {
+                console.error("Failed to load local dictionary meta:", err);
+                this.meta = {};
+            });
 
         return this._loadingPromise;
     },
+
     async getChunk(letter) {
         if (this.dict[letter]) return this.dict[letter];
         try {
             const res = await fetch(`../shared/dict/${letter}.json`);
             const data = await res.json();
             this.dict[letter] = data.words || {};
-            if (!this.meta) this.meta = {};
-            Object.assign(this.meta, data.meta || {});
+            if (!this.meta) {
+                this.meta = {};
+                Object.assign(this.meta, data.meta || {});
+            }
             return this.dict[letter];
         } catch (e) {
             console.error(`Failed to load chunk for letter ${letter}:`, e);
