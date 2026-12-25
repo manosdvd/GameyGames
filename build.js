@@ -721,6 +721,10 @@ window.DefinitionManager = {
     console.log('> Building Prism Drop...');
     copyRecursiveWithLog(path.join(__dirname, 'prismdrop'), path.join(distDir, 'prismdrop'));
 
+    // 8s. Build You Don't Know Squat (Static + Assets)
+    console.log('> Building You Don\'t Know Squat...');
+    copyRecursiveWithLog(path.join(__dirname, 'dontknowsquat'), path.join(distDir, 'dontknowsquat'));
+
     // 9. Copy Shared Scripts/Assets
     console.log('> Copying Shared Assets...');
     copyRecursiveWithLog(path.join(__dirname, 'shared'), path.join(distDir, 'shared'));

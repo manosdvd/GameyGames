@@ -45,7 +45,7 @@
             align-items: center;
             justify-content: space-between;
             gap: 8px;
-            padding: max(6px, env(safe-area-inset-top)) 10px 4px;
+            padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 4px max(10px, env(safe-area-inset-left));
             flex-shrink: 0;
             z-index: 20;
         }
@@ -102,13 +102,13 @@
         .nb-power-bar {
             width: 100%;
             max-width: 540px;
-            min-height: 24px;
+            min-height: 22px;
             display: flex;
             align-items: center;
             justify-content: center;
             gap: 6px;
             flex-wrap: wrap;
-            padding: 0 10px 4px;
+            padding: 0 10px 2px;
             flex-shrink: 0;
         }
 
@@ -132,7 +132,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 2px 8px max(8px, env(safe-area-inset-bottom));
+            padding: 2px 8px 4px;
         }
 
         .nb-board-shell {
@@ -151,6 +151,104 @@
             display: block;
             touch-action: none;
             cursor: none;
+        }
+
+        /* --- Dedicated Lower Finger Touch Track (keeps thumb clear of paddle!) --- */
+        .nb-touch-dock {
+            width: 100%;
+            max-width: 680px;
+            padding: 4px max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+            display: flex;
+            justify-content: center;
+            flex-shrink: 0;
+            z-index: 15;
+        }
+
+        .nb-touch-pad {
+            position: relative;
+            width: 100%;
+            max-width: 480px;
+            height: clamp(74px, 12.5dvh, 102px);
+            border-radius: 16px;
+            background: linear-gradient(180deg, rgba(8, 16, 40, 0.92) 0%, rgba(4, 7, 22, 0.96) 100%);
+            border: 1.5px solid rgba(0, 243, 255, 0.36);
+            box-shadow: inset 0 0 22px rgba(0, 243, 255, 0.08), 0 4px 18px rgba(0, 0, 0, 0.55);
+            touch-action: none;
+            cursor: ew-resize;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .nb-touch-pad.is-active {
+            border-color: rgba(0, 243, 255, 0.8);
+            box-shadow: inset 0 0 26px rgba(0, 243, 255, 0.18), 0 0 18px rgba(0, 243, 255, 0.22);
+        }
+
+        .nb-track-rail {
+            position: absolute;
+            left: 18px;
+            right: 18px;
+            top: 50%;
+            height: 4px;
+            margin-top: -2px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, rgba(0, 243, 255, 0.12), rgba(0, 243, 255, 0.42), rgba(0, 243, 255, 0.12));
+            pointer-events: none;
+        }
+
+        .nb-thumb-puck {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 72px;
+            height: 26px;
+            margin-top: -13px;
+            margin-left: -36px;
+            border-radius: 999px;
+            background: linear-gradient(180deg, rgba(0, 243, 255, 0.42), rgba(0, 243, 255, 0.16));
+            border: 2px solid #00f3ff;
+            box-shadow: 0 0 16px rgba(0, 243, 255, 0.5);
+            pointer-events: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .nb-thumb-puck::before,
+        .nb-thumb-puck::after {
+            content: '';
+            width: 3px;
+            height: 10px;
+            border-radius: 2px;
+            background: rgba(255, 255, 255, 0.78);
+        }
+
+        .nb-touch-hint {
+            position: absolute;
+            bottom: 6px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.56rem;
+            letter-spacing: 1.4px;
+            color: rgba(175, 232, 255, 0.65);
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+
+        .nb-touch-pad.has-moved .nb-touch-hint {
+            opacity: 0.28;
+        }
+
+        @media (pointer: fine) {
+            .nb-touch-pad {
+                height: 54px;
+            }
         }
 
         .nb-overlay {
@@ -176,6 +274,7 @@
             font-size: clamp(1.35rem, 5vw, 2rem);
             color: #fff;
             text-shadow: 0 0 18px rgba(0, 243, 255, 0.65);
+            text-wrap: balance;
         }
 
         .nb-overlay p {
@@ -184,6 +283,7 @@
             color: #bed4e8;
             line-height: 1.5;
             max-width: 30ch;
+            text-wrap: pretty;
         }
 
         .nb-btn {
@@ -209,6 +309,7 @@
             .nb-hud { padding: 4px 8px; gap: 6px; font-size: 0.62rem; }
             .nb-hud .val { font-size: 0.74rem; }
             .nb-icon-btn { width: 30px; height: 30px; }
+            .nb-touch-pad { height: 68px; }
         }
     </style>
 </head>
@@ -241,21 +342,32 @@
 
             <div class="nb-overlay" id="overlay">
                 <h1 id="ovTitle">NEON BREAKER</h1>
-                <p id="ovSub">Drag anywhere to glide your cyber paddle. Catch falling capsules for Multi-Ball, Lasers, Fireball &amp; Wide Shield!</p>
+                <p id="ovSub">Slide your finger in the bottom control track so you always have a clear view of the paddle. Catch capsules for Multi-Ball, Lasers, Fireball &amp; Wide Shield!</p>
                 <button type="button" class="nb-btn" id="btnAction">LAUNCH</button>
             </div>
         </div>
     </main>
 
+    <div class="nb-touch-dock">
+        <div class="nb-touch-pad" id="touchPad" role="slider" aria-label="Paddle slide control track" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+            <div class="nb-track-rail" aria-hidden="true"></div>
+            <div class="nb-thumb-puck" id="thumbPuck" aria-hidden="true"></div>
+            <span class="nb-touch-hint" aria-hidden="true">&#9664; SLIDE FINGER HERE &bull; RELEASE TO LAUNCH &#9654;</span>
+        </div>
+    </div>
+
     <script>
         // Logical canvas coordinate space (2:3 portrait-friendly arcade proportion)
         const W = 480;
         const H = 720;
+        const DRAIN_Y = H - 14;
 
         const canvas = document.getElementById('gameCanvas');
         const ctx = canvas.getContext('2d');
         const stage = document.getElementById('stage');
         const boardShell = document.getElementById('boardShell');
+        const touchPad = document.getElementById('touchPad');
+        const thumbPuck = document.getElementById('thumbPuck');
         const overlay = document.getElementById('overlay');
         const ovTitle = document.getElementById('ovTitle');
         const ovSub = document.getElementById('ovSub');
@@ -324,7 +436,8 @@
         let lives = 3;
         let combo = 0;
 
-        let paddle = { x: W / 2, y: H - 52, w: 102, baseW: 102, h: 15, targetX: W / 2 };
+        // Elevated paddle (y = H - 74) for crisp breathing room above the drain & dedicated finger track below!
+        let paddle = { x: W / 2, y: H - 74, w: 102, baseW: 102, h: 15, targetX: W / 2 };
         let balls = [];
         let bricks = [];
         let powerups = [];
@@ -335,25 +448,46 @@
 
         let timers = { wide: 0, laser: 0, fire: 0, laserCd: 0 };
         let shakeTime = 0, shakeMag = 0;
+        let drainFlash = 0;
         let lastTs = 0;
         let keys = { left: false, right: false };
+        let isTouchDragging = false;
+        let activeDragPointerId = null;
 
         function layoutBoard() {
             const r = stage.getBoundingClientRect();
             const availW = Math.max(200, r.width - 8);
-            const availH = Math.max(300, r.height - 6);
+            const availH = Math.max(240, r.height - 6);
             let h = availH;
             let w = h * (W / H);
             if (w > availW) { w = availW; h = w * (H / W); }
             w = Math.floor(w); h = Math.floor(h);
             boardShell.style.width = `${w}px`;
             boardShell.style.height = `${h}px`;
+            // Match touch pad max-width comfortably to board (never narrower than 280px on phones)
+            touchPad.style.maxWidth = `${Math.max(w, Math.min(availW, 440))}px`;
             const dpr = Math.min(window.devicePixelRatio || 1, 2);
             canvas.width = Math.round(w * dpr);
             canvas.height = Math.round(h * dpr);
+            syncThumbPuck();
         }
         if (window.ResizeObserver) new ResizeObserver(layoutBoard).observe(stage);
         window.addEventListener('resize', layoutBoard);
+
+        function syncThumbPuck() {
+            const pct = Math.max(0, Math.min(1, paddle.x / W));
+            const padW = touchPad.clientWidth || 300;
+            const puckW = 72;
+            const edgePad = 14;
+            const travel = Math.max(0, padW - puckW - edgePad * 2);
+            const px = edgePad + pct * travel + puckW / 2;
+            thumbPuck.style.left = `${px.toFixed(1)}px`;
+            touchPad.setAttribute('aria-valuenow', String(Math.round(pct * 100)));
+
+            const padColor = timers.laser > 0 ? '#ff2ae0' : timers.wide > 0 ? '#00ff9d' : '#00f3ff';
+            thumbPuck.style.borderColor = padColor;
+            thumbPuck.style.boxShadow = `0 0 16px ${padColor}88`;
+        }
 
         function spawnParticles(x, y, color, count = 10, scale = 1) {
             const n = isReducedMotion() ? Math.min(3, count) : count;
@@ -391,19 +525,18 @@
             const gap = 6;
             const bw = (W - padX * 2 - gap * (cols - 1)) / cols;
             const bh = 22;
-            const topY = 66;
+            const topY = 58;
             const pattern = (lvl - 1) % 6;
 
             for (let r = 0; r < rows; r++) {
                 for (let c = 0; c < cols; c++) {
-                    // Sculpt interesting geometric layouts
                     const cx = Math.abs(c - (cols - 1) / 2);
                     const cy = Math.abs(r - (rows - 1) / 2);
-                    if (pattern === 1 && (r + c) % 2 === 1 && r > 0 && r < rows - 1) continue; // Checkerboard
-                    if (pattern === 2 && cx + cy > (cols / 2) + 0.6) continue; // Diamond
-                    if (pattern === 3 && (c === 3 || c === 4) && r >= 1 && r <= rows - 2) continue; // Twin Towers
-                    if (pattern === 4 && r === 2 && c >= 2 && c <= 5) continue; // Vault Bay
-                    if (pattern === 5 && (cx < 1.2 && cy < 1.1)) continue; // Hollow Core
+                    if (pattern === 1 && (r + c) % 2 === 1 && r > 0 && r < rows - 1) continue;
+                    if (pattern === 2 && cx + cy > (cols / 2) + 0.6) continue;
+                    if (pattern === 3 && (c === 3 || c === 4) && r >= 1 && r <= rows - 2) continue;
+                    if (pattern === 4 && r === 2 && c >= 2 && c <= 5) continue;
+                    if (pattern === 5 && (cx < 1.2 && cy < 1.1)) continue;
 
                     let hp = 1;
                     let kind = 'NORMAL';
@@ -506,7 +639,6 @@
                     window.GameSettings?.vibrate(10);
                 }
 
-                // Drop power-up capsule (~22% chance)
                 if (Math.random() < 0.22 && powerups.length < 4) {
                     const pick = POWER_TYPES[Math.floor(Math.random() * POWER_TYPES.length)];
                     powerups.push({ x: cx, y: cy, vy: 2.7, w: 34, h: 18, ...pick });
@@ -550,7 +682,6 @@
         }
 
         function stepSimulation(dt, elapsedSec) {
-            // Timers
             let hudDirty = false;
             for (const k of ['wide', 'laser', 'fire']) {
                 if (timers[k] > 0) {
@@ -560,6 +691,7 @@
                 }
             }
             if (hudDirty) updateHUD();
+            if (drainFlash > 0) drainFlash = Math.max(0, drainFlash - 0.045 * dt);
 
             const targetW = timers.wide > 0 ? 152 : paddle.baseW;
             paddle.w += (targetW - paddle.w) * Math.min(1, 0.2 * dt);
@@ -567,7 +699,8 @@
             if (keys.left) paddle.targetX -= 8.5 * dt;
             if (keys.right) paddle.targetX += 8.5 * dt;
             paddle.targetX = Math.max(paddle.w / 2 + 6, Math.min(W - paddle.w / 2 - 6, paddle.targetX));
-            paddle.x += (paddle.targetX - paddle.x) * Math.min(1, 0.42 * dt);
+            paddle.x += (paddle.targetX - paddle.x) * Math.min(1, 0.48 * dt);
+            syncThumbPuck();
 
             // Auto-fire lasers when Laser buff active
             if (timers.laser > 0 && balls.some(b => !b.stuck)) {
@@ -605,7 +738,7 @@
                 }
             }
 
-            // Update Balls (sub-stepped for crisp zero-tunneling collision!)
+            // Update Balls
             const fireActive = timers.fire > 0;
             for (let bi = balls.length - 1; bi >= 0; bi--) {
                 const b = balls[bi];
@@ -626,12 +759,11 @@
                     b.x += b.vx * sDt;
                     b.y += b.vy * sDt;
 
-                    // Walls
                     if (b.x - b.r < 4) { b.x = 4 + b.r; b.vx = Math.abs(b.vx); playSound('wall'); }
                     else if (b.x + b.r > W - 4) { b.x = W - 4 - b.r; b.vx = -Math.abs(b.vx); playSound('wall'); }
                     if (b.y - b.r < 4) { b.y = 4 + b.r; b.vy = Math.abs(b.vy); playSound('wall'); }
 
-                    if (b.y - b.r > H + 10) { fellOut = true; break; }
+                    if (b.y - b.r > H + 6) { fellOut = true; break; }
 
                     // Paddle collision
                     if (b.vy > 0 &&
@@ -667,7 +799,10 @@
                     }
                 }
 
-                if (fellOut) balls.splice(bi, 1);
+                if (fellOut) {
+                    drainFlash = 1.0;
+                    balls.splice(bi, 1);
+                }
             }
 
             // All balls lost -> lose a life
@@ -690,7 +825,7 @@
                 return;
             }
 
-            // Check Level Clear (all non-steel bricks cleared!)
+            // Check Level Clear
             const breakableLeft = bricks.some(br => br.hp > 0 && br.kind !== 'STEEL');
             if (!breakableLeft) {
                 playSound('win');
@@ -733,6 +868,37 @@
             for (let x = 40; x < W; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
             for (let y = 40; y < H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
 
+            // Subtle Paddle Rail & Bottom Drain Laser Zone
+            ctx.save();
+            ctx.strokeStyle = 'rgba(0, 243, 255, 0.14)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(14, paddle.y);
+            ctx.lineTo(W - 14, paddle.y);
+            ctx.stroke();
+
+            // Drain floor line below the elevated paddle
+            ctx.strokeStyle = drainFlash > 0
+                ? `rgba(255, 59, 107, ${0.45 + drainFlash * 0.55})`
+                : 'rgba(255, 59, 107, 0.28)';
+            ctx.setLineDash([8, 8]);
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(12, DRAIN_Y);
+            ctx.lineTo(W - 12, DRAIN_Y);
+            ctx.stroke();
+            ctx.restore();
+
+            // Vertical optical tether from bottom touch track up to paddle
+            const padColor = timers.laser > 0 ? '#ff2ae0' : timers.wide > 0 ? '#00ff9d' : '#00f3ff';
+            ctx.save();
+            const beamGrad = ctx.createLinearGradient(paddle.x, paddle.y + paddle.h / 2, paddle.x, H);
+            beamGrad.addColorStop(0, isTouchDragging ? padColor + '55' : padColor + '24');
+            beamGrad.addColorStop(1, padColor + '08');
+            ctx.fillStyle = beamGrad;
+            ctx.fillRect(paddle.x - paddle.w * 0.28, paddle.y + paddle.h / 2, paddle.w * 0.56, H - (paddle.y + paddle.h / 2));
+            ctx.restore();
+
             // Bricks
             for (const br of bricks) {
                 if (br.hp <= 0) continue;
@@ -746,11 +912,9 @@
                 ctx.fill();
                 ctx.shadowBlur = 0;
 
-                // Top specular strip
                 ctx.fillStyle = 'rgba(255,255,255,0.38)';
                 ctx.fillRect(br.x + 3, br.y + 2, br.w - 6, 4);
 
-                // Armor / Bomb marker
                 if (br.kind === 'ARMOR' && br.hp > 1) {
                     ctx.fillStyle = '#050814';
                     ctx.font = '900 11px Orbitron, sans-serif';
@@ -799,7 +963,6 @@
 
             // Paddle
             ctx.save();
-            const padColor = timers.laser > 0 ? '#ff2ae0' : timers.wide > 0 ? '#00ff9d' : '#00f3ff';
             ctx.shadowColor = padColor;
             ctx.shadowBlur = 16;
             ctx.fillStyle = padColor;
@@ -889,8 +1052,8 @@
                 ctx.save();
                 ctx.font = '700 13px Orbitron, sans-serif';
                 ctx.textAlign = 'center';
-                ctx.fillStyle = 'rgba(200, 240, 255, 0.8)';
-                ctx.fillText('TAP OR PRESS SPACE TO LAUNCH', W / 2, H - 96);
+                ctx.fillStyle = 'rgba(200, 240, 255, 0.85)';
+                ctx.fillText('SLIDE BELOW & RELEASE OR SPACE TO LAUNCH', W / 2, H - 122);
                 ctx.restore();
             }
 
@@ -898,25 +1061,71 @@
             requestAnimationFrame(render);
         }
 
-        // --- Controls (Touch Drag + Mouse Move + Keyboard) ---
-        function pointerToLogicalX(clientX) {
-            const r = canvas.getBoundingClientRect();
-            return ((clientX - r.left) / r.width) * W;
+        // --- Controls (Dedicated Bottom Touch Track + Direct Canvas + Mouse + Keyboard) ---
+        function mapClientXToPaddle(clientX, rect, edgeInset = 0) {
+            const usableW = Math.max(40, rect.width - edgeInset * 2);
+            const norm = Math.max(0, Math.min(1, (clientX - (rect.left + edgeInset)) / usableW));
+            const minX = paddle.w / 2 + 6;
+            const maxX = W - paddle.w / 2 - 6;
+            return minX + norm * (maxX - minX);
         }
 
+        // Dedicated Bottom Finger Track (ergonomic inset so thumbs hit both walls easily!)
+        touchPad.addEventListener('pointerdown', (e) => {
+            if (phase !== 'PLAYING') return;
+            e.preventDefault();
+            activeDragPointerId = e.pointerId;
+            isTouchDragging = true;
+            touchPad.classList.add('is-active', 'has-moved');
+            try { touchPad.setPointerCapture(e.pointerId); } catch (_) {}
+            paddle.targetX = mapClientXToPaddle(e.clientX, touchPad.getBoundingClientRect(), 20);
+        });
+
+        touchPad.addEventListener('pointermove', (e) => {
+            if (phase !== 'PLAYING') return;
+            if (isTouchDragging && e.pointerId === activeDragPointerId) {
+                e.preventDefault();
+                paddle.targetX = mapClientXToPaddle(e.clientX, touchPad.getBoundingClientRect(), 20);
+            }
+        });
+
+        ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => {
+            touchPad.addEventListener(ev, (e) => {
+                if (e.pointerId !== activeDragPointerId) return;
+                if (ev === 'pointerup' && phase === 'PLAYING') {
+                    launchStuckBalls();
+                }
+                isTouchDragging = false;
+                activeDragPointerId = null;
+                touchPad.classList.remove('is-active');
+            });
+        });
+
+        // Canvas pointer support (Mouse hover/click + fallback touch drag anywhere on board)
         canvas.addEventListener('pointerdown', (e) => {
             if (phase !== 'PLAYING') return;
             e.preventDefault();
+            activeDragPointerId = e.pointerId;
+            isTouchDragging = true;
             try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
-            paddle.targetX = pointerToLogicalX(e.clientX);
-            launchStuckBalls();
+            paddle.targetX = mapClientXToPaddle(e.clientX, canvas.getBoundingClientRect(), 0);
+            if (e.pointerType === 'mouse') launchStuckBalls();
         });
 
         canvas.addEventListener('pointermove', (e) => {
             if (phase !== 'PLAYING') return;
-            if (e.pointerType === 'mouse' || e.buttons > 0) {
-                paddle.targetX = pointerToLogicalX(e.clientX);
+            if (e.pointerType === 'mouse' || (isTouchDragging && e.pointerId === activeDragPointerId)) {
+                paddle.targetX = mapClientXToPaddle(e.clientX, canvas.getBoundingClientRect(), 0);
             }
+        });
+
+        ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => {
+            canvas.addEventListener(ev, (e) => {
+                if (e.pointerId !== activeDragPointerId) return;
+                if (ev === 'pointerup' && phase === 'PLAYING') launchStuckBalls();
+                isTouchDragging = false;
+                activeDragPointerId = null;
+            });
         });
 
         window.addEventListener('keydown', (e) => {
@@ -944,6 +1153,7 @@
             phase = 'PLAYING';
             pauseIcon.textContent = 'pause';
             overlay.hidden = true;
+            syncThumbPuck();
             playSound('power');
         }
 
@@ -977,6 +1187,22 @@
             });
             btnSound.addEventListener('click', () => window.GameSettings.toggle('sound'));
         }
+
+        // Verification debug hook
+        window.__neonBreakerDebug = () => {
+            const cRect = canvas.getBoundingClientRect();
+            const padRect = touchPad.getBoundingClientRect();
+            const paddleScreenY = cRect.top + (paddle.y / H) * cRect.height;
+            return {
+                phase, level, score, lives,
+                paddleX: Math.round(paddle.x),
+                paddleScreenY: Math.round(paddleScreenY),
+                touchPadTop: Math.round(padRect.top),
+                touchPadHeight: Math.round(padRect.height),
+                fingerCenterClearancePx: Math.round((padRect.top + padRect.height / 2) - paddleScreenY),
+                balls: balls.map(b => ({ stuck: b.stuck, x: Math.round(b.x), y: Math.round(b.y) }))
+            };
+        };
 
         layoutBoard();
         buildLevel(1);

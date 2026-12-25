@@ -1,0 +1,2326 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta name="game-id" content="dontknowsquat">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>You Don't Know Squat | NEURO_HUB</title>
+    <link rel="icon" href="../icons/icon-192.png">
+    <script src="../shared/settings.js"></script>
+    <script src="../timeLimit.js"></script>
+    <link rel="stylesheet" href="../shared/theme.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Bangers&family=Orbitron:wght@600;800;900&family=Space+Grotesk:wght@500;700&display=swap">
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        :root {
+            --sq-yellow: #ffe600;
+            --sq-pink: #ff1e9c;
+            --sq-cyan: #00f0ff;
+            --sq-green: #00ff88;
+            --sq-red: #ff3355;
+            --sq-bg: #070514;
+            --sq-card: #120d29;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            background: var(--sq-bg);
+            color: #f4f7ff;
+            font-family: 'Space Grotesk', system-ui, sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+
+        /* Rotating retro-MTV comic stage sunburst */
+        .sq-sunburst {
+            position: fixed;
+            inset: -50%;
+            width: 200%;
+            height: 200%;
+            background: repeating-conic-gradient(
+                from 0deg,
+                rgba(255, 30, 156, 0.055) 0deg 12deg,
+                transparent 12deg 24deg,
+                rgba(0, 240, 255, 0.045) 24deg 36deg,
+                transparent 36deg 48deg
+            );
+            animation: sqSpinSlow 46s linear infinite;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .sq-sunburst.fever {
+            background: repeating-conic-gradient(
+                from 0deg,
+                rgba(255, 230, 0, 0.13) 0deg 10deg,
+                rgba(255, 30, 156, 0.11) 10deg 20deg,
+                rgba(0, 240, 255, 0.09) 20deg 30deg
+            );
+            animation-duration: 9s;
+        }
+
+        @keyframes sqSpinSlow {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        #fxCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 60;
+        }
+
+        /* --- Header --- */
+        header.sq-header {
+            position: relative;
+            z-index: 20;
+            width: 100%;
+            max-width: 820px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 4px max(10px, env(safe-area-inset-left));
+            flex-shrink: 0;
+        }
+
+        .sq-header .back-btn {
+            padding: 6px 10px;
+            font-size: 0.72rem;
+            white-space: nowrap;
+            touch-action: manipulation;
+        }
+
+        .sq-round-pill {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.72rem;
+            font-weight: 900;
+            letter-spacing: 1px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            background: rgba(18, 13, 41, 0.9);
+            border: 1.5px solid rgba(255, 230, 0, 0.55);
+            color: var(--sq-yellow);
+            white-space: nowrap;
+        }
+
+        .sq-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .sq-icon-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 9px;
+            border: 1.5px solid rgba(0, 240, 255, 0.35);
+            background: rgba(18, 13, 41, 0.9);
+            color: var(--sq-cyan);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            padding: 0;
+            touch-action: manipulation;
+        }
+
+        /* --- Player Scoreboard Strip --- */
+        .sq-scoreboard {
+            position: relative;
+            z-index: 18;
+            width: 100%;
+            max-width: 780px;
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            padding: 2px 10px 4px;
+            flex-shrink: 0;
+        }
+
+        .sq-scoreboard[hidden] { display: none; }
+
+        .sq-player-card {
+            flex: 1;
+            max-width: 240px;
+            background: rgba(16, 12, 38, 0.92);
+            border: 2px solid rgba(255, 255, 255, 0.16);
+            border-radius: 12px;
+            padding: 5px 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        .sq-player-card.active {
+            border-color: var(--sq-yellow);
+            box-shadow: 0 0 18px rgba(255, 230, 0, 0.4);
+            transform: translateY(-2px) scale(1.02);
+        }
+
+        .sq-player-card.screwed {
+            border-color: var(--sq-red);
+            box-shadow: 0 0 20px rgba(255, 51, 85, 0.55);
+        }
+
+        .sq-p-name {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.65rem;
+            font-weight: 800;
+            letter-spacing: 0.8px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .sq-p-cash {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.92rem;
+            font-weight: 900;
+            color: var(--sq-green);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .sq-p-cash.negative { color: var(--sq-red); }
+
+        /* --- Main Stage --- */
+        main.sq-stage {
+            position: relative;
+            z-index: 10;
+            flex: 1;
+            min-height: 0;
+            width: 100%;
+            max-width: 780px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 4px 12px max(10px, env(safe-area-inset-bottom));
+            overflow-y: auto;
+        }
+
+        .sq-screen {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+        }
+
+        .sq-screen[hidden] { display: none; }
+
+        /* --- Title Marquee Screen --- */
+        .sq-logo-wrap {
+            text-align: center;
+            transform: rotate(-2deg);
+            margin-bottom: 2px;
+        }
+
+        .sq-logo-kicker {
+            display: inline-block;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.68rem;
+            font-weight: 900;
+            letter-spacing: 2px;
+            padding: 3px 12px;
+            border-radius: 999px;
+            background: var(--sq-pink);
+            color: #fff;
+            box-shadow: 3px 3px 0 #000;
+            margin-bottom: 6px;
+        }
+
+        .sq-logo {
+            margin: 0;
+            font-family: 'Bangers', 'Orbitron', sans-serif;
+            font-size: clamp(2.4rem, 10vw, 4.4rem);
+            line-height: 0.92;
+            letter-spacing: 2.5px;
+            color: var(--sq-yellow);
+            text-shadow: 4px 4px 0 var(--sq-pink), 7px 7px 0 #000;
+        }
+
+        .sq-tagline {
+            margin: 6px auto 0;
+            max-width: 38ch;
+            font-size: 0.88rem;
+            color: #d6e4ff;
+            text-align: center;
+            line-height: 1.45;
+            text-wrap: pretty;
+        }
+
+        .sq-setup-panel {
+            width: 100%;
+            max-width: 480px;
+            background: rgba(18, 13, 41, 0.94);
+            border: 2.5px solid var(--sq-cyan);
+            border-radius: 18px;
+            padding: 14px 16px;
+            box-shadow: 6px 6px 0 rgba(0, 240, 255, 0.25);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .sq-toggle-label {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.64rem;
+            font-weight: 800;
+            letter-spacing: 1.2px;
+            color: var(--sq-cyan);
+            margin-bottom: 5px;
+            text-transform: uppercase;
+        }
+
+        .sq-seg-row {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+
+        .sq-seg-row.three {
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        .sq-seg-btn {
+            padding: 9px 10px;
+            min-height: 44px;
+            border-radius: 10px;
+            border: 2px solid rgba(255, 255, 255, 0.16);
+            background: rgba(8, 6, 22, 0.85);
+            color: #c5d4f0;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.68rem;
+            font-weight: 800;
+            cursor: pointer;
+            touch-action: manipulation;
+            transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+        }
+
+        .sq-seg-btn.selected {
+            border-color: var(--sq-yellow);
+            background: rgba(255, 230, 0, 0.16);
+            color: var(--sq-yellow);
+            box-shadow: 0 0 14px rgba(255, 230, 0, 0.22);
+        }
+
+        .sq-seg-btn:active { transform: scale(0.96); }
+
+        .sq-primary-cta {
+            width: 100%;
+            min-height: 52px;
+            border-radius: 14px;
+            border: 3px solid #000;
+            background: linear-gradient(135deg, var(--sq-yellow), #ff9e00);
+            color: #090616;
+            font-family: 'Bangers', 'Orbitron', sans-serif;
+            font-size: 1.55rem;
+            letter-spacing: 2px;
+            box-shadow: 5px 5px 0 var(--sq-pink);
+            cursor: pointer;
+            touch-action: manipulation;
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
+        }
+
+        .sq-primary-cta:active {
+            transform: translate(2px, 2px);
+            box-shadow: 2px 2px 0 var(--sq-pink);
+        }
+
+        .sq-meta-line {
+            display: flex;
+            justify-content: center;
+            gap: 14px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.66rem;
+            color: rgba(214, 228, 255, 0.72);
+        }
+
+        /* --- Kinetic Interstitial Number / Sponsor Card --- */
+        .sq-interstitial {
+            width: 100%;
+            max-width: 560px;
+            text-align: center;
+            padding: 20px 14px;
+            cursor: pointer;
+        }
+
+        .sq-big-num {
+            font-family: 'Bangers', 'Orbitron', sans-serif;
+            font-size: clamp(4.5rem, 20vw, 8.5rem);
+            line-height: 0.9;
+            color: var(--sq-yellow);
+            text-shadow: 6px 6px 0 var(--sq-pink), 10px 10px 0 #000;
+            letter-spacing: 4px;
+        }
+
+        .sq-inter-tag {
+            display: inline-block;
+            margin-top: 8px;
+            padding: 6px 18px;
+            border-radius: 999px;
+            background: var(--sq-cyan);
+            color: #060412;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.85rem;
+            font-weight: 900;
+            letter-spacing: 1.5px;
+            box-shadow: 4px 4px 0 #000;
+            transform: rotate(-1.5deg);
+        }
+
+        .sq-inter-sub {
+            margin: 14px auto 0;
+            max-width: 34ch;
+            font-size: 1rem;
+            font-weight: 700;
+            color: #fff;
+            text-wrap: balance;
+        }
+
+        .sq-sponsor-box {
+            background: linear-gradient(135deg, #1b0f3b, #0e1938);
+            border: 3px dashed var(--sq-yellow);
+            border-radius: 20px;
+            padding: 22px 18px;
+            box-shadow: 7px 7px 0 var(--sq-pink);
+            transform: rotate(-1deg);
+        }
+
+        .sq-sponsor-icon { font-size: 3.4rem; display: block; margin-bottom: 6px; }
+        .sq-sponsor-name {
+            font-family: 'Bangers', 'Orbitron', sans-serif;
+            font-size: clamp(2rem, 8vw, 3.1rem);
+            color: var(--sq-yellow);
+            letter-spacing: 2px;
+            margin: 0;
+            text-shadow: 3px 3px 0 #000;
+        }
+
+        /* --- Host Snark Bar --- */
+        .sq-host-bar {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: rgba(15, 11, 35, 0.94);
+            border: 2px solid rgba(255, 30, 156, 0.55);
+            border-radius: 14px;
+            padding: 8px 12px;
+            box-shadow: 4px 4px 0 rgba(255, 30, 156, 0.25);
+        }
+
+        .sq-host-avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--sq-pink), #7700ff);
+            border: 2px solid var(--sq-yellow);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            font-size: 1.35rem;
+            box-shadow: 0 0 14px rgba(255, 30, 156, 0.45);
+        }
+
+        .sq-host-avatar.talking { animation: sqHostBob 0.32s ease-in-out infinite alternate; }
+        @keyframes sqHostBob {
+            from { transform: scale(1) rotate(-3deg); }
+            to { transform: scale(1.08) rotate(3deg); }
+        }
+
+        .sq-host-text-wrap { min-width: 0; flex: 1; }
+        .sq-host-name {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.58rem;
+            font-weight: 900;
+            letter-spacing: 1.4px;
+            color: var(--sq-pink);
+            text-transform: uppercase;
+        }
+
+        .sq-host-line {
+            margin: 2px 0 0;
+            font-size: 0.84rem;
+            line-height: 1.35;
+            color: #fff;
+            font-weight: 600;
+        }
+
+        /* --- Question Card & Timer --- */
+        .sq-timer-wrap {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .sq-timer-track {
+            flex: 1;
+            height: 12px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1.5px solid rgba(0, 240, 255, 0.35);
+            overflow: hidden;
+        }
+
+        .sq-timer-fill {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, var(--sq-green), var(--sq-yellow), var(--sq-pink));
+            transition: width 0.08s linear;
+        }
+
+        .sq-timer-num {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 900;
+            color: var(--sq-yellow);
+            min-width: 46px;
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .sq-timer-num.urgent {
+            color: var(--sq-red);
+            animation: sqUrgentPulse 0.4s ease-in-out infinite alternate;
+        }
+
+        @keyframes sqUrgentPulse {
+            from { transform: scale(1); }
+            to { transform: scale(1.18); }
+        }
+
+        .sq-q-card {
+            width: 100%;
+            background: var(--sq-card);
+            border: 2.5px solid var(--sq-cyan);
+            border-radius: 18px;
+            padding: 14px 16px;
+            box-shadow: 6px 6px 0 rgba(0, 240, 255, 0.22);
+            position: relative;
+        }
+
+        .sq-q-meta {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+        }
+
+        .sq-cat-chip {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.66rem;
+            font-weight: 900;
+            letter-spacing: 0.8px;
+            padding: 3px 10px;
+            border-radius: 999px;
+            background: rgba(0, 240, 255, 0.14);
+            border: 1px solid var(--sq-cyan);
+            color: var(--sq-cyan);
+            text-transform: uppercase;
+        }
+
+        .sq-cat-chip.live {
+            background: rgba(0, 255, 136, 0.14);
+            border-color: var(--sq-green);
+            color: var(--sq-green);
+        }
+
+        .sq-cat-chip.wiki {
+            background: rgba(255, 230, 0, 0.16);
+            border-color: var(--sq-yellow);
+            color: var(--sq-yellow);
+        }
+
+        .sq-stakes-chip {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.78rem;
+            font-weight: 900;
+            color: var(--sq-yellow);
+        }
+
+        .sq-q-prompt {
+            margin: 0;
+            font-size: clamp(1rem, 3.2vw, 1.24rem);
+            font-weight: 700;
+            line-height: 1.38;
+            color: #ffffff;
+            text-wrap: pretty;
+        }
+
+        .sq-gibberish-phrase {
+            font-family: 'Bangers', 'Orbitron', sans-serif;
+            font-size: clamp(1.85rem, 7vw, 3rem);
+            letter-spacing: 2px;
+            color: var(--sq-yellow);
+            text-align: center;
+            text-shadow: 3px 3px 0 var(--sq-pink), 5px 5px 0 #000;
+            margin: 6px 0;
+        }
+
+        .sq-hint-box {
+            margin-top: 8px;
+            padding: 6px 12px;
+            border-radius: 10px;
+            background: rgba(255, 230, 0, 0.1);
+            border: 1px dashed rgba(255, 230, 0, 0.55);
+            color: #fff399;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        /* --- 4 Answer Choices --- */
+        .sq-choices {
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .sq-choice-btn {
+            min-height: 58px;
+            padding: 10px 12px;
+            border-radius: 14px;
+            border: 2.5px solid rgba(255, 255, 255, 0.22);
+            background: rgba(20, 15, 48, 0.94);
+            color: #fff;
+            font-family: 'Space Grotesk', sans-serif;
+            font-size: 0.92rem;
+            font-weight: 700;
+            text-align: left;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            touch-action: manipulation;
+            box-shadow: 4px 4px 0 rgba(0, 0, 0, 0.65);
+            transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+        }
+
+        .sq-choice-btn:hover:not(:disabled) {
+            border-color: var(--sq-yellow);
+            transform: translateY(-2px);
+        }
+
+        .sq-choice-btn:active:not(:disabled) { transform: scale(0.97); }
+        .sq-choice-btn:disabled { cursor: default; }
+
+        .sq-choice-num {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            background: var(--sq-yellow);
+            color: #070514;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.82rem;
+            font-weight: 900;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .sq-choice-btn.correct {
+            border-color: var(--sq-green);
+            background: rgba(0, 255, 136, 0.22);
+            box-shadow: 0 0 22px rgba(0, 255, 136, 0.45);
+        }
+
+        .sq-choice-btn.wrong {
+            border-color: var(--sq-red);
+            background: rgba(255, 51, 85, 0.22);
+            opacity: 0.85;
+        }
+
+        .sq-choice-btn.jackpot {
+            border-color: var(--sq-yellow);
+            background: linear-gradient(135deg, rgba(255, 230, 0, 0.34), rgba(255, 30, 156, 0.34));
+            box-shadow: 0 0 28px rgba(255, 230, 0, 0.75);
+        }
+
+        .sq-choice-btn.dim { opacity: 0.42; }
+
+        /* --- Multiplayer Buzzer Dock & Screw Button --- */
+        .sq-mp-dock {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .sq-mp-dock[hidden] { display: none; }
+
+        .sq-buzzer-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+            gap: 8px;
+        }
+
+        .sq-buzzer-btn {
+            min-height: 54px;
+            border-radius: 14px;
+            border: 2.5px solid #000;
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 900;
+            font-size: 0.76rem;
+            color: #060412;
+            cursor: pointer;
+            touch-action: manipulation;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            box-shadow: 4px 4px 0 #000;
+        }
+
+        .sq-buzzer-btn:active:not(:disabled) { transform: scale(0.95); }
+        .sq-buzzer-btn:disabled { opacity: 0.38; cursor: not-allowed; }
+
+        .sq-screw-btn {
+            width: 100%;
+            min-height: 44px;
+            border-radius: 999px;
+            border: 2px solid var(--sq-red);
+            background: rgba(255, 51, 85, 0.2);
+            color: #ff9eb0;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.76rem;
+            font-weight: 900;
+            letter-spacing: 1px;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+
+        /* --- Dis or Dat Stage --- */
+        .sq-dod-item-card {
+            width: 100%;
+            padding: 22px 16px;
+            border-radius: 18px;
+            background: linear-gradient(135deg, #1b1042, #101638);
+            border: 3px solid var(--sq-yellow);
+            box-shadow: 6px 6px 0 var(--sq-pink);
+            text-align: center;
+        }
+
+        .sq-dod-word {
+            font-family: 'Bangers', 'Orbitron', sans-serif;
+            font-size: clamp(2rem, 8.5vw, 3.4rem);
+            letter-spacing: 2px;
+            color: #fff;
+            text-shadow: 3px 3px 0 #000;
+        }
+
+        .sq-dod-pips {
+            display: flex;
+            justify-content: center;
+            gap: 7px;
+            margin-top: 10px;
+        }
+
+        .sq-dod-pip {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.16);
+            border: 1.5px solid rgba(255, 255, 255, 0.35);
+        }
+
+        .sq-dod-pip.hit { background: var(--sq-green); border-color: var(--sq-green); box-shadow: 0 0 8px var(--sq-green); }
+        .sq-dod-pip.miss { background: var(--sq-red); border-color: var(--sq-red); }
+        .sq-dod-pip.curr { border-color: var(--sq-yellow); transform: scale(1.25); }
+
+        .sq-dod-btns {
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .sq-dod-btn {
+            min-height: 76px;
+            border-radius: 16px;
+            border: 3px solid #000;
+            font-family: 'Bangers', 'Orbitron', sans-serif;
+            font-size: clamp(1.3rem, 5vw, 1.9rem);
+            letter-spacing: 1.5px;
+            cursor: pointer;
+            touch-action: manipulation;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 2px;
+            box-shadow: 5px 5px 0 #000;
+            transition: transform 0.1s ease;
+        }
+
+        .sq-dod-btn.left { background: linear-gradient(135deg, #00f0ff, #0088ff); color: #050814; }
+        .sq-dod-btn.right { background: linear-gradient(135deg, #ff1e9c, #ff6b2b); color: #fff; }
+        .sq-dod-btn:active { transform: scale(0.95); }
+        .sq-dod-key { font-family: 'Orbitron', sans-serif; font-size: 0.62rem; opacity: 0.8; }
+
+        /* --- SQUAT ATTACK Finale Stage --- */
+        .sq-attack-rule {
+            width: 100%;
+            padding: 8px 14px;
+            border-radius: 12px;
+            background: repeating-linear-gradient(-45deg, rgba(255, 230, 0, 0.12), rgba(255, 230, 0, 0.12) 10px, rgba(255, 30, 156, 0.12) 10px, rgba(255, 30, 156, 0.12) 20px);
+            border: 2px solid var(--sq-yellow);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.74rem;
+            font-weight: 900;
+            text-align: center;
+            color: var(--sq-yellow);
+            letter-spacing: 0.8px;
+        }
+
+        .sq-attack-prompt-box {
+            width: 100%;
+            text-align: center;
+            padding: 12px 14px;
+            border-radius: 14px;
+            background: rgba(18, 13, 41, 0.95);
+            border: 2px solid var(--sq-cyan);
+        }
+
+        .sq-attack-prompt-lbl {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.62rem;
+            color: var(--sq-cyan);
+            letter-spacing: 1.2px;
+        }
+
+        .sq-attack-prompt-word {
+            font-family: 'Bangers', 'Orbitron', sans-serif;
+            font-size: clamp(1.9rem, 7vw, 2.9rem);
+            color: #fff;
+            letter-spacing: 2px;
+            margin-top: 2px;
+        }
+
+        .sq-attack-flash-btn {
+            width: 100%;
+            min-height: 118px;
+            padding: 18px 16px;
+            border-radius: 20px;
+            border: 4px solid #000;
+            background: linear-gradient(135deg, var(--sq-pink), #7a00ff);
+            color: var(--sq-yellow);
+            font-family: 'Bangers', 'Orbitron', sans-serif;
+            font-size: clamp(1.85rem, 7vw, 3rem);
+            letter-spacing: 2px;
+            text-shadow: 3px 3px 0 #000;
+            box-shadow: 7px 7px 0 var(--sq-yellow);
+            cursor: pointer;
+            touch-action: manipulation;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: transform 0.08s ease;
+        }
+
+        .sq-attack-flash-btn:active { transform: scale(0.95); }
+        .sq-attack-flash-btn.hit { background: linear-gradient(135deg, #00ff88, #00b894); color: #05120c; text-shadow: none; }
+        .sq-attack-flash-btn.miss { background: linear-gradient(135deg, #ff3355, #990022); color: #fff; }
+
+        .sq-attack-sub {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.66rem;
+            color: rgba(255, 255, 255, 0.9);
+            letter-spacing: 1.5px;
+            text-shadow: none;
+        }
+
+        /* --- End-of-Episode Finale Card --- */
+        .sq-finale-card {
+            width: 100%;
+            max-width: 500px;
+            background: rgba(18, 13, 41, 0.96);
+            border: 3px solid var(--sq-yellow);
+            border-radius: 22px;
+            padding: 20px 18px;
+            text-align: center;
+            box-shadow: 7px 7px 0 var(--sq-pink);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .sq-finale-rank {
+            display: inline-block;
+            padding: 4px 14px;
+            border-radius: 999px;
+            background: var(--sq-cyan);
+            color: #060412;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.72rem;
+            font-weight: 900;
+            letter-spacing: 1.2px;
+        }
+
+        .sq-finale-cash {
+            font-family: 'Bangers', 'Orbitron', sans-serif;
+            font-size: clamp(2.8rem, 11vw, 4.2rem);
+            color: var(--sq-green);
+            text-shadow: 4px 4px 0 #000;
+            margin: 0;
+        }
+
+        .sq-finale-cash.negative { color: var(--sq-red); }
+
+        .sq-finale-rows {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .sq-finale-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 12px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.06);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 800;
+        }
+
+        .sq-btn-pair {
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 6px;
+        }
+
+        .sq-sec-btn {
+            min-height: 48px;
+            border-radius: 14px;
+            border: 2px solid var(--sq-cyan);
+            background: rgba(0, 240, 255, 0.14);
+            color: var(--sq-cyan);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.74rem;
+            font-weight: 900;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+
+        .sq-next-bar {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+        }
+
+        .sq-next-btn {
+            min-height: 46px;
+            padding: 10px 28px;
+            border-radius: 999px;
+            border: 2.5px solid #000;
+            background: var(--sq-yellow);
+            color: #070514;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.84rem;
+            font-weight: 900;
+            letter-spacing: 1px;
+            box-shadow: 4px 4px 0 var(--sq-pink);
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+
+        /* --- Kinetic Animation Keyframes --- */
+        @keyframes sqSlam {
+            0% { transform: scale(2.8) rotate(-14deg); opacity: 0; }
+            60% { transform: scale(0.92) rotate(3deg); opacity: 1; }
+            100% { transform: scale(1) rotate(-2deg); opacity: 1; }
+        }
+        @keyframes sqSpinZoom {
+            0% { transform: scale(0.1) rotate(-320deg); opacity: 0; }
+            75% { transform: scale(1.1) rotate(8deg); opacity: 1; }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+        @keyframes sqGlitchDrop {
+            0% { transform: translateY(-90px) skewX(24deg); opacity: 0; }
+            55% { transform: translateY(8px) skewX(-10deg); opacity: 1; }
+            100% { transform: translateY(0) skewX(0); opacity: 1; }
+        }
+        @keyframes sqFlashPop {
+            0% { transform: scale(0.75) rotate(-3deg); opacity: 0.2; }
+            50% { transform: scale(1.06) rotate(1deg); opacity: 1; }
+            100% { transform: scale(1) rotate(0); opacity: 1; }
+        }
+        @keyframes sqShake {
+            0%, 100% { transform: translate3d(0, 0, 0); }
+            20% { transform: translate3d(-8px, 4px, 0); }
+            40% { transform: translate3d(8px, -5px, 0); }
+            60% { transform: translate3d(-6px, -3px, 0); }
+            80% { transform: translate3d(5px, 3px, 0); }
+        }
+
+        .anim-slam { animation: sqSlam 0.55s cubic-bezier(0.22, 1.4, 0.36, 1) both; }
+        .anim-spin { animation: sqSpinZoom 0.6s cubic-bezier(0.22, 1.35, 0.36, 1) both; }
+        .anim-glitch { animation: sqGlitchDrop 0.45s cubic-bezier(0.22, 1.3, 0.36, 1) both; }
+        .anim-flash { animation: sqFlashPop 0.22s cubic-bezier(0.22, 1.3, 0.36, 1) both; }
+        .anim-shake { animation: sqShake 0.36s ease-in-out; }
+
+        /* Floating Cash Callout */
+        .sq-cash-float {
+            position: fixed;
+            left: 50%;
+            top: 32%;
+            transform: translate(-50%, -50%);
+            z-index: 65;
+            pointer-events: none;
+            font-family: 'Bangers', 'Orbitron', sans-serif;
+            font-size: clamp(2.4rem, 10vw, 4rem);
+            letter-spacing: 2px;
+            text-shadow: 4px 4px 0 #000;
+            animation: sqCashRise 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes sqCashRise {
+            0% { opacity: 0; transform: translate(-50%, 10px) scale(0.6); }
+            18% { opacity: 1; transform: translate(-50%, -12px) scale(1.15); }
+            80% { opacity: 1; transform: translate(-50%, -44px) scale(1); }
+            100% { opacity: 0; transform: translate(-50%, -72px) scale(0.92); }
+        }
+
+        dialog.cyber-dialog {
+            max-width: 430px;
+            width: calc(100% - 24px);
+            background: #100b26;
+            color: #eef4ff;
+            border: 2px solid var(--sq-yellow);
+            border-radius: 18px;
+            padding: 18px;
+            box-shadow: 6px 6px 0 var(--sq-pink);
+        }
+        dialog.cyber-dialog::backdrop { background: rgba(3, 2, 12, 0.8); backdrop-filter: blur(5px); }
+        .sq-dlg-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .sq-dlg-head h2 { margin: 0; font-family: 'Orbitron', sans-serif; font-size: 0.96rem; color: var(--sq-yellow); }
+        .sq-help-list { margin: 0; padding-left: 18px; font-size: 0.84rem; line-height: 1.55; color: #d6e4ff; }
+
+        @media (max-width: 520px) {
+            .sq-choices { grid-template-columns: 1fr; gap: 8px; }
+            .sq-choice-btn { min-height: 50px; padding: 8px 10px; font-size: 0.86rem; }
+            .sq-q-card { padding: 11px 12px; }
+            .sq-host-bar { padding: 6px 10px; }
+            .sq-host-avatar { width: 38px; height: 38px; font-size: 1.15rem; }
+            .sq-host-line { font-size: 0.78rem; }
+            .sq-round-pill { font-size: 0.62rem; padding: 4px 9px; }
+            .sq-btn-pair { grid-template-columns: 1fr; }
+        }
+
+        body.reduce-motion .sq-sunburst,
+        body.reduce-motion .anim-slam,
+        body.reduce-motion .anim-spin,
+        body.reduce-motion .anim-glitch,
+        body.reduce-motion .anim-flash,
+        body.reduce-motion .anim-shake,
+        body.reduce-motion .sq-host-avatar.talking {
+            animation: none !important;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .sq-sunburst, .anim-slam, .anim-spin, .anim-glitch, .anim-flash, .anim-shake, .sq-host-avatar.talking {
+                animation: none !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="sq-sunburst" id="sunburst" aria-hidden="true"></div>
+    <canvas id="fxCanvas" aria-hidden="true"></canvas>
+
+    <header class="sq-header">
+        <a href="../index.html" class="back-btn">&larr; HUB</a>
+        <div class="sq-round-pill" id="roundPill">LATE-NIGHT QUIZ SHOW</div>
+        <div class="sq-header-actions">
+            <button type="button" class="sq-icon-btn" id="btnSound" aria-label="Toggle Sound" aria-pressed="true" title="Sound">
+                <span class="material-symbols-outlined" id="iconSound" aria-hidden="true">volume_up</span>
+            </button>
+            <button type="button" class="sq-icon-btn" id="btnHelp" aria-label="How to play" title="Rules">
+                <span class="material-symbols-outlined" aria-hidden="true">help</span>
+            </button>
+        </div>
+    </header>
+
+    <div class="sq-scoreboard" id="scoreboard" hidden aria-label="Player bankrolls"></div>
+
+    <main class="sq-stage" id="stage">
+        <!-- 1. Title Screen -->
+        <section class="sq-screen" id="screenTitle">
+            <div class="sq-logo-wrap">
+                <span class="sq-logo-kicker">IRREVERENT COMEDY TRIVIA</span>
+                <h1 class="sq-logo">YOU DON’T KNOW SQUAT!</h1>
+            </div>
+            <p class="sq-tagline">
+                High-culture meets low-brow chaos! Survive 7 fast rounds—including <strong>Dis or Dat</strong>, <strong>Gibberish</strong>, the secret <strong>Wrong Answer of the Game</strong>, and the frantic <strong>Squat Attack</strong> finale.
+            </p>
+
+            <div class="sq-setup-panel">
+                <div>
+                    <div class="sq-toggle-label">EPISODE FEED</div>
+                    <div class="sq-seg-row" role="group" aria-label="Question source">
+                        <button type="button" class="sq-seg-btn selected" data-mode="classic">🎬 CLASSIC COMEDY</button>
+                        <button type="button" class="sq-seg-btn" data-mode="live">⚡ LIVE API MIX</button>
+                    </div>
+                </div>
+                <div>
+                    <div class="sq-toggle-label">CONTESTANTS (1 DEVICE)</div>
+                    <div class="sq-seg-row three" role="group" aria-label="Player count">
+                        <button type="button" class="sq-seg-btn selected" data-players="1">1P SOLO</button>
+                        <button type="button" class="sq-seg-btn" data-players="2">2P COUCH</button>
+                        <button type="button" class="sq-seg-btn" data-players="3">3P CHAOS</button>
+                    </div>
+                </div>
+                <button type="button" class="sq-primary-cta" id="btnStartShow">START EPISODE!</button>
+                <div class="sq-meta-line">
+                    <span>BEST: <strong id="bestPayoutTxt" style="color:var(--sq-yellow);">$0</strong></span>
+                    <span>EPISODES: <strong id="episodesTxt" style="color:var(--sq-cyan);">0</strong></span>
+                </div>
+                <div class="sq-meta-line" id="bankStatsTxt" style="font-size:0.58rem;opacity:0.7;gap:8px;flex-wrap:wrap;"></div>
+            </div>
+        </section>
+
+        <!-- 2. Interstitial Screen (Sponsor Commercial / Kinetic Round Number) -->
+        <section class="sq-screen" id="screenInter" hidden>
+            <div class="sq-interstitial" id="interContent"></div>
+        </section>
+
+        <!-- 3. Standard & Gibberish Question Stage -->
+        <section class="sq-screen" id="screenQuestion" hidden>
+            <div class="sq-host-bar">
+                <div class="sq-host-avatar" id="hostAvatar" aria-hidden="true">🎙️</div>
+                <div class="sq-host-text-wrap">
+                    <div class="sq-host-name">HOST SNARK-BOT</div>
+                    <p class="sq-host-line" id="hostLine">Step right up and embarrass yourself!</p>
+                </div>
+            </div>
+
+            <div class="sq-timer-wrap">
+                <div class="sq-timer-track"><div class="sq-timer-fill" id="qTimerFill"></div></div>
+                <div class="sq-timer-num" id="qTimerNum">15.0</div>
+            </div>
+
+            <div class="sq-q-card" id="qCard">
+                <div class="sq-q-meta">
+                    <span class="sq-cat-chip" id="qCatChip">CATEGORY</span>
+                    <span class="sq-stakes-chip" id="qStakesChip">$1,000</span>
+                </div>
+                <p class="sq-q-prompt" id="qPrompt"></p>
+                <div class="sq-gibberish-phrase" id="qGibberish" hidden></div>
+                <div class="sq-hint-box" id="qHintBox" hidden></div>
+            </div>
+
+            <div class="sq-choices" id="qChoices"></div>
+
+            <div class="sq-mp-dock" id="mpDock" hidden>
+                <div class="sq-buzzer-row" id="buzzerRow"></div>
+                <button type="button" class="sq-screw-btn" id="btnScrew" hidden>🔩 SCREW A RIVAL! (FORCE 5s DOUBLE-STAKES)</button>
+            </div>
+
+            <div class="sq-next-bar" id="qNextBar" hidden>
+                <button type="button" class="sq-next-btn" id="btnNextRound">NEXT ROUND &rarr;</button>
+            </div>
+        </section>
+
+        <!-- 4. DIS OR DAT Rapid-Fire Blitz Stage -->
+        <section class="sq-screen" id="screenDisOrDat" hidden>
+            <div class="sq-host-bar">
+                <div class="sq-host-avatar" id="dodAvatar" aria-hidden="true">⚡</div>
+                <div class="sq-host-text-wrap">
+                    <div class="sq-host-name">DIS OR DAT BLITZ &bull; +$500 / -$250</div>
+                    <p class="sq-host-line" id="dodSub"></p>
+                </div>
+            </div>
+
+            <div class="sq-timer-wrap">
+                <div class="sq-timer-track"><div class="sq-timer-fill" id="dodTimerFill"></div></div>
+                <div class="sq-timer-num" id="dodTimerNum">25.0</div>
+            </div>
+
+            <div class="sq-dod-item-card" id="dodCard">
+                <div class="sq-cat-chip" id="dodTitle" style="margin-bottom:8px;display:inline-block;">DIS OR DAT</div>
+                <div class="sq-dod-word" id="dodWord">ITEM</div>
+                <div class="sq-dod-pips" id="dodPips"></div>
+            </div>
+
+            <div class="sq-dod-btns" id="dodBtns">
+                <button type="button" class="sq-dod-btn left" id="btnDodLeft">
+                    <span id="dodLeftLbl">LEFT</span>
+                    <span class="sq-dod-key">[1 / &larr;]</span>
+                </button>
+                <button type="button" class="sq-dod-btn right" id="btnDodRight">
+                    <span id="dodRightLbl">RIGHT</span>
+                    <span class="sq-dod-key">[2 / &rarr;]</span>
+                </button>
+            </div>
+
+            <div class="sq-next-bar" id="dodNextBar" hidden>
+                <button type="button" class="sq-next-btn" id="btnDodNext">ONWARD! &rarr;</button>
+            </div>
+        </section>
+
+        <!-- 5. SQUAT ATTACK Finale Stage -->
+        <section class="sq-screen" id="screenAttack" hidden>
+            <div class="sq-attack-rule" id="attackRule">MATCH THE CLUE!</div>
+
+            <div class="sq-attack-prompt-box">
+                <div class="sq-attack-prompt-lbl" id="attackProgress">MATCH 1 OF 5 &bull; +$2,000 HIT / -$1,000 MISS</div>
+                <div class="sq-attack-prompt-word" id="attackPrompt">TITANIC</div>
+            </div>
+
+            <button type="button" class="sq-attack-flash-btn" id="btnAttackSlam">
+                <span id="attackFlashWord">GET READY...</span>
+                <span class="sq-attack-sub" id="attackHint">TAP HERE OR PRESS SPACE WHEN IT MATCHES!</span>
+            </button>
+
+            <div class="sq-host-bar">
+                <div class="sq-host-avatar" id="attackAvatar" aria-hidden="true">🔥</div>
+                <div class="sq-host-text-wrap">
+                    <div class="sq-host-name">SQUAT ATTACK FINALE</div>
+                    <p class="sq-host-line" id="attackHostLine">Wait for the right match, then SLAM THE BUZZER!</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 6. Episode Finale & Roast Certificate -->
+        <section class="sq-screen" id="screenFinale" hidden>
+            <div class="sq-finale-card">
+                <span class="sq-finale-rank" id="finaleRank">TRIVIA MENACE</span>
+                <h2 class="sq-finale-cash" id="finaleCash">$0</h2>
+                <p class="sq-host-line" id="finaleRoast" style="color:#d8e6ff;max-width:34ch;"></p>
+                <div class="sq-finale-rows" id="finaleRows"></div>
+                <div style="font-family:'Orbitron',sans-serif;font-size:0.7rem;color:var(--sq-cyan);" id="finaleXp">+0 HUB XP EARNED</div>
+                <div class="sq-btn-pair">
+                    <button type="button" class="sq-primary-cta" style="font-size:1.25rem;min-height:48px;" id="btnPlayAgain">NEXT EPISODE</button>
+                    <button type="button" class="sq-sec-btn" id="btnBackTitle">SETUP / MODE</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <dialog id="helpDialog" class="cyber-dialog" closedby="any" aria-labelledby="helpTitle">
+        <div class="sq-dlg-head">
+            <h2 id="helpTitle">YOU DON’T KNOW SQUAT — RULES</h2>
+            <button type="button" class="sq-icon-btn" id="btnCloseHelp" aria-label="Close rules">
+                <span class="material-symbols-outlined" aria-hidden="true">close</span>
+            </button>
+        </div>
+        <ul class="sq-help-list">
+            <li><strong>7 Wild Rounds:</strong> Standard snarky questions, a rapid-fire <strong>Dis or Dat</strong> binary blitz, a rhyming <strong>Gibberish</strong> teaser, and the frantic <strong>Squat Attack</strong> buzzer finale!</li>
+            <li><strong>Wrong Answer of the Game:</strong> Watch the goofy fake sponsor intro! Hidden inside one round is an absurdly wrong answer linked to that sponsor—click it for a chaotic <strong>+$4,000 JACKPOT!</strong></li>
+            <li><strong>Supercharged Live API Mix:</strong> Pulls fresh live questions from <strong>The Trivia API</strong>, <strong>OpenTDB</strong>, and <strong>Wikipedia “On This Day”</strong> weird history—remixed with topic-aware comedy categories, fake sponsor tie-ins, and dynamic roasts!</li>
+            <li><strong>2P / 3P Couch Mode:</strong> Race to buzz in (`Q`, `B`, `P` or touch buzzers) and use your 1 <strong>🔩 SCREW</strong> per episode to force a rival to answer in 5 seconds for double cash!</li>
+        </ul>
+    </dialog>
+
+    <script src="questions.js"></script>
+    <script>
+        (() => {
+            const BEST_KEY = 'neuro_ydks_best_v1';
+            const EP_COUNT_KEY = 'neuro_ydks_episodes_v1';
+            const PLAYER_STYLES = [
+                { name: 'P1', key: 'Q', color: '#00f0ff' },
+                { name: 'P2', key: 'B', color: '#ff1e9c' },
+                { name: 'P3', key: 'P', color: '#ffe600' }
+            ];
+
+            // --- DOM Refs ---
+            const sunburst = document.getElementById('sunburst');
+            const roundPill = document.getElementById('roundPill');
+            const scoreboard = document.getElementById('scoreboard');
+            const stage = document.getElementById('stage');
+            const iconSound = document.getElementById('iconSound');
+
+            const screens = {
+                title: document.getElementById('screenTitle'),
+                inter: document.getElementById('screenInter'),
+                question: document.getElementById('screenQuestion'),
+                disordat: document.getElementById('screenDisOrDat'),
+                attack: document.getElementById('screenAttack'),
+                finale: document.getElementById('screenFinale')
+            };
+
+            const interContent = document.getElementById('interContent');
+            const hostAvatar = document.getElementById('hostAvatar');
+            const hostLine = document.getElementById('hostLine');
+            const qTimerFill = document.getElementById('qTimerFill');
+            const qTimerNum = document.getElementById('qTimerNum');
+            const qCard = document.getElementById('qCard');
+            const qCatChip = document.getElementById('qCatChip');
+            const qStakesChip = document.getElementById('qStakesChip');
+            const qPrompt = document.getElementById('qPrompt');
+            const qGibberish = document.getElementById('qGibberish');
+            const qHintBox = document.getElementById('qHintBox');
+            const qChoices = document.getElementById('qChoices');
+            const mpDock = document.getElementById('mpDock');
+            const buzzerRow = document.getElementById('buzzerRow');
+            const btnScrew = document.getElementById('btnScrew');
+            const qNextBar = document.getElementById('qNextBar');
+
+            const dodAvatar = document.getElementById('dodAvatar');
+            const dodSub = document.getElementById('dodSub');
+            const dodTimerFill = document.getElementById('dodTimerFill');
+            const dodTimerNum = document.getElementById('dodTimerNum');
+            const dodCard = document.getElementById('dodCard');
+            const dodTitle = document.getElementById('dodTitle');
+            const dodWord = document.getElementById('dodWord');
+            const dodPips = document.getElementById('dodPips');
+            const dodLeftLbl = document.getElementById('dodLeftLbl');
+            const dodRightLbl = document.getElementById('dodRightLbl');
+            const btnDodLeft = document.getElementById('btnDodLeft');
+            const btnDodRight = document.getElementById('btnDodRight');
+            const dodNextBar = document.getElementById('dodNextBar');
+
+            const attackRule = document.getElementById('attackRule');
+            const attackProgress = document.getElementById('attackProgress');
+            const attackPrompt = document.getElementById('attackPrompt');
+            const btnAttackSlam = document.getElementById('btnAttackSlam');
+            const attackFlashWord = document.getElementById('attackFlashWord');
+            const attackHint = document.getElementById('attackHint');
+            const attackHostLine = document.getElementById('attackHostLine');
+
+            const helpDialog = document.getElementById('helpDialog');
+
+            // --- FX Canvas ---
+            const fxCanvas = document.getElementById('fxCanvas');
+            const fxCtx = fxCanvas.getContext('2d');
+            const fxParticles = [];
+            let fxRunning = false;
+
+            function isReducedMotion() {
+                return Boolean(window.GameSettings?.get()?.reducedMotion) ||
+                    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            }
+
+            function startFxLoop() {
+                if (fxRunning) return;
+                fxRunning = true;
+                let last = performance.now();
+                const tick = (ts) => {
+                    const dt = Math.min(2.5, (ts - last) / 16.667);
+                    last = ts;
+                    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                    const w = window.innerWidth, h = window.innerHeight;
+                    if (fxCanvas.width !== Math.round(w * dpr) || fxCanvas.height !== Math.round(h * dpr)) {
+                        fxCanvas.width = Math.round(w * dpr);
+                        fxCanvas.height = Math.round(h * dpr);
+                    }
+                    fxCtx.save();
+                    fxCtx.scale(dpr, dpr);
+                    fxCtx.clearRect(0, 0, w, h);
+
+                    for (let i = fxParticles.length - 1; i >= 0; i--) {
+                        const p = fxParticles[i];
+                        p.vy += p.g * dt;
+                        p.x += p.vx * dt;
+                        p.y += p.vy * dt;
+                        p.rot += p.vr * dt;
+                        p.life -= p.decay * dt;
+                        if (p.life <= 0) { fxParticles.splice(i, 1); continue; }
+                        fxCtx.save();
+                        fxCtx.globalAlpha = Math.max(0, Math.min(1, p.life));
+                        fxCtx.translate(p.x, p.y);
+                        fxCtx.rotate(p.rot);
+                        if (p.glyph) {
+                            fxCtx.font = `900 ${p.size}px Orbitron, sans-serif`;
+                            fxCtx.textAlign = 'center';
+                            fxCtx.textBaseline = 'middle';
+                            fxCtx.fillStyle = p.color;
+                            fxCtx.fillText(p.glyph, 0, 0);
+                        } else {
+                            fxCtx.fillStyle = p.color;
+                            fxCtx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+                        }
+                        fxCtx.restore();
+                    }
+                    fxCtx.restore();
+                    if (fxParticles.length) requestAnimationFrame(tick);
+                    else fxRunning = false;
+                };
+                requestAnimationFrame(tick);
+            }
+
+            function fireConfetti(kind = 'cash', glyph = null) {
+                const count = isReducedMotion() ? 10 : (kind === 'jackpot' ? 68 : kind === 'finale' ? 56 : 26);
+                const w = window.innerWidth, h = window.innerHeight;
+                const colors = kind === 'wrong'
+                    ? ['#ff3355', '#ff6b2b', '#ff1e9c']
+                    : ['#ffe600', '#00ff88', '#00f0ff', '#ff1e9c', '#ffffff'];
+
+                for (let i = 0; i < count; i++) {
+                    const a = Math.random() * Math.PI * 2;
+                    const sp = 2.5 + Math.random() * 8.5;
+                    fxParticles.push({
+                        x: w * (0.25 + Math.random() * 0.5),
+                        y: h * (kind === 'jackpot' ? 0.28 : 0.42),
+                        vx: Math.cos(a) * sp,
+                        vy: Math.sin(a) * sp - 3.5,
+                        g: 0.17,
+                        rot: Math.random() * Math.PI * 2,
+                        vr: (Math.random() - 0.5) * 0.25,
+                        size: glyph && i % 3 === 0 ? 22 : (8 + Math.random() * 7),
+                        glyph: glyph && i % 3 === 0 ? glyph : (kind === 'cash' && i % 4 === 0 ? '$' : null),
+                        color: colors[i % colors.length],
+                        life: 1.25,
+                        decay: 0.014 + Math.random() * 0.012
+                    });
+                }
+                startFxLoop();
+            }
+
+            function spawnCashPopup(amount, label = null) {
+                const el = document.createElement('div');
+                el.className = 'sq-cash-float';
+                const pos = amount >= 0;
+                el.style.color = label ? '#ffe600' : (pos ? '#00ff88' : '#ff3355');
+                el.textContent = label || `${pos ? '+' : '-'}$${Math.abs(amount).toLocaleString()}`;
+                document.body.appendChild(el);
+                setTimeout(() => el.remove(), 1200);
+            }
+
+            function shakeStage() {
+                if (isReducedMotion()) return;
+                stage.classList.remove('anim-shake');
+                void stage.offsetWidth;
+                stage.classList.add('anim-shake');
+            }
+
+            // --- Procedural Game-Show Audio Engine ---
+            let fallbackAc = null;
+            function playShowSound(type, param = 0) {
+                if (window.GameSettings && !window.GameSettings.get().sound) return;
+                try {
+                    const ac = window.NeuroAudio?.getContext
+                        ? window.NeuroAudio.getContext()
+                        : (fallbackAc || (fallbackAc = new (window.AudioContext || window.webkitAudioContext)()));
+                    if (!ac) return;
+                    if (ac.state === 'suspended') ac.resume().catch(() => {});
+                    const now = ac.currentTime;
+                    const note = (w, f0, f1, dur, vol, delay = 0) => {
+                        const o = ac.createOscillator(), g = ac.createGain();
+                        o.type = w; o.connect(g); g.connect(ac.destination);
+                        const t = now + delay;
+                        o.frequency.setValueAtTime(f0, t);
+                        if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(25, f1), t + dur);
+                        g.gain.setValueAtTime(vol, t);
+                        g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+                        o.start(t); o.stop(t + dur + 0.02);
+                    };
+
+                    if (type === 'stinger') {
+                        const base = 220 + (param % 7) * 32;
+                        note('sawtooth', base, base * 1.5, 0.14, 0.06, 0);
+                        note('square', base * 1.5, base * 2, 0.18, 0.055, 0.1);
+                        note('triangle', base * 2, base * 2.5, 0.28, 0.075, 0.22);
+                    } else if (type === 'sponsor') {
+                        [392, 493.88, 587.33, 783.99].forEach((f, i) => note('triangle', f, f, 0.14, 0.065, i * 0.08));
+                    } else if (type === 'tick') {
+                        note('square', param ? 960 : 620, param ? 820 : 540, 0.035, param ? 0.05 : 0.025);
+                    } else if (type === 'buzz') {
+                        note('sawtooth', 480, 740, 0.12, 0.08);
+                    } else if (type === 'correct') {
+                        note('triangle', 523.25, 523.25, 0.09, 0.08, 0);
+                        note('triangle', 659.25, 659.25, 0.09, 0.08, 0.07);
+                        note('sine', 1046.5, 1318.5, 0.26, 0.09, 0.14);
+                    } else if (type === 'wrong') {
+                        // Classic wah-wah-waaaah sad trombone!
+                        note('sawtooth', 293.66, 277.18, 0.18, 0.075, 0);
+                        note('sawtooth', 277.18, 261.63, 0.18, 0.075, 0.19);
+                        note('sawtooth', 246.94, 205.0, 0.44, 0.085, 0.38);
+                    } else if (type === 'jackpot') {
+                        [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98].forEach((f, i) => {
+                            note('sawtooth', f, f * 1.04, 0.18, 0.065, i * 0.06);
+                            note('triangle', f * 0.5, f * 0.5, 0.22, 0.06, i * 0.06);
+                        });
+                    } else if (type === 'screw') {
+                        note('sawtooth', 880, 120, 0.3, 0.09);
+                        note('square', 220, 660, 0.2, 0.06, 0.12);
+                    } else if (type === 'dod_hit') {
+                        note('triangle', 520 + param * 65, 680 + param * 65, 0.09, 0.075);
+                    } else if (type === 'dod_miss') {
+                        note('sawtooth', 180, 110, 0.14, 0.08);
+                    } else if (type === 'flash') {
+                        note('triangle', 165, 110, 0.07, 0.04);
+                    } else if (type === 'finale') {
+                        [392, 523.25, 659.25, 783.99, 1046.5].forEach((f, i) => note('triangle', f, f * 1.02, 0.38, 0.08, i * 0.08));
+                    }
+                } catch {}
+            }
+
+            // --- Game State ---
+            let selectedMode = 'classic';
+            let playerCount = 1;
+            let players = [];
+            let episode = null;
+            let roundIdx = -1;
+            let currentScreen = 'title';
+            let activeTimerId = null;
+            let interTimeoutId = null;
+
+            // Active Question State
+            let qResolved = false;
+            let qTimeLeft = 15;
+            let qDuration = 15;
+            let qActivePlayer = 0; // In 1P always 0; in MP -1 until buzzed
+            let qLockedOut = new Set();
+            let qScrewed = false;
+            let qSecondTick = 15;
+
+            // Dis or Dat State
+            let dodIdx = 0;
+            let dodTimeLeft = 25;
+            let dodHits = 0;
+            let dodResults = [];
+            let dodActive = false;
+
+            // Squat Attack State
+            let attackPairIdx = 0;
+            let attackQueue = [];
+            let attackFlashIdx = 0;
+            let attackIntervalId = null;
+            let attackCurrentWord = '';
+            let attackIsMatch = false;
+            let attackActive = false;
+            let attackBusy = false;
+
+            let bestPayout = parseInt(localStorage.getItem(BEST_KEY) || '0', 10) || 0;
+            let episodesPlayed = parseInt(localStorage.getItem(EP_COUNT_KEY) || '0', 10) || 0;
+
+            function updateTitleStats() {
+                document.getElementById('bestPayoutTxt').textContent = `${bestPayout < 0 ? '-' : ''}$${Math.abs(bestPayout).toLocaleString()}`;
+                document.getElementById('episodesTxt').textContent = String(episodesPlayed);
+                const bankEl = document.getElementById('bankStatsTxt');
+                if (bankEl && window.SquatBank) {
+                    const qn = window.SquatBank.STANDARD_QUESTIONS.length;
+                    const dn = window.SquatBank.DIS_OR_DAT_SETS.length;
+                    const gn = window.SquatBank.GIBBERISH_SETS.length;
+                    bankEl.textContent = `${qn} Qs • ${dn} DIS OR DAT • ${gn} GIBBERISH • 3 LIVE FEEDS`;
+                }
+            }
+
+            function showScreen(name) {
+                currentScreen = name;
+                Object.entries(screens).forEach(([k, el]) => { el.hidden = k !== name; });
+                scoreboard.hidden = (name === 'title' || name === 'finale');
+            }
+
+            function clearAllTimers() {
+                if (activeTimerId) { clearInterval(activeTimerId); activeTimerId = null; }
+                if (interTimeoutId) { clearTimeout(interTimeoutId); interTimeoutId = null; }
+                if (attackIntervalId) { clearInterval(attackIntervalId); attackIntervalId = null; }
+            }
+
+            function formatCash(n) {
+                return `${n < 0 ? '-' : ''}$${Math.abs(n).toLocaleString()}`;
+            }
+
+            function renderScoreboard() {
+                scoreboard.innerHTML = '';
+                players.forEach((p, idx) => {
+                    const card = document.createElement('div');
+                    card.className = 'sq-player-card';
+                    if (currentScreen === 'question' && qActivePlayer === idx) {
+                        card.classList.add(qScrewed ? 'screwed' : 'active');
+                    }
+                    const screwTag = playerCount > 1 && p.screws > 0 ? ' 🔩' : '';
+                    card.innerHTML = `
+                        <span class="sq-p-name" style="color:${p.color}">${p.name}${screwTag}</span>
+                        <span class="sq-p-cash ${p.cash < 0 ? 'negative' : ''}">${formatCash(p.cash)}</span>
+                    `;
+                    scoreboard.appendChild(card);
+                });
+            }
+
+            function setHost(text, emoji = '🎙️', talking = true) {
+                hostLine.textContent = text;
+                hostAvatar.textContent = emoji;
+                hostAvatar.classList.toggle('talking', talking);
+                if (talking) setTimeout(() => hostAvatar.classList.remove('talking'), 1100);
+            }
+
+            // --- Start Episode ---
+            async function startEpisode() {
+                clearAllTimers();
+                const btn = document.getElementById('btnStartShow');
+                btn.disabled = true;
+                btn.textContent = selectedMode === 'live' ? 'PULLING LIVE TRIVIA...' : 'WARMING UP SNARK...';
+
+                episode = await window.SquatBank.buildEpisode({ mode: selectedMode });
+
+                btn.disabled = false;
+                btn.textContent = 'START EPISODE!';
+
+                players = Array.from({ length: playerCount }, (_, i) => ({
+                    ...PLAYER_STYLES[i],
+                    cash: 0,
+                    screws: 1,
+                    correct: 0
+                }));
+                roundIdx = -1;
+                sunburst.classList.remove('fever');
+                renderScoreboard();
+                showSponsorIntro();
+            }
+
+            function showSponsorIntro() {
+                clearAllTimers();
+                showScreen('inter');
+                roundPill.textContent = 'TONIGHT’S FAKE SPONSOR';
+                const sp = episode.sponsor;
+                playShowSound('sponsor');
+                interContent.innerHTML = `
+                    <div class="sq-sponsor-box anim-slam">
+                        <span class="sq-sponsor-icon">${sp.icon}</span>
+                        <div style="font-family:'Orbitron',sans-serif;font-size:0.68rem;letter-spacing:2px;color:var(--sq-cyan);margin-bottom:4px;">TONIGHT’S EPISODE IS BROUGHT TO YOU BY</div>
+                        <h2 class="sq-sponsor-name">${sp.name}</h2>
+                        <p class="sq-inter-sub" style="margin-top:8px;">“${sp.tagline}”</p>
+                        <div style="margin-top:12px;font-family:'Orbitron',sans-serif;font-size:0.66rem;color:var(--sq-yellow);">
+                            👀 PSST: WATCH FOR THE SECRET WRONG ANSWER OF THE GAME (+$4,000)!
+                        </div>
+                        <div style="margin-top:10px;font-size:0.72rem;opacity:0.65;">Tap anywhere to continue &rarr;</div>
+                    </div>
+                `;
+                const proceed = () => {
+                    interContent.onclick = null;
+                    advanceToNextRound();
+                };
+                interContent.onclick = proceed;
+                interTimeoutId = setTimeout(proceed, 3200);
+            }
+
+            function advanceToNextRound() {
+                clearAllTimers();
+                roundIdx++;
+                if (roundIdx >= episode.rounds.length) {
+                    showFinale();
+                    return;
+                }
+
+                const r = episode.rounds[roundIdx];
+                const anims = ['anim-slam', 'anim-spin', 'anim-glitch'];
+                const animClass = anims[roundIdx % anims.length];
+                showScreen('inter');
+                playShowSound('stinger', roundIdx);
+
+                let bigLabel = `ROUND ${roundIdx + 1}`;
+                let badge = r.category || 'TRIVIA';
+                let sub = r.setup || 'Don’t embarrass yourself.';
+
+                if (r.type === 'disordat') {
+                    bigLabel = 'DIS OR DAT!';
+                    badge = '7-ITEM RAPID BLITZ';
+                    sub = r.title;
+                    roundPill.textContent = `R${roundIdx + 1}/7 • DIS OR DAT`;
+                } else if (r.type === 'gibberish') {
+                    bigLabel = 'GIBBERISH!';
+                    badge = 'RHYMING BRAIN-TWISTER';
+                    sub = 'Say it out loud until your brain clicks!';
+                    roundPill.textContent = `R${roundIdx + 1}/7 • GIBBERISH`;
+                } else if (r.type === 'squatattack') {
+                    bigLabel = 'SQUAT ATTACK!';
+                    badge = 'FINAL BUZZER SHOWDOWN';
+                    sub = r.rule;
+                    roundPill.textContent = `R${roundIdx + 1}/7 • FINALE`;
+                    sunburst.classList.add('fever');
+                } else {
+                    roundPill.textContent = `ROUND ${roundIdx + 1} OF ${episode.rounds.length}`;
+                }
+
+                interContent.innerHTML = `
+                    <div class="${animClass}">
+                        <div class="sq-big-num">${bigLabel}</div>
+                        <div class="sq-inter-tag">${badge}</div>
+                        <p class="sq-inter-sub">${sub}</p>
+                        <div style="margin-top:14px;font-size:0.72rem;opacity:0.55;">Tap to skip</div>
+                    </div>
+                `;
+
+                const launch = () => {
+                    interContent.onclick = null;
+                    clearAllTimers();
+                    if (r.type === 'disordat') startDisOrDat(r);
+                    else if (r.type === 'squatattack') startSquatAttack(r);
+                    else startStandardOrGibberish(r);
+                };
+                interContent.onclick = launch;
+                interTimeoutId = setTimeout(launch, 1650);
+            }
+
+            // --- Standard & Gibberish Round ---
+            function startStandardOrGibberish(r) {
+                clearAllTimers();
+                showScreen('question');
+                qResolved = false;
+                qScrewed = false;
+                qLockedOut = new Set();
+                qDuration = r.type === 'gibberish' ? 18 : 15;
+                qTimeLeft = qDuration;
+                qSecondTick = Math.ceil(qDuration);
+                qActivePlayer = playerCount === 1 ? 0 : -1;
+
+                const isWiki = r.sourceLabel === 'WIKI ON THIS DAY';
+                qCatChip.textContent = r.isLive ? `${r.sourceLabel || 'LIVE'} • ${r.category}` : r.category;
+                qCatChip.classList.toggle('live', Boolean(r.isLive) && !isWiki);
+                qCatChip.classList.toggle('wiki', isWiki);
+                qStakesChip.textContent = `$${r.cashValue.toLocaleString()}`;
+                qNextBar.hidden = true;
+                qHintBox.hidden = true;
+
+                if (r.type === 'gibberish') {
+                    qPrompt.textContent = 'Decode this ridiculous rhyming nonsense:';
+                    qGibberish.hidden = false;
+                    qGibberish.textContent = `“${r.gibberish}”`;
+                    setHost('Read it fast! Faster answer = bigger cash payout!', '🤪');
+                } else {
+                    qPrompt.textContent = r.prompt;
+                    qGibberish.hidden = true;
+                    setHost(r.setup || 'Pick fast—the clock is judging you!', '🎙️');
+                }
+
+                qCard.classList.remove('anim-slam');
+                void qCard.offsetWidth;
+                qCard.classList.add('anim-slam');
+
+                // Render 4 choices
+                qChoices.innerHTML = '';
+                r.choices.forEach((txt, idx) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'sq-choice-btn';
+                    btn.dataset.idx = String(idx);
+                    btn.innerHTML = `<span class="sq-choice-num">${idx + 1}</span><span>${txt}</span>`;
+                    btn.disabled = playerCount > 1;
+                    btn.addEventListener('click', () => submitChoice(idx));
+                    qChoices.appendChild(btn);
+                });
+
+                // Multiplayer buzzer setup
+                if (playerCount > 1) {
+                    mpDock.hidden = false;
+                    renderMpBuzzers();
+                    setHost('RACE TO BUZZ IN! Press Q / B / P or tap your buzzer!', '🚨');
+                } else {
+                    mpDock.hidden = true;
+                }
+
+                renderScoreboard();
+                updateQTimerUI();
+
+                activeTimerId = setInterval(() => {
+                    if (qResolved) return;
+                    qTimeLeft = Math.max(0, qTimeLeft - 0.1);
+                    const whole = Math.ceil(qTimeLeft);
+                    if (whole < qSecondTick && whole > 0) {
+                        qSecondTick = whole;
+                        playShowSound('tick', whole <= 5 ? 1 : 0);
+                    }
+
+                    // Progressive Gibberish hints!
+                    if (r.type === 'gibberish') {
+                        const liveVal = Math.max(1000, Math.round((r.cashValue * (0.5 + 0.5 * (qTimeLeft / qDuration))) / 100) * 100);
+                        qStakesChip.textContent = `$${liveVal.toLocaleString()}`;
+                        if (qTimeLeft <= 12 && qTimeLeft > 6) {
+                            qHintBox.hidden = false;
+                            qHintBox.textContent = `HINT #1: ${r.hints[0]}`;
+                        } else if (qTimeLeft <= 6) {
+                            qHintBox.hidden = false;
+                            qHintBox.textContent = `HINT #2: ${r.hints[1]}`;
+                        }
+                    }
+
+                    updateQTimerUI();
+                    if (qTimeLeft <= 0) handleQuestionTimeout(r);
+                }, 100);
+            }
+
+            function updateQTimerUI() {
+                const pct = Math.max(0, (qTimeLeft / qDuration) * 100);
+                qTimerFill.style.width = `${pct}%`;
+                qTimerNum.textContent = qTimeLeft.toFixed(1);
+                qTimerNum.classList.toggle('urgent', qTimeLeft <= 5);
+            }
+
+            function renderMpBuzzers() {
+                buzzerRow.innerHTML = '';
+                players.forEach((p, idx) => {
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = 'sq-buzzer-btn';
+                    b.style.background = p.color;
+                    b.disabled = qActivePlayer !== -1 || qLockedOut.has(idx);
+                    b.innerHTML = `<span>${p.name} BUZZ</span><span style="font-size:0.6rem;">[${p.key}]</span>`;
+                    b.addEventListener('click', () => buzzInPlayer(idx));
+                    buzzerRow.appendChild(b);
+                });
+                const canScrew = qActivePlayer !== -1 && !qScrewed && players[qActivePlayer].screws > 0 && players.some((_, i) => i !== qActivePlayer && !qLockedOut.has(i));
+                btnScrew.hidden = !canScrew;
+            }
+
+            function buzzInPlayer(pIdx) {
+                if (currentScreen !== 'question' || qResolved || qActivePlayer !== -1 || qLockedOut.has(pIdx)) return;
+                qActivePlayer = pIdx;
+                qTimeLeft = Math.min(qTimeLeft, 7);
+                qDuration = Math.max(qDuration, 7);
+                playShowSound('buzz');
+                window.GameSettings?.vibrate(25);
+                Array.from(qChoices.children).forEach(b => { b.disabled = false; });
+                setHost(`${players[pIdx].name} buzzed in! Answer fast—or SCREW a rival!`, '⚡');
+                renderScoreboard();
+                renderMpBuzzers();
+            }
+
+            btnScrew.addEventListener('click', () => {
+                if (qActivePlayer === -1 || qScrewed || qResolved) return;
+                const victim = players.findIndex((_, i) => i !== qActivePlayer && !qLockedOut.has(i));
+                if (victim === -1) return;
+                const attacker = qActivePlayer;
+                players[attacker].screws--;
+                qActivePlayer = victim;
+                qScrewed = true;
+                qTimeLeft = 5.5;
+                qDuration = 5.5;
+                qSecondTick = 6;
+                playShowSound('screw');
+                shakeStage();
+                window.GameSettings?.vibrate([35, 25, 35]);
+                setHost(`🔩 SABOTAGE! ${players[attacker].name} SCREWED ${players[victim].name}! 5 seconds for DOUBLE STAKES!`, '😈');
+                renderScoreboard();
+                renderMpBuzzers();
+            });
+
+            function submitChoice(choiceIdx) {
+                if (currentScreen !== 'question' || qResolved) return;
+                if (playerCount > 1 && qActivePlayer === -1) return;
+
+                const r = episode.rounds[roundIdx];
+                const pIdx = Math.max(0, qActivePlayer);
+                const player = players[pIdx];
+                const mult = qScrewed ? 2 : 1;
+                const correctIdx = r.type === 'gibberish' ? r.choices.indexOf(r.answer) : r.answer;
+                const btns = Array.from(qChoices.children);
+
+                // 1. CHECK FOR SECRET WRONG ANSWER OF THE GAME!!
+                if (r.type === 'standard' && choiceIdx === r.sponsorBaitIndex) {
+                    qResolved = true;
+                    clearAllTimers();
+                    const bonus = 4000;
+                    player.cash += bonus;
+                    btns.forEach((b, i) => {
+                        b.disabled = true;
+                        if (i === choiceIdx) b.classList.add('jackpot');
+                        else if (i === correctIdx) b.classList.add('correct');
+                        else b.classList.add('dim');
+                    });
+                    sunburst.classList.add('fever');
+                    setTimeout(() => { if (roundIdx < episode.rounds.length - 1) sunburst.classList.remove('fever'); }, 2500);
+                    playShowSound('jackpot');
+                    shakeStage();
+                    fireConfetti('jackpot', episode.sponsor.icon);
+                    spawnCashPopup(bonus, `WRONG ANSWER JACKPOT! +$4,000!`);
+                    window.GameSettings?.vibrate([40, 30, 40, 30, 70]);
+                    setHost(episode.sponsor.jackpotLine, episode.sponsor.icon);
+                    renderScoreboard();
+                    mpDock.hidden = true;
+                    qNextBar.hidden = false;
+                    return;
+                }
+
+                // 2. RIGHT ANSWER!
+                if (choiceIdx === correctIdx) {
+                    qResolved = true;
+                    clearAllTimers();
+                    const speedBonus = r.type === 'gibberish'
+                        ? 0
+                        : Math.round((qTimeLeft / qDuration) * 500 / 50) * 50;
+                    const base = r.type === 'gibberish'
+                        ? Math.max(1000, Math.round((r.cashValue * (0.5 + 0.5 * (qTimeLeft / qDuration))) / 100) * 100)
+                        : r.cashValue;
+                    const gained = (base + speedBonus) * mult;
+                    player.cash += gained;
+                    player.correct++;
+
+                    btns.forEach((b, i) => {
+                        b.disabled = true;
+                        b.classList.add(i === correctIdx ? 'correct' : 'dim');
+                    });
+                    playShowSound('correct');
+                    fireConfetti('cash');
+                    spawnCashPopup(gained);
+                    window.GameSettings?.vibrate(25);
+                    setHost(r.type === 'gibberish' ? r.quip : r.rightQuip, '😎');
+                    renderScoreboard();
+                    mpDock.hidden = true;
+                    qNextBar.hidden = false;
+                    return;
+                }
+
+                // 3. WRONG ANSWER!
+                const penalty = r.cashValue * mult;
+                player.cash -= penalty;
+                playShowSound('wrong');
+                shakeStage();
+                fireConfetti('wrong');
+                spawnCashPopup(-penalty);
+                window.GameSettings?.vibrate([50, 30, 50]);
+
+                // In MP, let remaining players steal if someone else is unlocked!
+                if (playerCount > 1 && !qScrewed && qLockedOut.size + 1 < playerCount) {
+                    qLockedOut.add(pIdx);
+                    btns[choiceIdx].classList.add('wrong');
+                    btns[choiceIdx].disabled = true;
+                    qActivePlayer = -1;
+                    qTimeLeft = Math.max(qTimeLeft, 6);
+                    btns.forEach(b => { b.disabled = true; });
+                    setHost(`${player.name} whiffed for -$${penalty.toLocaleString()}! Somebody else BUZZ IN to steal!`, '😂');
+                    renderScoreboard();
+                    renderMpBuzzers();
+                    return;
+                }
+
+                qResolved = true;
+                clearAllTimers();
+                btns.forEach((b, i) => {
+                    b.disabled = true;
+                    if (i === choiceIdx) b.classList.add('wrong');
+                    else if (i === correctIdx) b.classList.add('correct');
+                    else b.classList.add('dim');
+                });
+                setHost(r.type === 'gibberish' ? `Nope! It was "${r.answer}"! ${r.quip}` : r.wrongQuip, '💀');
+                renderScoreboard();
+                mpDock.hidden = true;
+                qNextBar.hidden = false;
+            }
+
+            function handleQuestionTimeout(r) {
+                qResolved = true;
+                clearAllTimers();
+                const correctIdx = r.type === 'gibberish' ? r.choices.indexOf(r.answer) : r.answer;
+                const penalty = Math.round(r.cashValue * 0.5) * (qScrewed ? 2 : 1);
+                const victim = qActivePlayer >= 0 ? qActivePlayer : 0;
+                players[victim].cash -= penalty;
+
+                Array.from(qChoices.children).forEach((b, i) => {
+                    b.disabled = true;
+                    b.classList.add(i === correctIdx ? 'correct' : 'dim');
+                });
+                playShowSound('wrong');
+                shakeStage();
+                spawnCashPopup(-penalty);
+                const quip = window.SquatBank.TIMEOUT_QUIPS[Math.floor(Math.random() * window.SquatBank.TIMEOUT_QUIPS.length)];
+                setHost(`${quip} Correct answer: "${r.choices[correctIdx]}".`, '⏰');
+                renderScoreboard();
+                mpDock.hidden = true;
+                qNextBar.hidden = false;
+            }
+
+            // --- DIS OR DAT Blitz Round ---
+            function startDisOrDat(r) {
+                clearAllTimers();
+                showScreen('disordat');
+                dodIdx = 0;
+                dodTimeLeft = 25.0;
+                dodHits = 0;
+                dodResults = new Array(r.items.length).fill(null);
+                dodActive = true;
+
+                dodTitle.textContent = r.title;
+                dodSub.textContent = r.subtitle;
+                dodLeftLbl.textContent = r.leftLabel;
+                dodRightLbl.textContent = r.rightLabel;
+                btnDodLeft.disabled = false;
+                btnDodRight.disabled = false;
+                dodNextBar.hidden = true;
+
+                renderDodItem(r);
+
+                activeTimerId = setInterval(() => {
+                    if (!dodActive) return;
+                    dodTimeLeft = Math.max(0, dodTimeLeft - 0.1);
+                    dodTimerFill.style.width = `${(dodTimeLeft / 25) * 100}%`;
+                    dodTimerNum.textContent = dodTimeLeft.toFixed(1);
+                    dodTimerNum.classList.toggle('urgent', dodTimeLeft <= 5);
+                    if (dodTimeLeft <= 0) finishDisOrDat(r, true);
+                }, 100);
+            }
+
+            function renderDodItem(r) {
+                const item = r.items[dodIdx];
+                dodWord.textContent = item.text;
+                dodCard.classList.remove('anim-flash');
+                void dodCard.offsetWidth;
+                dodCard.classList.add('anim-flash');
+
+                dodPips.innerHTML = '';
+                dodResults.forEach((res, i) => {
+                    const pip = document.createElement('span');
+                    pip.className = 'sq-dod-pip';
+                    if (res === true) pip.classList.add('hit');
+                    else if (res === false) pip.classList.add('miss');
+                    else if (i === dodIdx) pip.classList.add('curr');
+                    dodPips.appendChild(pip);
+                });
+            }
+
+            function answerDisOrDat(side) {
+                if (!dodActive) return;
+                const r = episode.rounds[roundIdx];
+                const item = r.items[dodIdx];
+                const right = item.side === side;
+                dodResults[dodIdx] = right;
+
+                // In MP, alternate or award active leader/player round-robin; in 1P always P1
+                const pIdx = dodIdx % players.length;
+                if (right) {
+                    dodHits++;
+                    players[pIdx].cash += 500;
+                    players[pIdx].correct++;
+                    playShowSound('dod_hit', dodHits);
+                    window.GameSettings?.vibrate(14);
+                } else {
+                    players[pIdx].cash -= 250;
+                    playShowSound('dod_miss');
+                    shakeStage();
+                    window.GameSettings?.vibrate(30);
+                }
+                renderScoreboard();
+                dodIdx++;
+                if (dodIdx >= r.items.length) {
+                    finishDisOrDat(r, false);
+                } else {
+                    renderDodItem(r);
+                }
+            }
+
+            function finishDisOrDat(r, timedOut) {
+                dodActive = false;
+                clearAllTimers();
+                btnDodLeft.disabled = true;
+                btnDodRight.disabled = true;
+                dodPips.innerHTML = '';
+                dodResults.forEach((res) => {
+                    const pip = document.createElement('span');
+                    pip.className = 'sq-dod-pip' + (res === true ? ' hit' : ' miss');
+                    dodPips.appendChild(pip);
+                });
+                const total = r.items.length;
+                dodWord.textContent = `${dodHits} / ${total} SORTED!`;
+                if (dodHits === total) {
+                    players[0].cash += 1000;
+                    fireConfetti('jackpot');
+                    playShowSound('jackpot');
+                    spawnCashPopup(1000, 'PERFECT SWEEP +$1,000!');
+                    dodSub.textContent = `FLAWLESS DIS OR DAT SWEEP! Bonus $1,000—certified expert in BOTH ${r.leftLabel} and ${r.rightLabel}!`;
+                } else if (dodHits >= 5) {
+                    fireConfetti('cash');
+                    playShowSound('correct');
+                    dodSub.textContent = `${dodHits}/${total}! Surprisingly sharp reflexes under pressure!`;
+                } else {
+                    playShowSound('wrong');
+                    dodSub.textContent = timedOut
+                        ? `TIME’S UP! ${dodHits}/${total}—maybe stick to slower hobbies like watching paint dry.`
+                        : `${dodHits}/${total}! Wild guessing is a lifestyle choice, I respect the chaos.`;
+                }
+                renderScoreboard();
+                dodNextBar.hidden = false;
+            }
+
+            // --- SQUAT ATTACK Finale Round ---
+            function startSquatAttack(r) {
+                clearAllTimers();
+                showScreen('attack');
+                attackPairIdx = 0;
+                attackActive = true;
+                attackBusy = false;
+                attackRule.textContent = r.rule;
+                attackHostLine.textContent = 'SLAM THE BUZZER the instant the right match flashes! (+$2,000 / -$1,000)';
+                loadAttackPair(r);
+            }
+
+            function loadAttackPair(r) {
+                if (attackIntervalId) { clearInterval(attackIntervalId); attackIntervalId = null; }
+                if (attackPairIdx >= r.pairs.length) {
+                    attackActive = false;
+                    setTimeout(showFinale, 650);
+                    return;
+                }
+                const pair = r.pairs[attackPairIdx];
+                attackProgress.textContent = `MATCH ${attackPairIdx + 1} OF ${r.pairs.length} • +$2,000 HIT / -$1,000 MISS`;
+                attackPrompt.textContent = pair.prompt;
+
+                // Build rapid cycle of decoys + the true match (appears every ~3-4 flashes)
+                const decoys = [...r.decoys].sort(() => Math.random() - 0.5);
+                const firstCycle = [...decoys.slice(0, 2 + Math.floor(Math.random() * 2)), pair.match];
+                const secondCycle = [...decoys.slice(4, 7), pair.match];
+                attackQueue = [...firstCycle, ...secondCycle, pair.match];
+                attackFlashIdx = 0;
+                attackBusy = false;
+
+                const showNextFlash = () => {
+                    if (!attackActive || attackBusy) return;
+                    if (attackFlashIdx >= attackQueue.length) {
+                        // Missed all chances on this pair -> reveal & move on
+                        attackHostLine.textContent = `Too slow! "${pair.prompt}" matched "${pair.match}"!`;
+                        attackPairIdx++;
+                        loadAttackPair(r);
+                        return;
+                    }
+                    attackCurrentWord = attackQueue[attackFlashIdx++];
+                    attackIsMatch = attackCurrentWord === pair.match;
+                    btnAttackSlam.classList.remove('hit', 'miss', 'anim-flash');
+                    void btnAttackSlam.offsetWidth;
+                    btnAttackSlam.classList.add('anim-flash');
+                    attackFlashWord.textContent = attackCurrentWord;
+                    playShowSound('flash');
+                };
+
+                showNextFlash();
+                attackIntervalId = setInterval(showNextFlash, 1180);
+            }
+
+            function slamAttackBuzzer(pIdx = 0) {
+                if (!attackActive || attackBusy) return;
+                const r = episode.rounds[roundIdx];
+                const pair = r.pairs[attackPairIdx];
+                const player = players[pIdx] || players[0];
+
+                if (attackIsMatch) {
+                    attackBusy = true;
+                    clearInterval(attackIntervalId);
+                    attackIntervalId = null;
+                    player.cash += 2000;
+                    player.correct++;
+                    btnAttackSlam.classList.add('hit');
+                    attackFlashWord.textContent = `✓ ${pair.match}!`;
+                    playShowSound('correct');
+                    fireConfetti('cash');
+                    spawnCashPopup(2000);
+                    window.GameSettings?.vibrate(25);
+                    attackHostLine.textContent = `${player.name} SMASHED IT! "${pair.prompt}" = "${pair.match}" (+$2,000)!`;
+                    renderScoreboard();
+                    attackPairIdx++;
+                    setTimeout(() => loadAttackPair(r), 820);
+                } else {
+                    player.cash -= 1000;
+                    btnAttackSlam.classList.add('miss');
+                    playShowSound('dod_miss');
+                    shakeStage();
+                    spawnCashPopup(-1000);
+                    window.GameSettings?.vibrate(40);
+                    attackHostLine.textContent = `NOPE! "${attackCurrentWord}" ain’t it! -$1,000! Keep waiting!`;
+                    renderScoreboard();
+                }
+            }
+
+            // --- Episode Finale ---
+            function showFinale() {
+                clearAllTimers();
+                showScreen('finale');
+                sunburst.classList.add('fever');
+                roundPill.textContent = 'EPISODE COMPLETE!';
+                playShowSound('finale');
+                fireConfetti('finale');
+
+                const sorted = [...players].sort((a, b) => b.cash - a.cash);
+                const top = sorted[0];
+
+                let rank = 'CERTIFIED TRIVIA MENACE';
+                let roast = 'Absolutely terrifying buzzer speed and bizarrely vast brain storage. Respect.';
+                if (top.cash < 0) {
+                    rank = 'LEGALLY IN DEBT TO THIS GAME';
+                    roast = 'You finished in NEGATIVE dollars. Honestly, it takes real commitment to miss that creatively!';
+                } else if (top.cash < 4000) {
+                    rank = 'TECHNICALLY SENTIENT';
+                    roast = 'Not quite Jeopardy material, but hey—you survived with pocket change and your dignity mostly intact.';
+                } else if (top.cash < 9000) {
+                    rank = 'DANGEROUS WITH A BUZZER';
+                    roast = 'Solid cash haul! Your random late-night internet trivia finally paid rent.';
+                }
+
+                document.getElementById('finaleRank').textContent = playerCount > 1 ? `${top.name} WINS • ${rank}` : rank;
+                const cashEl = document.getElementById('finaleCash');
+                cashEl.textContent = formatCash(top.cash);
+                cashEl.classList.toggle('negative', top.cash < 0);
+                document.getElementById('finaleRoast').textContent = roast;
+
+                const rowsEl = document.getElementById('finaleRows');
+                rowsEl.innerHTML = '';
+                sorted.forEach((p, idx) => {
+                    const row = document.createElement('div');
+                    row.className = 'sq-finale-row';
+                    row.innerHTML = `<span style="color:${p.color}">#${idx + 1} ${p.name} (${p.correct} hits)</span><span style="color:${p.cash < 0 ? 'var(--sq-red)' : 'var(--sq-green)'}">${formatCash(p.cash)}</span>`;
+                    rowsEl.appendChild(row);
+                });
+
+                const xp = Math.max(35, Math.min(240, 45 + Math.round(Math.max(0, top.cash) / 90)));
+                document.getElementById('finaleXp').textContent = `+${xp} HUB XP EARNED`;
+                window.GlobalScore?.add(xp);
+
+                episodesPlayed++;
+                localStorage.setItem(EP_COUNT_KEY, String(episodesPlayed));
+                if (top.cash > bestPayout) {
+                    bestPayout = top.cash;
+                    localStorage.setItem(BEST_KEY, String(bestPayout));
+                }
+                updateTitleStats();
+            }
+
+            // --- Wire UI Events ---
+            document.querySelectorAll('[data-mode]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    selectedMode = btn.dataset.mode;
+                    document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('selected', b === btn));
+                });
+            });
+
+            document.querySelectorAll('[data-players]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    playerCount = parseInt(btn.dataset.players, 10) || 1;
+                    document.querySelectorAll('[data-players]').forEach(b => b.classList.toggle('selected', b === btn));
+                });
+            });
+
+            document.getElementById('btnStartShow').addEventListener('click', startEpisode);
+            document.getElementById('btnNextRound').addEventListener('click', advanceToNextRound);
+            document.getElementById('btnDodNext').addEventListener('click', advanceToNextRound);
+            btnDodLeft.addEventListener('click', () => answerDisOrDat('left'));
+            btnDodRight.addEventListener('click', () => answerDisOrDat('right'));
+            btnAttackSlam.addEventListener('click', () => slamAttackBuzzer(0));
+
+            document.getElementById('btnPlayAgain').addEventListener('click', startEpisode);
+            document.getElementById('btnBackTitle').addEventListener('click', () => {
+                clearAllTimers();
+                sunburst.classList.remove('fever');
+                roundPill.textContent = 'LATE-NIGHT QUIZ SHOW';
+                showScreen('title');
+            });
+
+            // Keyboard Controls (1-4 choices, Left/Right Dis or Dat, Q/B/P MP buzzers, Space Squat Attack & Next)
+            window.addEventListener('keydown', (e) => {
+                if (helpDialog.open) return;
+                const k = e.key.toLowerCase();
+
+                if (currentScreen === 'inter' && (k === ' ' || k === 'enter')) {
+                    e.preventDefault();
+                    interContent.click();
+                    return;
+                }
+                if (currentScreen === 'question') {
+                    if (qResolved && (k === ' ' || k === 'enter')) {
+                        e.preventDefault();
+                        advanceToNextRound();
+                        return;
+                    }
+                    if (playerCount > 1 && qActivePlayer === -1) {
+                        if (k === 'q') buzzInPlayer(0);
+                        else if (k === 'b' && playerCount >= 2) buzzInPlayer(1);
+                        else if (k === 'p' && playerCount >= 3) buzzInPlayer(2);
+                        return;
+                    }
+                    if (['1', '2', '3', '4'].includes(k)) {
+                        submitChoice(parseInt(k, 10) - 1);
+                    }
+                } else if (currentScreen === 'disordat') {
+                    if (!dodActive && (k === ' ' || k === 'enter')) {
+                        e.preventDefault();
+                        advanceToNextRound();
+                        return;
+                    }
+                    if (k === '1' || e.key === 'ArrowLeft') answerDisOrDat('left');
+                    else if (k === '2' || e.key === 'ArrowRight') answerDisOrDat('right');
+                } else if (currentScreen === 'attack') {
+                    if (k === ' ') { e.preventDefault(); slamAttackBuzzer(0); }
+                    else if (k === 'q') slamAttackBuzzer(0);
+                    else if (k === 'b' && playerCount >= 2) slamAttackBuzzer(1);
+                    else if (k === 'p' && playerCount >= 3) slamAttackBuzzer(2);
+                }
+            });
+
+            // Sound & Help Modal
+            function syncSoundIcon() {
+                const on = !window.GameSettings || window.GameSettings.get().sound;
+                iconSound.textContent = on ? 'volume_up' : 'volume_off';
+                document.getElementById('btnSound').setAttribute('aria-pressed', String(on));
+            }
+            document.getElementById('btnSound').addEventListener('click', () => {
+                if (window.GameSettings) {
+                    window.GameSettings.toggle('sound');
+                    syncSoundIcon();
+                }
+            });
+            window.GameSettings?.subscribe(syncSoundIcon);
+            syncSoundIcon();
+
+            document.getElementById('btnHelp').addEventListener('click', () => helpDialog.showModal());
+            document.getElementById('btnCloseHelp').addEventListener('click', () => helpDialog.close());
+            window.attachDialogLightDismiss?.(helpDialog);
+
+            // Verification hook
+            window.__squatDebug = () => ({
+                screen: currentScreen,
+                mode: selectedMode,
+                playerCount,
+                roundIdx,
+                roundType: episode?.rounds?.[roundIdx]?.type || null,
+                liveLoaded: Boolean(episode?.liveLoaded),
+                liveSources: episode?.liveSources || [],
+                bankCounts: {
+                    sponsors: window.SquatBank.FAKE_SPONSORS.length,
+                    questions: window.SquatBank.STANDARD_QUESTIONS.length,
+                    disOrDat: window.SquatBank.DIS_OR_DAT_SETS.length,
+                    gibberish: window.SquatBank.GIBBERISH_SETS.length,
+                    squatAttack: window.SquatBank.SQUAT_ATTACK_SETS.length
+                },
+                sponsor: episode?.sponsor?.name || null,
+                players: players.map(p => ({ name: p.name, cash: p.cash, correct: p.correct })),
+                currentRound: episode?.rounds?.[roundIdx] || null,
+                rounds: episode?.rounds || [],
+                attackIsMatch
+            });
+
+            updateTitleStats();
+            showScreen('title');
+        })();
+    </script>
+</body>
+
+</html>

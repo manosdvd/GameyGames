@@ -540,6 +540,7 @@ body {
 .bg-starvector { background: radial-gradient(circle, #003c59 0%, #03030c 82%); }
 .bg-orbpop { background: linear-gradient(135deg, #4b0052 0%, #003b5c 100%); }
 .bg-prismdrop { background: linear-gradient(135deg, #5c2400 0%, #3a005c 100%); }
+.bg-dontknowsquat { background: linear-gradient(135deg, #5e0046 0%, #5c4600 100%); }
 
 .card-content {
     padding: 0.95rem 1rem 1rem;

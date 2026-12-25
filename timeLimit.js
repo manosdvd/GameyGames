@@ -111,6 +111,8 @@
         currentGame = 'orbpop';
     } else if (path.includes('prismdrop')) {
         currentGame = 'prismdrop';
+    } else if (path.includes('dontknowsquat')) {
+        currentGame = 'dontknowsquat';
     }
 
     // Expose live usage snapshot for the Hub dashboard & Wellbeing dialog

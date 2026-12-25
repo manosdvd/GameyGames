@@ -96,52 +96,81 @@ class SoundController {
     }
 }
 
+function pickClue(val) {
+    if (Array.isArray(val)) {
+        return val[Math.floor(Math.random() * val.length)] || '';
+    }
+    return String(val || '');
+}
+
 // Crossword Generation Algorithm
 class CrosswordGenerator {
     constructor() {}
 
-    generate(wordMap, gridSize = 13, maxWords = 14) {
+    generate(wordMap, gridSize = 13, maxWords = 14, options = {}) {
         this.gridSize = gridSize;
+        const primarySet = options.primarySet || null;
+        const liveSet = options.liveSet || null;
         const words = Object.keys(wordMap);
         if (words.length < 5) return null;
 
         let bestResult = null;
-        let attempts = 40;
+        let bestOverallScore = -1;
+        let attempts = 45;
 
         while (attempts > 0) {
             attempts--;
-            // Shuffle and pick subset
-            const candidates = this.shuffle(words.map(w => ({ word: w, def: wordMap[w] })));
-            // Prioritize longer words
-            candidates.sort((a, b) => b.word.length - a.word.length);
+            const allEntries = words.map(w => ({
+                word: w,
+                def: pickClue(wordMap[w]),
+                isPrimary: !primarySet || primarySet.has(w),
+                isLive: Boolean(liveSet && liveSet.has(w))
+            }));
 
+            // Shuffle within primary vs glue pools so live/theme words lead the board!
+            const primaryPool = this.shuffle(allEntries.filter(e => e.isPrimary));
+            const gluePool = this.shuffle(allEntries.filter(e => !e.isPrimary));
+
+            // Keep variety across runs while favoring medium-long anchor words up front
+            primaryPool.sort((a, b) => (b.word.length - a.word.length) + (Math.random() - 0.5) * 3.5);
+            gluePool.sort((a, b) => (a.word.length - b.word.length) + (Math.random() - 0.5) * 2.5);
+
+            const candidates = [...primaryPool, ...gluePool];
             const grid = Array(this.gridSize).fill(null).map(() => Array(this.gridSize).fill(null));
             const placed = [];
 
-            // Place first word in center Across
-            const first = candidates[0];
+            // Seed first word (preferring primary/live anchor that fits nicely)
+            const first = candidates.find(c => c.word.length <= this.gridSize) || candidates[0];
+            if (!first || first.word.length > this.gridSize) continue;
+
             const startR = Math.floor(this.gridSize / 2);
             const startC = Math.floor((this.gridSize - first.word.length) / 2);
-            
-            if (startC >= 0) {
-                this.placeWord(grid, first.word, startR, startC, 'across', placed, first.def);
-            } else {
-                continue;
-            }
+            this.placeWord(grid, first.word, startR, startC, 'across', placed, first.def, first.isLive);
 
-            // Try to place subsequent words
-            for (let i = 1; i < candidates.length; i++) {
-                if (placed.length >= maxWords) break;
-                const candidate = candidates[i];
-                const bestPlacement = this.findBestPlacement(grid, candidate.word, placed);
-                if (bestPlacement) {
-                    this.placeWord(grid, candidate.word, bestPlacement.r, bestPlacement.c, bestPlacement.dir, placed, candidate.def);
+            const remaining = candidates.filter(c => c !== first);
+
+            // Multi-pass greedy placement: prioritize primary words on pass 1, then glue + primary on pass 2
+            for (let pass = 0; pass < 2; pass++) {
+                for (let i = 0; i < remaining.length; i++) {
+                    if (placed.length >= maxWords) break;
+                    const candidate = remaining[i];
+                    if (candidate._used) continue;
+                    if (pass === 0 && !candidate.isPrimary && placed.length < Math.ceil(maxWords * 0.55)) continue;
+                    const bestPlacement = this.findBestPlacement(grid, candidate.word, placed);
+                    if (bestPlacement) {
+                        candidate._used = true;
+                        this.placeWord(grid, candidate.word, bestPlacement.r, bestPlacement.c, bestPlacement.dir, placed, candidate.def, candidate.isLive);
+                    }
                 }
             }
 
-            // Ensure grid has a good density (at least 7 words placed)
-            if (placed.length >= 7) {
-                if (!bestResult || placed.length > bestResult.placed.length) {
+            const minNeeded = Math.min(7, maxWords);
+            if (placed.length >= minNeeded) {
+                const liveCount = placed.filter(p => p.isLive).length;
+                const primaryCount = placed.filter(p => !primarySet || primarySet.has(p.word)).length;
+                const boardScore = placed.length * 10 + primaryCount * 14 + liveCount * 18;
+                if (boardScore > bestOverallScore) {
+                    bestOverallScore = boardScore;
                     bestResult = { grid: this.cloneGrid(grid), placed: [...placed] };
                 }
             }
@@ -162,7 +191,7 @@ class CrosswordGenerator {
         return grid.map(row => [...row]);
     }
 
-    placeWord(grid, word, r, c, dir, placed, def) {
+    placeWord(grid, word, r, c, dir, placed, def, isLive = false) {
         const L = word.length;
         const dr = dir === 'down' ? 1 : 0;
         const dc = dir === 'across' ? 1 : 0;
@@ -176,7 +205,8 @@ class CrosswordGenerator {
             def,
             r,
             c,
-            dir
+            dir,
+            isLive
         });
     }
 
@@ -410,38 +440,45 @@ function setupDifficultySelector() {
     });
 }
 
-// Filter words based on chosen difficulty constraints
+const THEME_LABELS = {
+    live_news: 'LIVE NEWS HEADLINES',
+    live_trending: 'LIVE DAILY TRENDING',
+    live_trivia: 'LIVE POP CULTURE TRIVIA',
+    general: 'GENERAL CORE',
+    pop_culture: 'POP CULTURE',
+    star_trek: 'STAR TREK',
+    slang: 'SLANG / DIALECT'
+};
+
+let currentInitSeq = 0;
+let lastFeedMeta = { status: 'curated', sources: [], livePlaced: 0, totalPlaced: 0 };
+
+function updateFeedBadge(text, stateClass, showRefresh = false) {
+    const badge = document.getElementById('feed-status-badge');
+    const refreshBtn = document.getElementById('btn-refresh-feed');
+    if (badge) {
+        badge.textContent = text;
+        badge.className = 'feed-badge' + (stateClass ? ` ${stateClass}` : '');
+    }
+    if (refreshBtn) {
+        refreshBtn.classList.toggle('hidden', !showRefresh);
+    }
+}
+
+// Filter words cleanly by difficulty length bounds (preserving all live & curated proper nouns!)
 function filterWordsByDifficulty(themeWords, difficulty) {
     const settings = DIFFICULTY_SETTINGS[difficulty] || DIFFICULTY_SETTINGS.medium;
-    const metaData = (window.DefinitionManager && window.DefinitionManager.meta) || {};
-    
     const words = Object.keys(themeWords);
     let filtered = [];
 
     for (const w of words) {
-        const lowerW = w.toLowerCase();
-        const meta = metaData[lowerW] || { rarity: 0.5 };
-        const rarity = meta.rarity;
         const len = w.length;
-
-        if (len >= settings.minLen && len <= settings.maxLen && rarity <= settings.maxRarity) {
+        if (len >= settings.minLen && len <= settings.maxLen) {
             filtered.push({ word: w, def: themeWords[w] });
         }
     }
 
-    // Fallback: If filter is too strict and returns too few candidates, relax the rarity filter
-    if (filtered.length < 15) {
-        filtered = [];
-        for (const w of words) {
-            const len = w.length;
-            if (len >= settings.minLen && len <= settings.maxLen) {
-                filtered.push({ word: w, def: themeWords[w] });
-            }
-        }
-    }
-
-    // Fallback 2: If still too small, relax all length filters
-    if (filtered.length < 10) {
+    if (filtered.length < 12) {
         filtered = words.map(w => ({ word: w, def: themeWords[w] }));
     }
 
@@ -456,8 +493,18 @@ function filterWordsByDifficulty(themeWords, difficulty) {
 function setupEventHandlers() {
     document.getElementById('btn-new-game').addEventListener('click', () => {
         sound.playClick();
+        genRetries = 0;
         initializeNewGame();
     });
+
+    const refreshFeedBtn = document.getElementById('btn-refresh-feed');
+    if (refreshFeedBtn) {
+        refreshFeedBtn.addEventListener('click', () => {
+            sound.playClick();
+            genRetries = 0;
+            initializeNewGame({ forceRefresh: true });
+        });
+    }
     
     document.getElementById('btn-pause').addEventListener('click', togglePause);
     document.getElementById('btn-resume').addEventListener('click', togglePause);
@@ -539,49 +586,110 @@ function setupEventHandlers() {
     });
 }
 
-// Generate and setup game states
-function initializeNewGame() {
+// Generate and setup game states (supports hybrid live API + curated offline glue!)
+async function initializeNewGame(options = {}) {
     if (!themesData) return;
-    
+    const seq = ++currentInitSeq;
+
     const themeSelect = document.getElementById('theme-select');
-    const themeName = themesData[themeSelect.value] ? themeSelect.value : 'general';
+    const selectedTheme = themeSelect.value;
+    const isLive = Boolean(window.LiveClueEngine && window.LiveClueEngine.isLiveTheme(selectedTheme));
+    const themeName = isLive || themesData[selectedTheme] ? selectedTheme : 'general';
     if (themeSelect.value !== themeName) themeSelect.value = themeName;
     const difficultyName = document.getElementById('difficulty-select').value;
-    
-    const settings = DIFFICULTY_SETTINGS[difficultyName] || DIFFICULTY_SETTINGS.medium;
-    gridSize = settings.gridSize;
 
-    // After repeated failures, relax word pool to entire theme so generation always succeeds
-    const rawThemeWords = themesData[themeName] || themesData.general || {};
-    const filteredWords = genRetries >= 2 ? rawThemeWords : filterWordsByDifficulty(rawThemeWords, difficultyName);
-    const effectiveGridSize = genRetries >= 3 ? Math.max(settings.gridSize, 13) : settings.gridSize;
+    const settings = DIFFICULTY_SETTINGS[difficultyName] || DIFFICULTY_SETTINGS.medium;
+    const effectiveGridSize = genRetries >= 2 ? Math.max(settings.gridSize, 13) : settings.gridSize;
     gridSize = effectiveGridSize;
 
-    const result = generator.generate(filteredWords, effectiveGridSize, settings.maxWords);
+    const glueBank = filterWordsByDifficulty(themesData.general || {}, difficultyName);
+    let primaryWords = {};
+    let liveWordSet = new Set();
+    let feedStatus = 'curated';
+    let feedSources = [];
+
+    if (isLive) {
+        updateFeedBadge('SYNCING FEED...', 'is-loading', true);
+        const liveRes = await window.LiveClueEngine.fetchTheme(themeName, { forceRefresh: Boolean(options.forceRefresh) });
+        if (seq !== currentInitSeq) return; // Stale request superseded by another theme change
+
+        if (liveRes.status !== 'offline' && Object.keys(liveRes.words).length >= 4) {
+            primaryWords = filterWordsByDifficulty(liveRes.words, difficultyName);
+            // If difficulty length filter was too strict for live words, include all live words that fit the grid!
+            if (Object.keys(primaryWords).length < 6) {
+                primaryWords = {};
+                for (const [w, val] of Object.entries(liveRes.words)) {
+                    if (w.length <= effectiveGridSize) primaryWords[w] = val;
+                }
+            }
+            liveWordSet = new Set(Object.keys(primaryWords));
+            feedStatus = liveRes.status;
+            feedSources = liveRes.sources || [];
+        } else {
+            // Seamless offline fallback to curated pop_culture + general bank
+            primaryWords = filterWordsByDifficulty(themesData.pop_culture || themesData.general || {}, difficultyName);
+            feedStatus = 'offline';
+        }
+    } else {
+        const rawThemeWords = themesData[themeName] || themesData.general || {};
+        primaryWords = genRetries >= 2 ? rawThemeWords : filterWordsByDifficulty(rawThemeWords, difficultyName);
+        feedStatus = 'curated';
+    }
+
+    // Build blended hybrid pool: primary theme/live words override glue on collisions
+    const blendedPool = { ...glueBank, ...primaryWords };
+    const primarySet = new Set(Object.keys(primaryWords));
+
+    let result = generator.generate(blendedPool, effectiveGridSize, settings.maxWords, {
+        primarySet,
+        liveSet: liveWordSet
+    });
+
     if (!result) {
-        if (genRetries < 5) {
+        if (genRetries < 3) {
             genRetries++;
             console.warn(`Failed to generate (attempt ${genRetries}), retrying with relaxed bounds...`);
-            setTimeout(initializeNewGame, 30);
+            setTimeout(() => initializeNewGame(options), 25);
             return;
         }
-        // Final guaranteed fallback to general medium pool
         genRetries = 0;
-        const fallbackResult = generator.generate(themesData.general || rawThemeWords, 13, 10);
-        if (!fallbackResult) return;
+        const fallbackPool = { ...(themesData.general || {}), ...primaryWords };
+        result = generator.generate(fallbackPool, 13, 10, { primarySet, liveSet: liveWordSet });
+        if (!result) return;
         gridSize = 13;
-        currentGrid = fallbackResult.grid;
-        currentPlaced = fallbackResult.placed;
     } else {
         genRetries = 0;
-        currentGrid = result.grid;
-        currentPlaced = result.placed;
     }
+
+    currentGrid = result.grid;
+    currentPlaced = result.placed;
 
     // Structure cells and compute numbers
     const processed = setupGridAndClues(currentGrid, currentPlaced);
     cellsData = processed.cells;
     currentPlaced = processed.wordsWithNumbers;
+
+    // Update feed status badge cleanly
+    const livePlacedCount = currentPlaced.filter(w => w.isLive).length;
+    lastFeedMeta = {
+        theme: themeName,
+        status: feedStatus,
+        sources: feedSources,
+        livePlaced: livePlacedCount,
+        totalPlaced: currentPlaced.length
+    };
+
+    if (isLive) {
+        if (feedStatus === 'live' || feedStatus === 'cached') {
+            const srcStr = feedSources.slice(0, 2).join(' / ') || 'LIVE FEED';
+            const prefix = feedStatus === 'live' ? '● LIVE' : '● TODAY';
+            updateFeedBadge(`${prefix}: ${srcStr}`, feedStatus === 'live' ? 'is-live' : 'is-cached', true);
+        } else {
+            updateFeedBadge('OFFLINE FALLBACK', 'is-offline', true);
+        }
+    } else {
+        updateFeedBadge('CURATED BANK', '', false);
+    }
 
     // Reset status
     timeElapsed = 0;
@@ -758,10 +866,16 @@ function renderCluesList() {
         
         const strong = document.createElement('strong');
         strong.textContent = word.number;
-        const span = document.createElement('span');
-        span.textContent = word.def;
         li.appendChild(strong);
         li.appendChild(document.createTextNode(' '));
+        if (word.isLive) {
+            const liveTag = document.createElement('span');
+            liveTag.className = 'clue-live-tag';
+            liveTag.textContent = 'LIVE';
+            li.appendChild(liveTag);
+        }
+        const span = document.createElement('span');
+        span.textContent = word.def;
         li.appendChild(span);
         
         // Listeners for clue list selections
@@ -1354,10 +1468,18 @@ function checkCompletion() {
     document.getElementById('win-time-display').innerText = `${m}:${s}`;
     
     const themeName = document.getElementById('theme-select').value;
-    document.getElementById('win-theme-display').innerText = themeName.toUpperCase().replace('_', ' ');
+    document.getElementById('win-theme-display').innerText = THEME_LABELS[themeName] || themeName.toUpperCase().replace(/_/g, ' ');
     document.getElementById('win-difficulty-display').innerText = difficultyName.toUpperCase();
 
     setTimeout(() => {
         document.getElementById('modal-victory').showModal();
     }, 650);
 }
+
+window.__crosswordDebug = () => ({
+    gridSize,
+    feedMeta: lastFeedMeta,
+    placedCount: currentPlaced.length,
+    liveCount: currentPlaced.filter(w => w.isLive).length,
+    sampleClues: currentPlaced.slice(0, 6).map(w => ({ word: w.word, clue: w.def, isLive: w.isLive }))
+});

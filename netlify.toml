@@ -7,3 +7,9 @@
   from = "/api/tts"
   to = "/.netlify/functions/tts"
   status = 200
+
+# Rewrite /api/crossword-news for live RSS news & trending crossword clues
+[[redirects]]
+  from = "/api/crossword-news"
+  to = "/.netlify/functions/crossword-news"
+  status = 200

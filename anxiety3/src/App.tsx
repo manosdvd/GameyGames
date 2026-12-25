@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 import './style.css';
 
 declare global {
@@ -13,26 +13,29 @@ declare global {
             subscribe: (cb: (s: { sound: boolean; haptics: boolean; scanlines: boolean; reducedMotion: boolean }) => void) => () => void;
         };
         GlobalScore?: { add: (pts: number) => void };
+        __anxietyDebug?: () => unknown;
     }
 }
 
 // --- Icons ---
-const IconPause = () => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="4" width="4" height="16" /><rect x="14" y="4" width="4" height="16" /></svg>;
+const IconPause = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><rect x="6" y="4" width="4" height="16" /><rect x="14" y="4" width="4" height="16" /></svg>;
 const IconBack = () => <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><line x1="19" y1="12" x2="5" y2="12" /><polyline points="12 19 5 12 12 5" /></svg>;
+const IconUndo = () => <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 14 4 9 9 4" /><path d="M20 20v-7a4 4 0 0 0-4-4H4" /></svg>;
 
 // --- Color Blind Shapes ---
-const ShapeSquare = () => <svg className="w-full h-full p-1.5 text-white opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4"><rect x="3" y="3" width="18" height="18" rx="2" /></svg>;
-const ShapeTriangle = () => <svg className="w-full h-full p-1.5 text-white opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4"><path d="M12 3L21 21H3L12 3Z" /></svg>;
-const ShapeCircle = () => <svg className="w-full h-full p-1.5 text-white opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4"><circle cx="12" cy="12" r="9" /></svg>;
-const ShapeStar = () => <svg className="w-full h-full p-1.5 text-white opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" /></svg>;
-const ShapeDiamond = () => <svg className="w-full h-full p-1.5 text-white opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4"><polygon points="12 2 22 12 12 22 2 12 12 2" /></svg>;
-const ShapeCross = () => <svg className="w-full h-full p-1.5 text-white opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4"><line x1="5" y1="5" x2="19" y2="19" /><line x1="19" y1="5" x2="5" y2="19" /></svg>;
+const ShapeSquare = () => <svg className="w-full h-full p-1.5 text-white opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4"><rect x="3" y="3" width="18" height="18" rx="2" /></svg>;
+const ShapeTriangle = () => <svg className="w-full h-full p-1.5 text-white opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4"><path d="M12 3L21 21H3L12 3Z" /></svg>;
+const ShapeCircle = () => <svg className="w-full h-full p-1.5 text-white opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4"><circle cx="12" cy="12" r="9" /></svg>;
+const ShapeStar = () => <svg className="w-full h-full p-1.5 text-white opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" /></svg>;
+const ShapeDiamond = () => <svg className="w-full h-full p-1.5 text-white opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4"><polygon points="12 2 22 12 12 22 2 12 12 2" /></svg>;
+const ShapeCross = () => <svg className="w-full h-full p-1.5 text-white opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4"><line x1="5" y1="5" x2="19" y2="19" /><line x1="19" y1="5" x2="5" y2="19" /></svg>;
 
 // --- Constants ---
 const ROWS = 10;
 const COLS = 8;
 const COLORS = ['#DC2626', '#2563EB', '#16A34A', '#FACC15', '#7C3AED', '#06B6D4'];
 const SHAPES = [ShapeSquare, ShapeTriangle, ShapeCircle, ShapeStar, ShapeDiamond, ShapeCross];
+const CANCEL_OUTSIDE_PX = 20;
 
 interface Block {
     id: string;
@@ -44,6 +47,39 @@ interface Block {
     isNew: boolean;
 }
 
+interface CellPos {
+    r: number;
+    c: number;
+}
+
+interface PointerVisual {
+    kind: 'press' | 'swap-preview' | 'cancel';
+    from: CellPos;
+    to: CellPos | null;
+}
+
+interface ActiveGesture {
+    pointerId: number;
+    downX: number;
+    downY: number;
+    downCell: CellPos;
+    downBlockId: string | null;
+    hadSelectionAtDown: boolean;
+    cellSize: number;
+    movedFar: boolean;
+    aimCell: CellPos | null;
+    cancelled: boolean;
+}
+
+interface UndoRecord {
+    id1: string;
+    r1: number;
+    c1: number;
+    id2: string | null;
+    r2: number;
+    c2: number;
+}
+
 const generateBlock = (row: number, col: number): Block => {
     const colorIndex = Math.floor(Math.random() * COLORS.length);
     return {
@@ -52,6 +88,16 @@ const generateBlock = (row: number, col: number): Block => {
         colorIndex,
         row, col, isFalling: false, isNew: false
     };
+};
+
+const findBlockPos = (b: (Block | null)[][], id: string | null): CellPos | null => {
+    if (!id) return null;
+    for (let r = 0; r < b.length; r++) {
+        for (let c = 0; c < COLS; c++) {
+            if (b[r]?.[c]?.id === id) return { r, c };
+        }
+    }
+    return null;
 };
 
 // Clamp minimum tick rate so high levels never become negative or runaway
@@ -82,6 +128,9 @@ export default function App() {
     const [colorBlind, setColorBlind] = useState(() => {
         try { return localStorage.getItem('anxiety_colorblind') === 'true'; } catch { return false; }
     });
+    const [dragSwapEnabled, setDragSwapEnabled] = useState(() => {
+        try { return localStorage.getItem('anxiety_drag_swap') !== 'false'; } catch { return true; }
+    });
     const [isPaused, setIsPaused] = useState(false);
 
     useEffect(() => {
@@ -107,6 +156,13 @@ export default function App() {
             return next;
         });
     };
+    const toggleDragSwap = () => {
+        setDragSwapEnabled(prev => {
+            const next = !prev;
+            try { localStorage.setItem('anxiety_drag_swap', String(next)); } catch {}
+            return next;
+        });
+    };
 
     // Game State
     const [board, setBoard] = useState<(Block | null)[][]>([]);
@@ -119,7 +175,10 @@ export default function App() {
     const [levelScore, setLevelScore] = useState(0);
     const [gameOver, setGameOver] = useState(false);
     const [gameStarted, setGameStarted] = useState(false);
-    const [selectedBlock, setSelectedBlock] = useState<{ r: number; c: number } | null>(null);
+    // Selection stored by immutable block ID so gravity never shifts or loses it
+    const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
+    const [pointerVisual, setPointerVisual] = useState<PointerVisual | null>(null);
+    const [canUndoSwap, setCanUndoSwap] = useState(false);
     const [shake, setShake] = useState(false);
     const [levelAnim, setLevelAnim] = useState(false);
     const [particles, setParticles] = useState<{ id: number; r: number; c: number; color: string; tx: string; ty: string }[]>([]);
@@ -128,26 +187,39 @@ export default function App() {
     const [tickRate, setTickRate] = useState(1200);
     const [previewIndex, setPreviewIndex] = useState(0);
 
-    // Refs to avoid interval churn and duplicate game-over calls
+    // Refs for zero-latency pointer logic & stable timers
+    const gridRef = useRef<HTMLDivElement | null>(null);
     const boardRef = useRef<(Block | null)[][]>(board);
+    const selectedBlockIdRef = useRef<string | null>(selectedBlockId);
     const previewRowRef = useRef<(Block | null)[]>(previewRow);
     const previewIndexRef = useRef(previewIndex);
     const gameOverRef = useRef(gameOver);
+    const gameStartedRef = useRef(gameStarted);
+    const isPausedRef = useRef(isPaused);
     const justDroppedRef = useRef(false);
     const soundRef = useRef(soundEnabled);
     const hapticsRef = useRef(hapticsEnabled);
+    const dragSwapRef = useRef(dragSwapEnabled);
+    const gestureRef = useRef<ActiveGesture | null>(null);
+    const lastSwapRef = useRef<UndoRecord | null>(null);
+    const lastTapRef = useRef<{ key: string; ts: number }>({ key: '', ts: 0 });
 
     useEffect(() => { boardRef.current = board; }, [board]);
+    useEffect(() => { selectedBlockIdRef.current = selectedBlockId; }, [selectedBlockId]);
     useEffect(() => { previewRowRef.current = previewRow; }, [previewRow]);
     useEffect(() => { previewIndexRef.current = previewIndex; }, [previewIndex]);
     useEffect(() => { gameOverRef.current = gameOver; }, [gameOver]);
+    useEffect(() => { gameStartedRef.current = gameStarted; }, [gameStarted]);
+    useEffect(() => { isPausedRef.current = isPaused; }, [isPaused]);
     useEffect(() => { soundRef.current = soundEnabled; }, [soundEnabled]);
     useEffect(() => { hapticsRef.current = hapticsEnabled; }, [hapticsEnabled]);
+    useEffect(() => { dragSwapRef.current = dragSwapEnabled; }, [dragSwapEnabled]);
 
     const triggerHaptic = useCallback((pattern: number | number[]) => {
         if (!hapticsRef.current) return;
         try {
-            if (navigator.vibrate) navigator.vibrate(pattern);
+            if (window.GameSettings) window.GameSettings.vibrate(pattern);
+            else if (navigator.vibrate) navigator.vibrate(pattern);
         } catch {}
     }, []);
 
@@ -178,6 +250,7 @@ export default function App() {
     const playDropSound = useCallback(() => playTone(100, 'square', 0.1, 0.04), [playTone]);
     const playTickSound = useCallback((i: number) => playTone(380 + (i * 75), 'sawtooth', 0.04, 0.03), [playTone]);
     const playSwapSound = useCallback(() => playTone(560, 'sine', 0.08, 0.07), [playTone]);
+    const playCancelSound = useCallback(() => playTone(240, 'sine', 0.05, 0.04), [playTone]);
     const playLevelUpSound = useCallback(() => {
         playTone(440, 'square', 0.09, 0.12);
         setTimeout(() => playTone(600, 'square', 0.09, 0.12), 95);
@@ -191,6 +264,10 @@ export default function App() {
     const triggerGameOver = useCallback(() => {
         if (gameOverRef.current) return;
         gameOverRef.current = true;
+        gestureRef.current = null;
+        lastSwapRef.current = null;
+        setPointerVisual(null);
+        setCanUndoSwap(false);
         setGameOver(true);
         setIsPaused(false);
         playGameOverSound();
@@ -220,7 +297,12 @@ export default function App() {
         previewRowRef.current = Array(COLS).fill(null);
         previewIndexRef.current = 0;
         gameOverRef.current = false;
+        gameStartedRef.current = true;
+        isPausedRef.current = false;
         justDroppedRef.current = false;
+        selectedBlockIdRef.current = null;
+        gestureRef.current = null;
+        lastSwapRef.current = null;
 
         setBoard(newBoard);
         setPreviewRow(Array(COLS).fill(null));
@@ -231,7 +313,9 @@ export default function App() {
         setGameOver(false);
         setGameStarted(true);
         setTickRate(getTickRateForLevel(1));
-        setSelectedBlock(null);
+        setSelectedBlockId(null);
+        setPointerVisual(null);
+        setCanUndoSwap(false);
         setParticles([]);
         setFloatingTexts([]);
         setComboChain(0);
@@ -282,7 +366,7 @@ export default function App() {
         }
     }, [levelScore, gameStarted, gameOver, level, score, highScore, playLevelUpSound, triggerHaptic, showFloatingText]);
 
-    // Stable drop tick interval (no churn on every previewIndex change)
+    // Stable drop tick interval
     useEffect(() => {
         if (!gameStarted || gameOver || isPaused) return;
         const id = setInterval(() => {
@@ -303,6 +387,8 @@ export default function App() {
                 previewRowRef.current = Array(COLS).fill(null);
                 previewIndexRef.current = 0;
                 justDroppedRef.current = true;
+                lastSwapRef.current = null;
+                setCanUndoSwap(false);
                 setBoard(nextBoard);
                 setPreviewRow(Array(COLS).fill(null));
                 setPreviewIndex(0);
@@ -401,12 +487,12 @@ export default function App() {
         return { matched: false };
     }, [createExplosion, showFloatingText]);
 
-    // Gravity runs first, then match check runs on the POST-gravity board (no overwrites!)
+    // Gravity runs first, then match check runs on the POST-gravity board
     useEffect(() => {
         if (!gameStarted || gameOver || isPaused) return;
         const int = setTimeout(() => {
             let moved = false;
-            const afterGravity = board.map(r => [...r]);
+            const afterGravity = boardRef.current.map(r => [...r]);
             for (let c = 0; c < COLS; c++) {
                 for (let r = ROWS - 2; r >= 0; r--) {
                     if (afterGravity[r][c] && !afterGravity[r + 1][c]) {
@@ -422,6 +508,12 @@ export default function App() {
                 playMatchSound(comboChain);
                 triggerHaptic([25, 20]);
                 boardRef.current = res.board;
+                lastSwapRef.current = null;
+                setCanUndoSwap(false);
+                if (selectedBlockIdRef.current && !findBlockPos(res.board, selectedBlockIdRef.current)) {
+                    selectedBlockIdRef.current = null;
+                    setSelectedBlockId(null);
+                }
                 setBoard(res.board);
                 setScore(s => s + res.points!);
                 setLevelScore(s => s + res.points!);
@@ -439,48 +531,34 @@ export default function App() {
         return () => clearTimeout(int);
     }, [board, gameStarted, gameOver, isPaused, comboChain, checkMatches, playMatchSound, triggerHaptic]);
 
-    const handleBlockClick = (r: number, c: number) => {
-        if (gameOver || !gameStarted || isPaused) return;
-        const blk = board[r]?.[c];
-
-        if (!selectedBlock) {
-            if (!blk) return;
-            setSelectedBlock({ r, c });
-            playTone(500, 'sine', 0.05, 0.08);
-            triggerHaptic(10);
-            justDroppedRef.current = false;
-            return;
-        }
-
-        if (selectedBlock.r === r && selectedBlock.c === c) {
-            setSelectedBlock(null);
-            return;
-        }
-
-        const nb = board.map(rw => [...rw]);
-        const b1 = nb[selectedBlock.r]?.[selectedBlock.c];
-        // Guard against gravity moving the selected block before the second tap
-        if (!b1) {
-            setSelectedBlock(blk ? { r, c } : null);
-            return;
-        }
-        const b2 = nb[r][c];
+    // Execute swap/move between source block and destination cell
+    const executeSwap = useCallback((from: CellPos, to: CellPos) => {
+        if (from.r === to.r && from.c === to.c) return;
+        const cur = boardRef.current;
+        const nb = cur.map(rw => [...rw]);
+        const b1 = nb[from.r]?.[from.c];
+        if (!b1) return;
+        const b2 = nb[to.r]?.[to.c] ?? null;
 
         if (b2) {
-            nb[selectedBlock.r][selectedBlock.c] = { ...b2, row: selectedBlock.r, col: selectedBlock.c };
-            nb[r][c] = { ...b1, row: r, col: c };
+            nb[from.r][from.c] = { ...b2, row: from.r, col: from.c };
+            nb[to.r][to.c] = { ...b1, row: to.r, col: to.c };
         } else {
-            nb[selectedBlock.r][selectedBlock.c] = null;
-            nb[r][c] = { ...b1, row: r, col: c };
+            nb[from.r][from.c] = null;
+            nb[to.r][to.c] = { ...b1, row: to.r, col: to.c };
         }
 
         playSwapSound();
         triggerHaptic(22);
         justDroppedRef.current = false;
+        selectedBlockIdRef.current = null;
+        setSelectedBlockId(null);
 
         const res = checkMatches(nb, 0);
         if (res.matched && res.board && res.points) {
             boardRef.current = res.board;
+            lastSwapRef.current = null;
+            setCanUndoSwap(false);
             setBoard(res.board);
             setScore(s => s + res.points!);
             setLevelScore(s => s + res.points!);
@@ -492,33 +570,291 @@ export default function App() {
             setTimeout(() => setShake(false), 260);
         } else {
             boardRef.current = nb;
+            lastSwapRef.current = {
+                id1: b1.id, r1: from.r, c1: from.c,
+                id2: b2 ? b2.id : null, r2: to.r, c2: to.c
+            };
+            setCanUndoSwap(true);
             setBoard(nb);
             setComboChain(0);
         }
-        setSelectedBlock(null);
+    }, [checkMatches, playMatchSound, playSwapSound, triggerHaptic]);
+
+    // 1-Tap Undo for accidental misplaced swap (before next match or row drop)
+    const handleUndoLastSwap = useCallback(() => {
+        if (gameOverRef.current || !gameStartedRef.current || isPausedRef.current) return;
+        const rec = lastSwapRef.current;
+        if (!rec) return;
+        const cur = boardRef.current;
+        const p1Now = findBlockPos(cur, rec.id1);
+        const p2Now = rec.id2 ? findBlockPos(cur, rec.id2) : null;
+        if (!p1Now) {
+            lastSwapRef.current = null;
+            setCanUndoSwap(false);
+            return;
+        }
+        const nb = cur.map(rw => [...rw]);
+        const b1 = nb[p1Now.r][p1Now.c];
+        if (!b1) return;
+
+        if (rec.id2 && p2Now) {
+            const b2 = nb[p2Now.r][p2Now.c];
+            nb[p1Now.r][p1Now.c] = b2 ? { ...b2, row: p1Now.r, col: p1Now.c } : null;
+            nb[p2Now.r][p2Now.c] = { ...b1, row: p2Now.r, col: p2Now.c };
+        } else if (!nb[rec.r1][rec.c1]) {
+            nb[p1Now.r][p1Now.c] = null;
+            nb[rec.r1][rec.c1] = { ...b1, row: rec.r1, col: rec.c1 };
+        } else {
+            lastSwapRef.current = null;
+            setCanUndoSwap(false);
+            return;
+        }
+
+        boardRef.current = nb;
+        lastSwapRef.current = null;
+        selectedBlockIdRef.current = null;
+        setCanUndoSwap(false);
+        setSelectedBlockId(null);
+        setBoard(nb);
+        playTone(420, 'sine', 0.07, 0.08);
+        triggerHaptic(12);
+    }, [playTone, triggerHaptic]);
+
+    // Unified cell activation (used by pointer tap commit & keyboard Enter/Space)
+    const activateCell = useCallback((r: number, c: number, preferredBlockId: string | null = null) => {
+        if (gameOverRef.current || !gameStartedRef.current || isPausedRef.current) return;
+
+        const now = performance.now();
+        const key = `${preferredBlockId || `${r},${c}`}`;
+        if (lastTapRef.current.key === key && now - lastTapRef.current.ts < 90) return;
+        lastTapRef.current = { key, ts: now };
+
+        const cur = boardRef.current;
+        const selId = selectedBlockIdRef.current;
+        const selPos = findBlockPos(cur, selId);
+
+        // Resolve block even if gravity shifted it 1 row during the tap
+        let targetPos: CellPos = { r, c };
+        let targetBlk = cur[r]?.[c] ?? null;
+        if (preferredBlockId && (!targetBlk || targetBlk.id !== preferredBlockId)) {
+            const movedPos = findBlockPos(cur, preferredBlockId);
+            if (movedPos) {
+                targetPos = movedPos;
+                targetBlk = cur[movedPos.r][movedPos.c];
+            }
+        }
+
+        if (!selPos) {
+            if (!targetBlk) return;
+            selectedBlockIdRef.current = targetBlk.id;
+            setSelectedBlockId(targetBlk.id);
+            playTone(520, 'sine', 0.05, 0.08);
+            triggerHaptic(10);
+            justDroppedRef.current = false;
+            return;
+        }
+
+        if (selPos.r === targetPos.r && selPos.c === targetPos.c) {
+            selectedBlockIdRef.current = null;
+            setSelectedBlockId(null);
+            playCancelSound();
+            return;
+        }
+
+        executeSwap(selPos, targetPos);
+    }, [executeSwap, playCancelSound, playTone, triggerHaptic]);
+
+    // Map pointer coordinates mathematically to cell (zero dead-zone gaps; returns null if dragged clearly outside to cancel)
+    const getCellFromPoint = (clientX: number, clientY: number, allowCancelZone: boolean): CellPos | null => {
+        const gridEl = gridRef.current;
+        if (!gridEl) return null;
+        const rect = gridEl.getBoundingClientRect();
+        if (rect.width <= 0 || rect.height <= 0) return null;
+        const relX = clientX - rect.left;
+        const relY = clientY - rect.top;
+        if (allowCancelZone && (
+            relX < -CANCEL_OUTSIDE_PX ||
+            relX > rect.width + CANCEL_OUTSIDE_PX ||
+            relY < -CANCEL_OUTSIDE_PX ||
+            relY > rect.height + CANCEL_OUTSIDE_PX
+        )) {
+            return null;
+        }
+        const c = Math.max(0, Math.min(COLS - 1, Math.floor((relX / rect.width) * COLS)));
+        const r = Math.max(0, Math.min(ROWS - 1, Math.floor((relY / rect.height) * ROWS)));
+        return { r, c };
+    };
+
+    const handleGridPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+        if (!e.isPrimary) return;
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        if (gameOverRef.current || !gameStartedRef.current || isPausedRef.current) return;
+        if (gestureRef.current) return; // Reject simultaneous second finger / palm
+
+        const cell = getCellFromPoint(e.clientX, e.clientY, false);
+        if (!cell) return;
+
+        const rect = e.currentTarget.getBoundingClientRect();
+        const cellSize = rect.width / COLS;
+        const cur = boardRef.current;
+        const selPos = findBlockPos(cur, selectedBlockIdRef.current);
+        const downBlk = cur[cell.r]?.[cell.c] ?? null;
+
+        // If nothing is selected and user touched empty air, no need to capture
+        if (!selPos && !downBlk) return;
+
+        try { e.currentTarget.setPointerCapture(e.pointerId); } catch {}
+
+        gestureRef.current = {
+            pointerId: e.pointerId,
+            downX: e.clientX,
+            downY: e.clientY,
+            downCell: cell,
+            downBlockId: downBlk?.id ?? null,
+            hadSelectionAtDown: Boolean(selPos),
+            cellSize,
+            movedFar: false,
+            aimCell: cell,
+            cancelled: false
+        };
+
+        // Instant 0ms visual feedback on press!
+        if (selPos && (selPos.r !== cell.r || selPos.c !== cell.c)) {
+            setPointerVisual({ kind: 'swap-preview', from: selPos, to: cell });
+        } else {
+            setPointerVisual({ kind: 'press', from: cell, to: cell });
+        }
+        triggerHaptic(6);
+    };
+
+    const handleGridPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
+        const g = gestureRef.current;
+        if (!g || g.pointerId !== e.pointerId) return;
+
+        const dist = Math.hypot(e.clientX - g.downX, e.clientY - g.downY);
+        // Thumb-roll stabilizer: keep short micro-rolls (< 38% cell width) locked onto the initial tapped tile!
+        const slipThreshold = g.cellSize * 0.38;
+        if (!g.movedFar && dist > slipThreshold) {
+            g.movedFar = true;
+        }
+
+        const liveCell = getCellFromPoint(e.clientX, e.clientY, true);
+        if (!liveCell) {
+            g.aimCell = null;
+            g.cancelled = true;
+            const selPos = findBlockPos(boardRef.current, selectedBlockIdRef.current);
+            setPointerVisual({ kind: 'cancel', from: selPos || g.downCell, to: null });
+            return;
+        }
+
+        g.cancelled = false;
+        const target = g.movedFar ? liveCell : g.downCell;
+        g.aimCell = target;
+
+        const cur = boardRef.current;
+        const selPos = findBlockPos(cur, selectedBlockIdRef.current);
+        const downLivePos = findBlockPos(cur, g.downBlockId) || g.downCell;
+
+        if (selPos) {
+            if (target.r !== selPos.r || target.c !== selPos.c) {
+                setPointerVisual({ kind: 'swap-preview', from: selPos, to: target });
+            } else {
+                setPointerVisual({ kind: 'press', from: target, to: target });
+            }
+        } else if (g.movedFar && dragSwapRef.current && g.downBlockId) {
+            // Direct Drag-to-Swap preview when dragging from Block A onto destination Cell B!
+            if (target.r !== downLivePos.r || target.c !== downLivePos.c) {
+                setPointerVisual({ kind: 'swap-preview', from: downLivePos, to: target });
+            } else {
+                setPointerVisual({ kind: 'press', from: downLivePos, to: downLivePos });
+            }
+        } else {
+            setPointerVisual({ kind: 'press', from: target, to: target });
+        }
+    };
+
+    const finishGridPointer = (e: ReactPointerEvent<HTMLDivElement>, forceCancel: boolean) => {
+        const g = gestureRef.current;
+        if (!g || g.pointerId !== e.pointerId) return;
+        gestureRef.current = null;
+        setPointerVisual(null);
+        try {
+            if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                e.currentTarget.releasePointerCapture(e.pointerId);
+            }
+        } catch {}
+
+        if (forceCancel || g.cancelled || !g.aimCell) {
+            playCancelSound();
+            return;
+        }
+
+        const cur = boardRef.current;
+        const selPos = findBlockPos(cur, selectedBlockIdRef.current);
+
+        // Case A: Direct Drag-to-Swap (started with no selection on a block, deliberately dragged onto another cell)
+        if (!g.hadSelectionAtDown && !selPos && g.movedFar && dragSwapRef.current && g.downBlockId) {
+            const srcPos = findBlockPos(cur, g.downBlockId);
+            if (!srcPos) return;
+            if (srcPos.r === g.aimCell.r && srcPos.c === g.aimCell.c) {
+                // Dragged out and back onto source -> safe cancel / select toggle off
+                playCancelSound();
+                return;
+            }
+            executeSwap(srcPos, g.aimCell);
+            return;
+        }
+
+        // Case B: Tap-Only / Standard Tap (with thumb-roll stabilization!)
+        if (!g.movedFar) {
+            // Locked to initial downCell & downBlockId even if thumb rolled slightly on lift-off!
+            activateCell(g.downCell.r, g.downCell.c, g.downBlockId);
+        } else {
+            // Deliberately slid finger to retarget a new cell before lifting!
+            activateCell(g.aimCell.r, g.aimCell.c, null);
+        }
     };
 
     useEffect(() => {
         const onKey = (e: KeyboardEvent) => {
             if (e.key === 'Escape' && gameStarted && !gameOver) {
                 setIsPaused(p => !p);
+            } else if ((e.key === 'z' || e.key === 'Z') && (e.ctrlKey || e.metaKey)) {
+                e.preventDefault();
+                handleUndoLastSwap();
             }
         };
         window.addEventListener('keydown', onKey);
         return () => window.removeEventListener('keydown', onKey);
-    }, [gameStarted, gameOver]);
+    }, [gameStarted, gameOver, handleUndoLastSwap]);
+
+    // Verification debug hook
+    useEffect(() => {
+        window.__anxietyDebug = () => ({
+            gameStarted: gameStartedRef.current,
+            gameOver: gameOverRef.current,
+            selectedBlockId: selectedBlockIdRef.current,
+            selectedPos: findBlockPos(boardRef.current, selectedBlockIdRef.current),
+            canUndoSwap: Boolean(lastSwapRef.current),
+            dragSwapEnabled: dragSwapRef.current,
+            board: boardRef.current.map(row => row.map(b => b ? { id: b.id, c: b.colorIndex } : null))
+        });
+        return () => { delete window.__anxietyDebug; };
+    }, []);
 
     const togglePause = () => setIsPaused(prev => !prev);
     const progress = Math.min(100, (levelScore / getThresholdForLevel(level)) * 100);
+    const selectedPos = findBlockPos(board, selectedBlockId);
 
-    // Start Screen (only shown before first game, NOT when gameOver is true!)
+    // Start Screen
     if (!gameStarted && !gameOver) {
         return (
             <div className="h-[100dvh] w-full bg-[#050512] flex flex-col items-center justify-center p-6 relative">
                 <div className="scanlines" aria-hidden="true"></div>
                 <a href="../index.html" className="back-btn absolute top-4 left-4">&larr; HUB</a>
                 <h1 className="text-5xl sm:text-6xl font-black text-red-500 mb-3 tracking-wide" style={{ fontFamily: '"Black Ops One", cursive' }}>ANXIETY</h1>
-                <p className="text-gray-300 mb-8 font-mono text-sm tracking-widest text-center">SWAP &amp; MATCH BEFORE THE STACK OVERFLOWS</p>
+                <p className="text-gray-300 mb-3 font-mono text-sm tracking-widest text-center">SWAP &amp; MATCH BEFORE THE STACK OVERFLOWS</p>
+                <p className="text-cyan-300/80 mb-8 font-mono text-xs text-center max-w-xs">Tap or drag blocks to swap &bull; Slide off-grid to cancel slips</p>
 
                 <button
                     type="button"
@@ -550,13 +886,25 @@ export default function App() {
                             </div>
                         </div>
                     </div>
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2">
+                        {canUndoSwap && (
+                            <button
+                                type="button"
+                                onClick={handleUndoLastSwap}
+                                aria-label="Undo last swap"
+                                title="Undo last swap"
+                                className="flex items-center gap-1 px-2.5 py-2 bg-amber-600/90 hover:bg-amber-500 active:scale-95 rounded-full border border-amber-300/60 text-white text-xs font-bold shadow-md transition-transform"
+                            >
+                                <IconUndo />
+                                <span className="hidden sm:inline">UNDO</span>
+                            </button>
+                        )}
                         <div className="text-right">
                             <div className="text-[10px] text-gray-400 font-bold">HIGH: {highScore}</div>
                             <div className="text-xl sm:text-2xl font-bold text-white leading-none tabular-nums">{score}</div>
                             <div className="text-[10px] text-gray-400">SCORE</div>
                         </div>
-                        <button type="button" onClick={togglePause} aria-label={isPaused ? 'Resume game' : 'Pause game'} className="p-2 bg-gray-800 rounded-full border border-gray-600 hover:bg-gray-700 text-white">
+                        <button type="button" onClick={togglePause} aria-label={isPaused ? 'Resume game' : 'Pause game'} className="p-2 bg-gray-800 rounded-full border border-gray-600 hover:bg-gray-700 active:scale-95 text-white transition-transform">
                             <IconPause />
                         </button>
                     </div>
@@ -580,23 +928,44 @@ export default function App() {
             </header>
 
             <main className="board-stage cursor-crosshair">
-                <div className="grid-container">
+                {pointerVisual?.kind === 'cancel' && (
+                    <div className="intent-cancel-pill" role="status">RELEASE TO CANCEL</div>
+                )}
+
+                <div
+                    ref={gridRef}
+                    className="grid-container"
+                    onPointerDown={handleGridPointerDown}
+                    onPointerMove={handleGridPointerMove}
+                    onPointerUp={(e) => finishGridPointer(e, false)}
+                    onPointerCancel={(e) => finishGridPointer(e, true)}
+                >
                     {Array.from({ length: ROWS }).map((_, r) => (
                         Array.from({ length: COLS }).map((_, c) => {
                             const block = board[r]?.[c];
                             const Shape = block && SHAPES[block.colorIndex];
-                            const isSelected = selectedBlock && selectedBlock.r === r && selectedBlock.c === c;
+                            const isSelected = Boolean(selectedPos && selectedPos.r === r && selectedPos.c === c);
+                            const isPressed = Boolean(pointerVisual?.kind === 'press' && pointerVisual.to?.r === r && pointerVisual.to?.c === c);
+                            const isSwapTarget = Boolean(pointerVisual?.kind === 'swap-preview' && pointerVisual.to?.r === r && pointerVisual.to?.c === c);
+                            const isSwapSource = Boolean(pointerVisual?.kind === 'swap-preview' && pointerVisual.from.r === r && pointerVisual.from.c === c);
+                            const isCancelSource = Boolean(pointerVisual?.kind === 'cancel' && pointerVisual.from.r === r && pointerVisual.from.c === c);
+
                             return (
                                 <button
                                     type="button"
                                     key={`cell-${r}-${c}`}
-                                    onClick={() => handleBlockClick(r, c)}
+                                    onClick={(e) => {
+                                        // Pointer taps are handled with 0ms latency by the board pointer engine;
+                                        // keep native click strictly for keyboard (Enter/Space) activation.
+                                        if (e.detail === 0) activateCell(r, c);
+                                    }}
                                     aria-label={block ? `Row ${r + 1}, Column ${c + 1}` : `Empty row ${r + 1}, column ${c + 1}`}
-                                    className={`w-full h-full min-h-0 min-w-0 rounded cursor-pointer relative p-0 border-0 ${!block ? 'bg-gray-800/20' : ''} ${isSelected ? 'ring-2 ring-white z-20' : ''}`}
+                                    aria-pressed={isSelected}
+                                    className={`grid-cell w-full h-full min-h-0 min-w-0 rounded cursor-pointer relative p-0 border-0 ${!block ? 'bg-gray-800/25' : ''} ${isSelected || isSwapSource ? 'is-selected' : ''} ${isPressed ? 'is-pressed' : ''} ${isSwapTarget ? 'is-swap-target' : ''} ${isCancelSource ? 'is-cancel-source' : ''}`}
                                 >
                                     {block && (
                                         <div
-                                            className="w-full h-full min-h-0 min-w-0 rounded shadow-lg border-t border-white/30 relative overflow-hidden"
+                                            className="w-full h-full min-h-0 min-w-0 rounded shadow-lg border-t border-white/30 relative overflow-hidden pointer-events-none"
                                             style={{
                                                 backgroundColor: block.color,
                                                 boxShadow: '0 4px 6px rgba(0,0,0,0.5)'
@@ -608,10 +977,13 @@ export default function App() {
                                                     <Shape />
                                                 </div>
                                             )}
-                                            {isSelected && (
-                                                <div className="absolute inset-0 border-2 border-white rounded selected-ring opacity-75"></div>
+                                            {(isSelected || isSwapSource) && (
+                                                <div className="absolute inset-0 border-2 border-white rounded selected-ring"></div>
                                             )}
                                         </div>
+                                    )}
+                                    {!block && isSwapTarget && (
+                                        <div className="absolute inset-0 rounded border-2 border-dashed border-yellow-300 bg-yellow-400/20 pointer-events-none"></div>
                                     )}
                                     {particles.filter(p => p.r === r && p.c === c).map(p => (
                                         <div key={p.id} className="particle w-3 h-3 rounded-full z-30" style={{ backgroundColor: p.color, left: '50%', top: '50%', '--tx': p.tx, '--ty': p.ty, boxShadow: `0 0 10px ${p.color}` } as CSSProperties}></div>
@@ -625,6 +997,24 @@ export default function App() {
                             );
                         })
                     ))}
+
+                    {/* Live SVG beam showing exact intended swap destination BEFORE finger release */}
+                    {pointerVisual?.kind === 'swap-preview' && pointerVisual.to && (
+                        <svg className="swap-connector-svg" viewBox={`0 0 ${COLS} ${ROWS}`} preserveAspectRatio="none" aria-hidden="true">
+                            <line
+                                x1={pointerVisual.from.c + 0.5}
+                                y1={pointerVisual.from.r + 0.5}
+                                x2={pointerVisual.to.c + 0.5}
+                                y2={pointerVisual.to.r + 0.5}
+                                stroke="#facc15"
+                                strokeWidth="0.14"
+                                strokeDasharray="0.22 0.14"
+                                strokeLinecap="round"
+                            />
+                            <circle cx={pointerVisual.from.c + 0.5} cy={pointerVisual.from.r + 0.5} r="0.16" fill="#00f3ff" />
+                            <circle cx={pointerVisual.to.c + 0.5} cy={pointerVisual.to.r + 0.5} r="0.18" fill="#facc15" />
+                        </svg>
+                    )}
                 </div>
             </main>
 
@@ -643,17 +1033,21 @@ export default function App() {
 
                         {!gameOver && (
                             <div className="flex flex-col gap-2 mb-5 text-left text-sm">
-                                <button type="button" onClick={toggleSound} className="flex justify-between items-center px-4 py-2 bg-gray-800 rounded-lg border border-gray-700 text-white">
+                                <button type="button" onClick={toggleSound} className="flex justify-between items-center px-4 py-2.5 bg-gray-800 rounded-lg border border-gray-700 text-white">
                                     <span>Sound</span>
                                     <span className={soundEnabled ? 'text-cyan-400 font-bold' : 'text-gray-500'}>{soundEnabled ? 'ON' : 'OFF'}</span>
                                 </button>
-                                <button type="button" onClick={toggleHaptics} className="flex justify-between items-center px-4 py-2 bg-gray-800 rounded-lg border border-gray-700 text-white">
+                                <button type="button" onClick={toggleHaptics} className="flex justify-between items-center px-4 py-2.5 bg-gray-800 rounded-lg border border-gray-700 text-white">
                                     <span>Haptics</span>
                                     <span className={hapticsEnabled ? 'text-cyan-400 font-bold' : 'text-gray-500'}>{hapticsEnabled ? 'ON' : 'OFF'}</span>
                                 </button>
-                                <button type="button" onClick={toggleColorBlind} className="flex justify-between items-center px-4 py-2 bg-gray-800 rounded-lg border border-gray-700 text-white">
+                                <button type="button" onClick={toggleColorBlind} className="flex justify-between items-center px-4 py-2.5 bg-gray-800 rounded-lg border border-gray-700 text-white">
                                     <span>Color Blind Shapes</span>
                                     <span className={colorBlind ? 'text-cyan-400 font-bold' : 'text-gray-500'}>{colorBlind ? 'ON' : 'OFF'}</span>
+                                </button>
+                                <button type="button" onClick={toggleDragSwap} className="flex justify-between items-center px-4 py-2.5 bg-gray-800 rounded-lg border border-gray-700 text-white">
+                                    <span>Swap Input</span>
+                                    <span className="text-cyan-400 font-bold">{dragSwapEnabled ? 'TAP + DRAG' : 'TAP ONLY'}</span>
                                 </button>
                             </div>
                         )}
