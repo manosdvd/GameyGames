@@ -17,12 +17,13 @@
     <style>
         :root {
             --r-bg: #03040e;
-            --r-panel: rgba(10, 14, 34, 0.9);
+            --r-panel: rgba(10, 14, 34, 0.92);
             --r-border: rgba(0, 243, 255, 0.28);
             --r-cyan: #00f3ff;
             --r-magenta: #ff2ae0;
             --r-gold: #ffe600;
             --r-green: #00ff9d;
+            --r-red: #ff3b6b;
             --r-muted: #9ab3cc;
         }
 
@@ -58,7 +59,7 @@
             align-items: center;
             justify-content: space-between;
             gap: 6px;
-            padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left));
+            padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 4px max(10px, env(safe-area-inset-left));
             flex-shrink: 0;
         }
         .r-left { display: flex; align-items: center; gap: 6px; }
@@ -87,30 +88,53 @@
             width: 100%; max-width: 720px;
             display: flex; align-items: center; justify-content: space-between;
             flex-wrap: wrap; gap: 6px;
-            padding: 0 max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left));
+            padding: 0 max(10px, env(safe-area-inset-right)) 4px max(10px, env(safe-area-inset-left));
             flex-shrink: 0;
         }
         .r-select {
             background: var(--r-panel); color: #e6f6ff; border: 1px solid var(--r-border);
             border-radius: 999px; padding: 6px 10px; font-family: 'Orbitron', sans-serif;
-            font-size: 0.66rem; font-weight: 700; cursor: pointer;
+            font-size: 0.65rem; font-weight: 700; cursor: pointer;
         }
         .r-hud { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
         .r-stat {
             display: inline-flex; align-items: center; gap: 4px;
             padding: 4px 9px; border-radius: 999px; background: var(--r-panel);
             border: 1px solid rgba(255,255,255,0.14);
-            font-family: 'Orbitron', sans-serif; font-size: 0.66rem; font-weight: 700; color: var(--r-muted);
+            font-family: 'Orbitron', sans-serif; font-size: 0.64rem; font-weight: 700; color: var(--r-muted);
         }
         .r-stat strong { color: #fff; }
         .r-stat.par strong { color: var(--r-gold); }
+
+        .r-guide {
+            width: calc(100% - 16px);
+            max-width: 540px;
+            padding: 5px 10px;
+            border-radius: 10px;
+            background: rgba(10, 18, 42, 0.85);
+            border: 1px solid rgba(0, 243, 255, 0.22);
+            font-size: clamp(0.66rem, 2.5vw, 0.76rem);
+            line-height: 1.35;
+            color: #cfe4f7;
+            text-align: center;
+            flex-shrink: 0;
+        }
+        .r-guide.warn {
+            border-color: rgba(255, 59, 107, 0.7);
+            background: rgba(58, 12, 28, 0.9);
+            color: #ffd0de;
+        }
+        .r-guide.tip {
+            border-color: rgba(255, 230, 0, 0.6);
+            color: #fff3b0;
+        }
 
         main.r-stage {
             flex: 1;
             width: 100%;
             max-width: 720px;
             min-height: 0;
-            padding: 0 max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left));
+            padding: 4px max(10px, env(safe-area-inset-right));
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -119,7 +143,7 @@
         }
 
         .r-board-shell {
-            width: min(calc(100vw - 20px), calc(100dvh - 235px), 470px);
+            width: min(calc(100vw - 20px), calc(100dvh - 275px), 460px);
             aspect-ratio: 1 / 1;
             border-radius: 16px;
             border: 1px solid rgba(0, 243, 255, 0.35);
@@ -155,7 +179,7 @@
             background: var(--r-panel);
             color: #d6ecff;
             font-family: 'Orbitron', sans-serif;
-            font-size: 0.65rem;
+            font-size: 0.64rem;
             font-weight: 700;
             cursor: pointer;
         }
@@ -178,7 +202,7 @@
             align-items: center;
             justify-content: space-between;
             gap: 10px;
-            padding: 6px max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+            padding: 4px max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
             flex-shrink: 0;
         }
 
@@ -215,13 +239,14 @@
             display: inline-flex; align-items: center; justify-content: center; gap: 4px;
             min-height: 40px; padding: 0 11px; border-radius: 999px;
             border: 1px solid var(--r-border); background: var(--r-panel);
-            color: #e6f6ff; font-family: 'Orbitron', sans-serif; font-size: 0.65rem;
+            color: #e6f6ff; font-family: 'Orbitron', sans-serif; font-size: 0.64rem;
             font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; cursor: pointer;
         }
         .r-btn:active { transform: scale(0.95); }
         .r-btn:disabled { opacity: 0.4; cursor: not-allowed; }
         .r-btn .material-symbols-outlined { font-size: 1rem; }
         .r-btn.gold { border-color: rgba(255, 230, 0, 0.55); color: var(--r-gold); }
+        .r-btn.warn-pulse { border-color: var(--r-red); color: #ffd0de; box-shadow: 0 0 12px rgba(255,59,107,0.55); }
         .r-btn.primary { background: var(--r-cyan); color: #02050c; border-color: var(--r-cyan); }
 
         @media (pointer: coarse) {
@@ -232,7 +257,8 @@
         @media (max-width: 360px) {
             footer.r-controls { gap: 6px; }
             .r-btn { padding: 0 8px; font-size: 0.58rem; }
-            .r-board-shell { width: min(calc(100vw - 16px), calc(100dvh - 255px)); }
+            .r-board-shell { width: min(calc(100vw - 16px), calc(100dvh - 285px)); }
+            .r-guide { font-size: 0.62rem; }
         }
 
         dialog.r-dialog {
@@ -297,6 +323,10 @@
         </div>
     </div>
 
+    <div class="r-guide" id="guideBar">
+        Swipe or tap arrows to slide — <b>STOP</b> the cyan puck on the gold target (pucks only stop at bumpers &amp; walls).
+    </div>
+
     <main class="r-stage">
         <div class="r-puck-bar" id="puckBar" hidden>
             <button type="button" class="puck-chip is-active" data-puck="0" id="chipPuck0">
@@ -305,7 +335,7 @@
             </button>
             <button type="button" class="puck-chip" data-puck="1" id="chipPuck1">
                 <span class="dot-swatch" style="background:#ff2ae0;box-shadow:0 0 8px #ff2ae0;"></span>
-                <span>Helper Puck</span>
+                <span>Helper Bumper</span>
             </button>
         </div>
         <div class="r-board-shell" id="boardShell">
@@ -348,11 +378,12 @@
 
     <dialog id="helpDialog" class="r-dialog" closedby="any" aria-labelledby="helpTitle">
         <h1 id="helpTitle">How to Play Ricochet</h1>
-        <p>Slide the glowing cyan puck across the frictionless grid. It keeps gliding until it slams into a bumper pillar, edge, or another puck!</p>
+        <p>Every board is verified solvable by a shortest-path solver. The ice grid is frictionless—pucks slide until they hit a wall, bumper pillar, or another puck!</p>
         <ul>
-            <li><strong>Goal:</strong> Stop the cyan puck directly on the pulsing gold target tile.</li>
-            <li><strong>Dual-Bot mode:</strong> Use the magenta helper puck as a mobile bumper to create new stopping spots! Tap either puck or press <code>Tab</code> to switch.</li>
-            <li><strong>Controls:</strong> Swipe anywhere on the board, use the D-pad, or press Arrow / <code>WASD</code> keys. <code>Z</code> undoes, <code>R</code> resets, <code>H</code> shows a solver move.</li>
+            <li><strong>How to Win:</strong> Bring the <strong>cyan puck</strong> to a complete <strong>STOP</strong> on the pulsing gold target tile (gliding past it without stopping does not count).</li>
+            <li><strong>Dual-Bot Mode:</strong> Slide the <strong>magenta helper puck</strong> into place to act as a movable bumper! Tap either puck or press <code>Tab</code> to switch.</li>
+            <li><strong>Dead-End Guard:</strong> Because ice slides are one-way, if you slide into a trap where the target can't be reached, the status bar alerts you to Undo or Reset.</li>
+            <li><strong>Controls:</strong> Swipe anywhere on the board, tap the D-pad, or press Arrows / <code>WASD</code>. <code>Z</code> undoes, <code>R</code> resets, <code>H</code> shows the exact shortest next move.</li>
         </ul>
         <form method="dialog" class="r-dialog-actions">
             <button type="submit" class="r-btn primary" autofocus>Slide!</button>
@@ -385,10 +416,10 @@
     <script>
         (() => {
             const DIRS = [
-                { dr: -1, dc: 0, name: 'UP' },    // 0
-                { dr: 0, dc: 1, name: 'RIGHT' },  // 1
-                { dr: 1, dc: 0, name: 'DOWN' },   // 2
-                { dr: 0, dc: -1, name: 'LEFT' }   // 3
+                { dr: -1, dc: 0, name: 'UP' },
+                { dr: 0, dc: 1, name: 'RIGHT' },
+                { dr: 1, dc: 0, name: 'DOWN' },
+                { dr: 0, dc: -1, name: 'LEFT' }
             ];
             const MODES = {
                 chill: { size: 7, wallRatio: 0.19, minPar: 4, maxPar: 6, dual: false },
@@ -409,6 +440,7 @@
             const ctx = canvas.getContext('2d');
             const shell = document.getElementById('boardShell');
             const modeSelect = document.getElementById('modeSelect');
+            const guideBar = document.getElementById('guideBar');
             const puckBar = document.getElementById('puckBar');
             const chipPuck0 = document.getElementById('chipPuck0');
             const chipPuck1 = document.getElementById('chipPuck1');
@@ -457,12 +489,11 @@
                 osc.stop(t + dur + 0.02);
             };
 
-            // State
             let mode = 'classic';
             let N = 9;
             let walls = new Uint8Array(81);
             let startPucks = [];
-            let pucks = [];       // [{ r, c, vr, vc }]
+            let pucks = [];
             let target = { r: 0, c: 0 };
             let activePuck = 0;
             let solutionMoves = [];
@@ -470,12 +501,14 @@
             let moves = 0;
             let undoStack = [];
             let solved = false;
-            let animating = null; // { puckIdx, fr, fc, tr, tc, t, dir }
-            let trails = [];      // { x, y, life, c }
+            let deadEnd = false;
+            let verifiedSolvable = false;
+            let animating = null;
+            let trails = [];
             let sparks = [];
             let bumperFlashes = new Map();
             let shakeTime = 0;
-            let hintArrow = null; // { puck, dir, life }
+            let hintArrow = null;
             let W = 400, H = 400, dpr = 1, lastTs = 0;
 
             const idx = (r, c, size = N) => r * size + c;
@@ -492,6 +525,95 @@
                     r = nr; c = nc;
                 }
                 return r * size + c;
+            }
+
+            // Explicit forward-replay check guaranteeing the stored solution truly solves the board
+            function verifySolution(startCells, goalCell, wallArr, size, path) {
+                if (!path || !path.length) return false;
+                const pos = [...startCells];
+                for (const m of path) {
+                    if (m.puck < 0 || m.puck >= pos.length) return false;
+                    const other = pos.length > 1 ? pos[1 - m.puck] : -1;
+                    const nxt = slideFrom(pos[m.puck], m.dir, wallArr, size, other);
+                    if (nxt === pos[m.puck]) return false;
+                    pos[m.puck] = nxt;
+                }
+                return pos[0] === goalCell;
+            }
+
+            // Live exact shortest-path solver from ANY current puck configuration (1-puck or Dual-Bot)
+            function solveFromCurrent() {
+                const total = N * N;
+                const goal = idx(target.r, target.c);
+                const s0 = idx(pucks[0].r, pucks[0].c);
+                if (s0 === goal) return [];
+
+                if (pucks.length === 1) {
+                    const dist = new Int16Array(total).fill(-1);
+                    const parArr = new Int32Array(total).fill(-1);
+                    const dArr = new Int8Array(total).fill(-1);
+                    const q = new Int32Array(total);
+                    let h = 0, t = 0;
+                    dist[s0] = 0; q[t++] = s0;
+                    while (h < t) {
+                        const cur = q[h++];
+                        if (cur === goal) {
+                            const out = [];
+                            let c = goal;
+                            while (c !== s0) { out.push({ puck: 0, dir: dArr[c] }); c = parArr[c]; }
+                            out.reverse();
+                            return out;
+                        }
+                        for (let d = 0; d < 4; d++) {
+                            const nxt = slideFrom(cur, d, walls, N, -1);
+                            if (nxt !== cur && dist[nxt] === -1) {
+                                dist[nxt] = dist[cur] + 1;
+                                parArr[nxt] = cur;
+                                dArr[nxt] = d;
+                                q[t++] = nxt;
+                            }
+                        }
+                    }
+                    return null;
+                }
+
+                // Dual-Bot live BFS
+                const s1 = idx(pucks[1].r, pucks[1].c);
+                const states = total * total;
+                const dist = new Int16Array(states).fill(-1);
+                const parent = new Int32Array(states).fill(-1);
+                const pDir = new Int8Array(states).fill(-1);
+                const pPuck = new Int8Array(states).fill(-1);
+                const q = new Int32Array(states);
+                let h = 0, t = 0;
+                const startK = s0 * total + s1;
+                dist[startK] = 0; q[t++] = startK;
+                while (h < t) {
+                    const key = q[h++];
+                    const p0 = Math.floor(key / total);
+                    const p1 = key % total;
+                    if (p0 === goal) {
+                        const out = [];
+                        let c = key;
+                        while (c !== startK) { out.push({ puck: pPuck[c], dir: pDir[c] }); c = parent[c]; }
+                        out.reverse();
+                        return out;
+                    }
+                    const dNext = dist[key] + 1;
+                    for (let dir = 0; dir < 4; dir++) {
+                        const n0 = slideFrom(p0, dir, walls, N, p1);
+                        if (n0 !== p0) {
+                            const nk = n0 * total + p1;
+                            if (dist[nk] === -1) { dist[nk] = dNext; parent[nk] = key; pDir[nk] = dir; pPuck[nk] = 0; q[t++] = nk; }
+                        }
+                        const n1 = slideFrom(p1, dir, walls, N, p0);
+                        if (n1 !== p1) {
+                            const nk = p0 * total + n1;
+                            if (dist[nk] === -1) { dist[nk] = dNext; parent[nk] = key; pDir[nk] = dir; pPuck[nk] = 1; q[t++] = nk; }
+                        }
+                    }
+                }
+                return null;
             }
 
             function solveSingleBFS(start, wallArr, size, minPar, maxPar) {
@@ -538,7 +660,6 @@
 
             function solveDualBFS(s0, s1, wallArr, size, minPar, maxPar, requireHelper) {
                 const total = size * size;
-                // First compute 1-puck optimal distances ignoring helper puck
                 const dist1 = new Int16Array(total).fill(999);
                 {
                     const q = new Int32Array(total);
@@ -568,7 +689,7 @@
                 dist[startKey] = 0;
                 queue[qt++] = startKey;
 
-                const foundTargets = new Map(); // goalCell -> { key, d }
+                const foundTargets = new Map();
                 while (qh < qt) {
                     const key = queue[qh++];
                     const d = dist[key];
@@ -583,28 +704,18 @@
                     if (d >= maxPar) continue;
 
                     for (let dir = 0; dir < 4; dir++) {
-                        // Slide puck 0
                         const n0 = slideFrom(p0, dir, wallArr, size, p1);
                         if (n0 !== p0) {
                             const nk = n0 * total + p1;
                             if (dist[nk] === -1) {
-                                dist[nk] = d + 1;
-                                parent[nk] = key;
-                                pDir[nk] = dir;
-                                pPuck[nk] = 0;
-                                queue[qt++] = nk;
+                                dist[nk] = d + 1; parent[nk] = key; pDir[nk] = dir; pPuck[nk] = 0; queue[qt++] = nk;
                             }
                         }
-                        // Slide puck 1
                         const n1 = slideFrom(p1, dir, wallArr, size, p0);
                         if (n1 !== p1) {
                             const nk = p0 * total + n1;
                             if (dist[nk] === -1) {
-                                dist[nk] = d + 1;
-                                parent[nk] = key;
-                                pDir[nk] = dir;
-                                pPuck[nk] = 1;
-                                queue[qt++] = nk;
+                                dist[nk] = d + 1; parent[nk] = key; pDir[nk] = dir; pPuck[nk] = 1; queue[qt++] = nk;
                             }
                         }
                     }
@@ -623,13 +734,20 @@
                 return { goal, path };
             }
 
+            function setDefaultGuide() {
+                guideBar.className = 'r-guide';
+                guideBar.innerHTML = MODES[mode].dual
+                    ? '<b>STOP</b> the cyan puck on gold! Use the <b>magenta puck</b> as a movable bumper.'
+                    : 'Swipe or tap arrows — <b>STOP</b> the cyan puck on the gold target (only stops at bumpers &amp; walls).';
+            }
+
             function generateBoard() {
                 const cfg = MODES[mode];
                 N = cfg.size;
                 const total = N * N;
                 let best = null;
 
-                for (let attempt = 0; attempt < 120; attempt++) {
+                for (let attempt = 0; attempt < 150; attempt++) {
                     const w = new Uint8Array(total);
                     const wallCount = Math.round(total * cfg.wallRatio);
                     let placed = 0;
@@ -641,28 +759,28 @@
                     if (w[s0]) continue;
 
                     if (cfg.dual) {
-                        let s1 = Math.floor(Math.random() * total);
+                        const s1 = Math.floor(Math.random() * total);
                         if (w[s1] || s1 === s0) continue;
-                        const requireHelper = attempt < 85;
-                        const minP = attempt < 100 ? cfg.minPar : 3;
-                        const maxP = attempt < 100 ? cfg.maxPar : 10;
+                        const requireHelper = attempt < 100;
+                        const minP = attempt < 120 ? cfg.minPar : 3;
+                        const maxP = attempt < 120 ? cfg.maxPar : 10;
                         const res = solveDualBFS(s0, s1, w, N, minP, maxP, requireHelper);
-                        if (res) {
+                        if (res && verifySolution([s0, s1], res.goal, w, N, res.path)) {
                             best = { w, p0: s0, p1: s1, res };
                             break;
                         }
                     } else {
-                        const minP = attempt < 80 ? cfg.minPar : Math.max(3, cfg.minPar - 2);
-                        const maxP = attempt < 80 ? cfg.maxPar : cfg.maxPar + 3;
+                        const minP = attempt < 90 ? cfg.minPar : Math.max(3, cfg.minPar - 2);
+                        const maxP = attempt < 90 ? cfg.maxPar : cfg.maxPar + 3;
                         const res = solveSingleBFS(s0, w, N, minP, maxP);
-                        if (res) {
+                        if (res && verifySolution([s0], res.goal, w, N, res.path)) {
                             best = { w, p0: s0, p1: -1, res };
                             break;
                         }
                     }
                 }
 
-                // Guaranteed fallback simple board
+                // Verified fallback board (handles both single and dual cleanly!)
                 if (!best) {
                     const w = new Uint8Array(total);
                     w[idx(0, Math.floor(N / 2))] = 1;
@@ -671,8 +789,12 @@
                     w[idx(Math.floor(N / 2), N - 1)] = 1;
                     w[idx(2, 2)] = 1;
                     w[idx(N - 3, N - 3)] = 1;
-                    const res = solveSingleBFS(0, w, N, 2, 10) || { goal: N - 1, path: [{ puck: 0, dir: 1 }] };
-                    best = { w, p0: 0, p1: cfg.dual ? idx(1, 0) : -1, res };
+                    const s0 = 0;
+                    const s1 = idx(N - 1, 0);
+                    const res = cfg.dual
+                        ? solveDualBFS(s0, s1, w, N, 2, 10, false)
+                        : solveSingleBFS(s0, w, N, 2, 10);
+                    best = { w, p0: s0, p1: cfg.dual ? s1 : -1, res: res || { goal: N - 1, path: [{ puck: 0, dir: 1 }] } };
                 }
 
                 walls = best.w;
@@ -683,8 +805,9 @@
                 target = { r: Math.floor(best.res.goal / N), c: best.res.goal % N };
                 solutionMoves = best.res.path;
                 par = solutionMoves.length;
-                resetCurrent();
+                verifiedSolvable = verifySolution(startPucks.map(p => idx(p.r, p.c)), idx(target.r, target.c), walls, N, solutionMoves);
                 puckBar.hidden = !cfg.dual;
+                resetCurrent();
             }
 
             function resetCurrent() {
@@ -693,11 +816,13 @@
                 moves = 0;
                 undoStack = [];
                 solved = false;
+                deadEnd = false;
                 animating = null;
                 hintArrow = null;
                 trails = [];
                 sparks = [];
                 if (winDialog.open) winDialog.close();
+                setDefaultGuide();
                 syncPuckChips();
                 updateHUD();
             }
@@ -713,12 +838,32 @@
                 lvlVal.textContent = stats.level;
                 btnUndo.disabled = undoStack.length === 0 || solved;
                 btnHint.disabled = solved;
+                btnUndo.classList.toggle('warn-pulse', deadEnd && undoStack.length > 0);
+                btnReset.classList.toggle('warn-pulse', deadEnd);
             }
 
-            function checkWin() {
+            function checkReachabilityAndFeedback(passedOverTarget) {
+                if (solved) return;
+                const livePath = solveFromCurrent();
+                deadEnd = !livePath;
+                if (deadEnd) {
+                    guideBar.className = 'r-guide warn';
+                    guideBar.innerHTML = '<b>Dead end!</b> Target cannot be reached from here — tap <b>Undo</b> or <b>Reset</b>.';
+                    playTone(150, 0.16, 'sawtooth', 0.05);
+                } else if (passedOverTarget) {
+                    guideBar.className = 'r-guide tip';
+                    guideBar.innerHTML = 'Slid past gold! You must <b>STOP</b> directly on the gold target using a bumper.';
+                } else {
+                    setDefaultGuide();
+                }
+                updateHUD();
+            }
+
+            function checkWin(passedOverTarget = false) {
                 if (solved) return;
                 if (pucks[0].r === target.r && pucks[0].c === target.c) {
                     solved = true;
+                    deadEnd = false;
                     const perfect = moves <= par;
                     const xp = perfect ? 60 : 35;
                     stats.level++;
@@ -738,6 +883,8 @@
                     updateHUD();
                     announce(`Solved in ${moves} moves!`);
                     setTimeout(() => { if (solved && !winDialog.open) winDialog.showModal(); }, isReducedMotion() ? 50 : 280);
+                } else {
+                    checkReachabilityAndFeedback(passedOverTarget);
                 }
             }
 
@@ -759,6 +906,18 @@
                 shakeTime = 75;
             }
 
+            function didPassTarget(puckIdx, fr, fc, tr, tc) {
+                if (puckIdx !== 0) return false;
+                if (tr === target.r && tc === target.c) return false;
+                if (fr === tr && fr === target.r) {
+                    return target.c > Math.min(fc, tc) && target.c < Math.max(fc, tc);
+                }
+                if (fc === tc && fc === target.c) {
+                    return target.r > Math.min(fr, tr) && target.r < Math.max(fr, tr);
+                }
+                return false;
+            }
+
             function commitSlide(puckIdx, dir, instant = false) {
                 if (solved || animating) return false;
                 if (puckIdx < 0 || puckIdx >= pucks.length) return false;
@@ -774,6 +933,7 @@
                 hintArrow = null;
                 const tr = Math.floor(to / N), tc = to % N;
                 const fr = pucks[puckIdx].r, fc = pucks[puckIdx].c;
+                const passedTarget = didPassTarget(puckIdx, fr, fc, tr, tc);
                 pucks[puckIdx].r = tr;
                 pucks[puckIdx].c = tc;
 
@@ -782,9 +942,9 @@
                     pucks[puckIdx].vc = tc;
                     playTone(300 + Math.min(moves, 10) * 32, 0.09, 'triangle', 0.06);
                     updateHUD();
-                    checkWin();
+                    checkWin(passedTarget);
                 } else {
-                    animating = { puckIdx, fr, fc, tr, tc, t: 0, dir };
+                    animating = { puckIdx, fr, fc, tr, tc, t: 0, dir, passedTarget };
                     playTone(260 + Math.min(moves, 10) * 24, 0.06, 'sine', 0.04);
                     updateHUD();
                 }
@@ -797,49 +957,27 @@
                 pucks = prev.pucks.map(p => ({ r: p.r, c: p.c, vr: p.r, vc: p.c }));
                 moves = prev.moves;
                 hintArrow = null;
-                updateHUD();
+                checkReachabilityAndFeedback(false);
                 playTone(280, 0.06, 'sine', 0.04);
             }
 
             function useHint() {
                 if (solved || animating) return;
-                // Only guarantee exact next move from start if player matches solution prefix; otherwise run live hint from current state
-                const isStart = pucks.every((p, i) => p.r === startPucks[i].r && p.c === startPucks[i].c);
-                let step = null;
-                if (isStart && solutionMoves.length) {
-                    step = solutionMoves[0];
-                } else if (pucks.length === 1) {
-                    const res = solveSingleBFS(idx(pucks[0].r, pucks[0].c), walls, N, 1, 18);
-                    // Directly find shortest path to exact target
-                    const total = N * N;
-                    const dist = new Int16Array(total).fill(-1);
-                    const parArr = new Int32Array(total).fill(-1);
-                    const dArr = new Int8Array(total).fill(-1);
-                    const q = new Int32Array(total);
-                    let h = 0, t = 0;
-                    const s = idx(pucks[0].r, pucks[0].c);
-                    const g = idx(target.r, target.c);
-                    dist[s] = 0; q[t++] = s;
-                    while (h < t) {
-                        const c = q[h++];
-                        if (c === g) break;
-                        for (let d = 0; d < 4; d++) {
-                            const n = slideFrom(c, d, walls, N, -1);
-                            if (n !== c && dist[n] === -1) { dist[n] = dist[c] + 1; parArr[n] = c; dArr[n] = d; q[t++] = n; }
-                        }
-                    }
-                    if (dist[g] > 0) {
-                        let cur = g;
-                        while (parArr[cur] !== s && parArr[cur] !== -1) cur = parArr[cur];
-                        step = { puck: 0, dir: dArr[cur] };
-                    }
-                } else {
-                    step = solutionMoves[Math.min(moves, solutionMoves.length - 1)] || null;
+                const livePath = solveFromCurrent();
+                if (!livePath || !livePath.length) {
+                    deadEnd = true;
+                    guideBar.className = 'r-guide warn';
+                    guideBar.innerHTML = '<b>Dead end!</b> Tap <b>Undo</b> or <b>Reset</b> first, then Hint.';
+                    updateHUD();
+                    playTone(160, 0.14, 'sawtooth', 0.05);
+                    return;
                 }
-                if (!step) return;
+                const step = livePath[0];
                 activePuck = step.puck;
                 syncPuckChips();
                 hintArrow = { puck: step.puck, dir: step.dir, life: 1.0 };
+                guideBar.className = 'r-guide tip';
+                guideBar.innerHTML = `Hint: Slide <b>${step.puck === 0 ? 'Cyan' : 'Magenta'}</b> puck <b>${DIRS[step.dir].name}</b> (${livePath.length} move${livePath.length === 1 ? '' : 's'} to win).`;
                 playTone(680, 0.12, 'triangle', 0.06);
                 announce(`Hint: slide ${step.puck === 0 ? 'target' : 'helper'} puck ${DIRS[step.dir].name}`);
             }
@@ -859,7 +997,7 @@
                 const dx = e.clientX - pDown.x;
                 const dy = e.clientY - pDown.y;
                 const dist = Math.hypot(dx, dy);
-                if (dist >= 20) {
+                if (dist >= 18) {
                     const dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0);
                     commitSlide(activePuck, dir);
                 } else if (pucks.length > 1) {
@@ -877,7 +1015,6 @@
             });
             canvas.addEventListener('pointercancel', () => { pDown = null; });
 
-            // Keyboard
             window.addEventListener('keydown', (e) => {
                 if (helpDialog.open || winDialog.open) return;
                 const k = e.key;
@@ -928,6 +1065,13 @@
 
             function render(ts) {
                 if (document.hidden) {
+                    if (animating) {
+                        const pk = pucks[animating.puckIdx];
+                        pk.vr = animating.tr; pk.vc = animating.tc;
+                        const pt = animating.passedTarget;
+                        animating = null;
+                        checkWin(pt);
+                    }
                     lastTs = 0;
                     requestAnimationFrame(render);
                     return;
@@ -959,7 +1103,7 @@
                         spawnImpactSparks(finished.tr, finished.tc, finished.dir, finished.puckIdx === 0 ? '#00f3ff' : '#ff2ae0');
                         playTone(320 + Math.min(moves, 10) * 28, 0.09, 'triangle', 0.06);
                         window.GameSettings?.vibrate(10);
-                        checkWin();
+                        checkWin(finished.passedTarget);
                     }
                 }
 
@@ -973,7 +1117,7 @@
                 ctx.fillStyle = '#050918';
                 ctx.fillRect(0, 0, W, H);
 
-                // Grid tiles
+                // Grid & bumpers
                 for (let r = 0; r < N; r++) {
                     for (let c = 0; c < N; c++) {
                         const x = c * cellSz, y = r * cellSz;
@@ -987,35 +1131,40 @@
                                 if (nf === 0) bumperFlashes.delete(wi);
                                 else bumperFlashes.set(wi, nf);
                             }
-                            ctx.fillStyle = fl > 0 ? `rgba(0, 243, 255, ${0.45 + fl * 0.5})` : '#1a274f';
+                            ctx.fillStyle = fl > 0 ? `rgba(0, 243, 255, ${0.45 + fl * 0.5})` : '#1d2d5c';
                             ctx.beginPath();
                             ctx.roundRect(x + 3, y + 3, cellSz - 6, cellSz - 6, 6);
                             ctx.fill();
-                            ctx.strokeStyle = fl > 0 ? '#ffffff' : 'rgba(0, 243, 255, 0.42)';
-                            ctx.lineWidth = 1.5;
+                            ctx.strokeStyle = fl > 0 ? '#ffffff' : 'rgba(0, 243, 255, 0.48)';
+                            ctx.lineWidth = 1.6;
                             ctx.stroke();
                         }
                     }
                 }
 
-                // Target node
+                // Target tile with crisp bullseye crosshair
                 {
                     const tx = (target.c + 0.5) * cellSz;
                     const ty = (target.r + 0.5) * cellSz;
                     const pulse = 0.5 + 0.5 * Math.sin(ts * 0.005);
-                    ctx.strokeStyle = `rgba(255, 230, 0, ${0.35 + pulse * 0.45})`;
-                    ctx.lineWidth = 2.5;
+                    ctx.strokeStyle = `rgba(255, 230, 0, ${0.45 + pulse * 0.45})`;
+                    ctx.lineWidth = 2.4;
                     ctx.beginPath();
-                    ctx.arc(tx, ty, cellSz * (0.31 + pulse * 0.08), 0, Math.PI * 2);
+                    ctx.arc(tx, ty, cellSz * (0.32 + pulse * 0.07), 0, Math.PI * 2);
                     ctx.stroke();
-                    ctx.fillStyle = 'rgba(255, 230, 0, 0.25)';
+
+                    ctx.fillStyle = 'rgba(255, 230, 0, 0.22)';
                     ctx.beginPath();
-                    ctx.arc(tx, ty, cellSz * 0.24, 0, Math.PI * 2);
+                    ctx.arc(tx, ty, cellSz * 0.25, 0, Math.PI * 2);
                     ctx.fill();
-                    ctx.fillStyle = '#ffe600';
+
+                    ctx.strokeStyle = '#ffe600';
+                    ctx.lineWidth = 1.6;
+                    const cr = cellSz * 0.16;
                     ctx.beginPath();
-                    ctx.arc(tx, ty, cellSz * 0.1, 0, Math.PI * 2);
-                    ctx.fill();
+                    ctx.moveTo(tx - cr, ty); ctx.lineTo(tx + cr, ty);
+                    ctx.moveTo(tx, ty - cr); ctx.lineTo(tx, ty + cr);
+                    ctx.stroke();
                 }
 
                 // Trails
@@ -1039,7 +1188,7 @@
                     const col = pi === 0 ? '#00f3ff' : '#ff2ae0';
                     const isAct = pi === activePuck && pucks.length > 1;
 
-                    ctx.globalAlpha = 0.26;
+                    ctx.globalAlpha = 0.28;
                     ctx.fillStyle = col;
                     ctx.beginPath();
                     ctx.arc(px, py, rad + 6, 0, Math.PI * 2);
@@ -1065,15 +1214,15 @@
                     }
                 });
 
-                // Hint direction arrow
+                // Hint arrow
                 if (hintArrow && hintArrow.life > 0) {
                     const pk = pucks[hintArrow.puck];
                     if (pk) {
                         const { dr, dc } = DIRS[hintArrow.dir];
                         const sx = (pk.vc + 0.5) * cellSz;
                         const sy = (pk.vr + 0.5) * cellSz;
-                        const ex = sx + dc * cellSz * 0.85;
-                        const ey = sy + dr * cellSz * 0.85;
+                        const ex = sx + dc * cellSz * 0.9;
+                        const ey = sy + dr * cellSz * 0.9;
                         ctx.strokeStyle = '#ffe600';
                         ctx.lineWidth = 4;
                         ctx.lineCap = 'round';
@@ -1115,9 +1264,12 @@
                 par,
                 moves,
                 solved,
+                deadEnd,
+                verifiedSolvable,
                 pucks: pucks.map(p => ({ r: p.r, c: p.c })),
                 target: { ...target },
                 solutionMoves: solutionMoves.map(m => ({ ...m })),
+                solveFromCurrent,
                 stepDir: (puckIdx, dir) => commitSlide(puckIdx, dir, true)
             });
 

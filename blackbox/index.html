@@ -17,7 +17,7 @@
     <style>
         :root {
             --bb-bg: #03040e;
-            --bb-panel: rgba(10, 14, 34, 0.9);
+            --bb-panel: rgba(10, 14, 34, 0.92);
             --bb-border: rgba(0, 243, 255, 0.28);
             --bb-cyan: #00f3ff;
             --bb-amber: #ffb700;
@@ -63,7 +63,7 @@
             align-items: center;
             justify-content: space-between;
             gap: 6px;
-            padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left));
+            padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 4px max(10px, env(safe-area-inset-left));
             flex-shrink: 0;
         }
 
@@ -112,7 +112,7 @@
             justify-content: space-between;
             flex-wrap: wrap;
             gap: 6px;
-            padding: 0 max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left));
+            padding: 0 max(10px, env(safe-area-inset-right)) 4px max(10px, env(safe-area-inset-left));
             flex-shrink: 0;
         }
         .bb-select {
@@ -137,13 +137,31 @@
             background: var(--bb-panel);
             border: 1px solid rgba(255, 255, 255, 0.14);
             font-family: 'Orbitron', sans-serif;
-            font-size: 0.66rem;
+            font-size: 0.64rem;
             font-weight: 700;
             color: var(--bb-muted);
         }
         .bb-stat strong { color: #fff; }
-        .bb-stat.ready { border-color: rgba(0, 255, 157, 0.55); color: var(--bb-green); }
+        .bb-stat.ready { border-color: rgba(0, 255, 157, 0.65); color: var(--bb-green); }
         .bb-stat.ready strong { color: var(--bb-green); }
+
+        .bb-guide {
+            width: calc(100% - 16px);
+            max-width: 560px;
+            padding: 5px 10px;
+            border-radius: 10px;
+            background: rgba(10, 18, 42, 0.85);
+            border: 1px solid rgba(0, 243, 255, 0.22);
+            font-size: clamp(0.66rem, 2.5vw, 0.76rem);
+            line-height: 1.35;
+            color: #cfe4f7;
+            text-align: center;
+            flex-shrink: 0;
+        }
+        .bb-guide b { color: #fff; }
+        .bb-guide .k-h { color: var(--bb-red); font-weight: 800; }
+        .bb-guide .k-r { color: var(--bb-amber); font-weight: 800; }
+        .bb-guide .k-p { color: var(--bb-cyan); font-weight: 800; }
 
         main.bb-stage {
             flex: 1;
@@ -155,12 +173,12 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            gap: 8px;
+            gap: 6px;
         }
 
         .bb-board-wrap {
             position: relative;
-            width: min(calc(100vw - 16px), calc(100dvh - 210px), 520px);
+            width: min(calc(100vw - 16px), calc(100dvh - 255px), 500px);
             aspect-ratio: 1 / 1;
             touch-action: manipulation;
         }
@@ -170,6 +188,15 @@
             inset: 0;
             display: grid;
             gap: 2px;
+        }
+
+        .bb-chamber-frame {
+            position: absolute;
+            pointer-events: none;
+            border: 2px solid rgba(255, 183, 0, 0.48);
+            border-radius: 8px;
+            box-shadow: inset 0 0 22px rgba(0, 0, 0, 0.7), 0 0 14px rgba(255, 183, 0, 0.14);
+            z-index: 4;
         }
 
         .bb-laser-svg {
@@ -187,10 +214,10 @@
         }
 
         .bb-port {
-            border: 1px solid rgba(0, 243, 255, 0.25);
+            border: 1px solid rgba(0, 243, 255, 0.36);
             border-radius: 6px;
-            background: rgba(14, 22, 48, 0.92);
-            color: rgba(200, 235, 255, 0.72);
+            background: rgba(14, 26, 56, 0.94);
+            color: rgba(0, 243, 255, 0.72);
             font-family: 'Orbitron', sans-serif;
             font-weight: 800;
             font-size: clamp(0.54rem, 2.2vw, 0.78rem);
@@ -205,27 +232,31 @@
             min-height: 0 !important;
         }
 
-        .bb-port:hover { border-color: var(--bb-cyan); color: #fff; }
+        .bb-port.unfired {
+            font-size: clamp(0.5rem, 1.9vw, 0.7rem);
+        }
+
+        .bb-port:hover { border-color: var(--bb-cyan); color: #fff; background: rgba(0, 243, 255, 0.18); }
         .bb-port:active { transform: scale(0.92); }
         .bb-port.fired-hit {
-            background: rgba(255, 59, 107, 0.25);
+            background: rgba(255, 59, 107, 0.3);
             border-color: var(--bb-red);
             color: #ffd6e0;
         }
         .bb-port.fired-reflect {
-            background: rgba(255, 183, 0, 0.25);
+            background: rgba(255, 183, 0, 0.3);
             border-color: var(--bb-amber);
             color: #fff2c2;
         }
         .bb-port.fired-exit {
             color: #02050c;
-            border-color: rgba(255, 255, 255, 0.65);
+            border-color: rgba(255, 255, 255, 0.72);
         }
         .bb-port.pulse {
             animation: bbPulse 0.6s ease;
         }
         .bb-port.mismatch {
-            box-shadow: 0 0 0 2px #ff3b6b, 0 0 12px rgba(255, 59, 107, 0.75);
+            box-shadow: 0 0 0 2px #ff3b6b, 0 0 12px rgba(255, 59, 107, 0.8);
         }
 
         @keyframes bbPulse {
@@ -234,9 +265,9 @@
         }
 
         .bb-cell {
-            border: 1px solid rgba(0, 243, 255, 0.16);
+            border: 1px solid rgba(255, 183, 0, 0.14);
             border-radius: 5px;
-            background: rgba(8, 12, 28, 0.94);
+            background: rgba(6, 8, 20, 0.96);
             display: flex;
             align-items: center;
             justify-content: center;
@@ -248,21 +279,21 @@
             min-height: 0 !important;
         }
 
-        .bb-cell:hover { border-color: rgba(0, 243, 255, 0.45); }
+        .bb-cell:hover { border-color: rgba(255, 183, 0, 0.55); }
         .bb-cell.has-atom {
-            background: rgba(255, 183, 0, 0.14);
-            border-color: rgba(255, 183, 0, 0.55);
+            background: rgba(255, 183, 0, 0.16);
+            border-color: rgba(255, 183, 0, 0.65);
         }
         .bb-cell.is-safe {
             background: rgba(0, 243, 255, 0.08);
             border-color: rgba(0, 243, 255, 0.35);
         }
         .bb-cell.true-atom {
-            background: rgba(0, 255, 157, 0.18);
+            background: rgba(0, 255, 157, 0.2);
             border-color: var(--bb-green);
         }
         .bb-cell.missed-atom {
-            background: rgba(255, 59, 107, 0.2);
+            background: rgba(255, 59, 107, 0.22);
             border-color: var(--bb-red);
         }
         .bb-cell.wrong-atom {
@@ -287,9 +318,9 @@
             box-shadow: 0 0 10px rgba(255, 59, 107, 0.75);
         }
         .safe-mark {
-            color: rgba(0, 243, 255, 0.65);
-            font-size: clamp(0.65rem, 2.5vw, 0.95rem);
-            font-weight: 700;
+            color: rgba(0, 243, 255, 0.7);
+            font-size: clamp(0.7rem, 2.6vw, 1rem);
+            font-weight: 800;
             pointer-events: none;
         }
         .wrong-x {
@@ -301,12 +332,13 @@
         }
 
         .bb-status {
-            min-height: 1.2em;
+            min-height: 1.25em;
             font-family: 'Orbitron', sans-serif;
-            font-size: 0.68rem;
-            letter-spacing: 0.6px;
+            font-size: 0.66rem;
+            letter-spacing: 0.5px;
             color: var(--bb-muted);
             text-align: center;
+            padding: 0 8px;
         }
         .bb-status.ok { color: var(--bb-green); }
         .bb-status.warn { color: var(--bb-red); }
@@ -319,7 +351,7 @@
             justify-content: center;
             flex-wrap: wrap;
             gap: 6px;
-            padding: 6px max(8px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+            padding: 4px max(8px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
             flex-shrink: 0;
         }
 
@@ -335,7 +367,7 @@
             background: var(--bb-panel);
             color: #e6f6ff;
             font-family: 'Orbitron', sans-serif;
-            font-size: 0.66rem;
+            font-size: 0.65rem;
             font-weight: 700;
             letter-spacing: 0.7px;
             text-transform: uppercase;
@@ -346,7 +378,7 @@
         .bb-btn .material-symbols-outlined { font-size: 1.02rem; }
         .bb-btn.active {
             border-color: var(--bb-amber);
-            background: rgba(255, 183, 0, 0.18);
+            background: rgba(255, 183, 0, 0.2);
             color: #ffe699;
         }
         .bb-btn.active-safe {
@@ -358,6 +390,9 @@
             background: var(--bb-green);
             color: #020806;
             border-color: var(--bb-green);
+        }
+        .bb-btn.solve.ready-pulse {
+            box-shadow: 0 0 16px rgba(0, 255, 157, 0.65);
         }
 
         @media (pointer: coarse) {
@@ -371,13 +406,14 @@
         }
 
         @media (max-width: 360px) {
-            .bb-btn { padding: 0 9px; font-size: 0.6rem; }
-            .bb-stat { padding: 3px 7px; font-size: 0.6rem; }
+            .bb-btn { padding: 0 9px; font-size: 0.58rem; }
+            .bb-stat { padding: 3px 7px; font-size: 0.58rem; }
+            .bb-guide { font-size: 0.62rem; padding: 4px 8px; }
         }
 
         dialog.bb-dialog {
             margin: auto;
-            width: min(92vw, 410px);
+            width: min(92vw, 420px);
             max-height: 85dvh;
             overflow-y: auto;
             background: rgba(8, 12, 30, 0.97);
@@ -431,6 +467,17 @@
             color: var(--bb-muted);
             text-transform: uppercase;
         }
+        .bb-diagram {
+            background: rgba(4, 8, 22, 0.9);
+            border: 1px solid rgba(0, 243, 255, 0.22);
+            border-radius: 10px;
+            padding: 10px;
+            font-family: monospace;
+            font-size: 0.78rem;
+            line-height: 1.45;
+            color: #d7ecff;
+            margin: 10px 0;
+        }
     </style>
 </head>
 
@@ -470,22 +517,29 @@
         </div>
     </div>
 
+    <div class="bb-guide" id="guideStrip">
+        <b>1.</b> Tap edge arrows (<span class="k-p">▼◀▲▶</span>) to fire lasers ·
+        <b>2.</b> Tap inside box to place atoms ·
+        <span class="k-h">H</span>=Hit · <span class="k-r">R</span>=Reflect · <span class="k-p">1–1</span>=Exit pair
+    </div>
+
     <main class="bb-stage">
         <div class="bb-board-wrap" id="boardWrap">
             <div class="bb-grid" id="grid"></div>
+            <div class="bb-chamber-frame" id="chamberFrame" aria-hidden="true"></div>
             <svg class="bb-laser-svg" id="laserSvg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
         </div>
-        <div class="bb-status" id="statusTxt">Tap any perimeter emitter to fire a laser beam.</div>
+        <div class="bb-status" id="statusTxt">Fire edge lasers to locate hidden atoms. Correct maps auto-win!</div>
     </main>
 
     <footer class="bb-controls">
         <button type="button" id="btnToolAtom" class="bb-btn active">
             <span class="material-symbols-outlined" aria-hidden="true">adjust</span>
-            <span>Atom</span>
+            <span>Place Atom</span>
         </button>
         <button type="button" id="btnToolSafe" class="bb-btn">
             <span class="material-symbols-outlined" aria-hidden="true">block</span>
-            <span>Safe</span>
+            <span>Mark Safe</span>
         </button>
         <button type="button" id="btnHint" class="bb-btn">
             <span class="material-symbols-outlined" aria-hidden="true">tips_and_updates</span>
@@ -493,7 +547,7 @@
         </button>
         <button type="button" id="btnCheck" class="bb-btn solve" disabled>
             <span class="material-symbols-outlined" aria-hidden="true">verified</span>
-            <span>Solve</span>
+            <span>Check</span>
         </button>
     </footer>
 
@@ -501,13 +555,19 @@
 
     <dialog id="helpDialog" class="bb-dialog" closedby="any" aria-labelledby="helpTitle">
         <h1 id="helpTitle">How to Play Black Box</h1>
-        <p>Hidden atoms sit inside the dark chamber. Fire laser beams from the perimeter emitters to deduce their exact locations.</p>
+        <p>Find the hidden atoms inside the gold-framed dark chamber by firing lasers from the blue perimeter arrows (<strong>▼ ◀ ▲ ▶</strong>).</p>
         <ul>
-            <li><strong>H (Hit):</strong> The beam hits an atom head-on and is absorbed.</li>
-            <li><strong>R (Reflection):</strong> An atom sits diagonally ahead right at entry, or bounces the beam straight back out the same port.</li>
-            <li><strong>Number Pair (1, 2…):</strong> The beam enters one port and bends 90° past atoms to exit at its matching number. Tap any fired number to pulse its twin.</li>
-            <li><strong>Marking:</strong> In Atom mode, tap a cell to cycle Empty → Atom → Safe → Empty. Place all atoms, then tap <strong>Solve</strong>. Observationally identical layouts count as a win!</li>
+            <li><strong>H (Hit):</strong> The beam strikes an atom straight ahead and is absorbed.</li>
+            <li><strong>90° Deflection (Number Pair 1–1, 2–2…):</strong> A beam never touches an atom diagonally—if an atom sits one square diagonally ahead, the beam turns 90° <em>away</em> from it before entering that row/column!</li>
+            <li><strong>R (Reflection):</strong> Either an atom sits diagonally adjacent right at the entry edge, or two atoms bounce the beam straight back out the same port.</li>
+            <li><strong>Winning:</strong> Tap squares inside the box to place all atoms. Once your map matches every laser reading, you win automatically—or tap <strong>Check</strong> to highlight contradicting ports in red!</li>
         </ul>
+        <div class="bb-diagram">
+            Straight Hit: &nbsp;▶ ── ── ● &nbsp;→ <strong>H</strong><br>
+            90° Bend: &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;▶ ── ┐ &nbsp; &nbsp; &nbsp; → exits bottom (<strong>1–1</strong>)<br>
+            &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;│ ● (atom diagonal-ahead)<br>
+            Edge Reflect: &nbsp;▶ ← (atom diagonal at border) → <strong>R</strong>
+        </div>
         <form method="dialog" class="bb-dialog-actions">
             <button type="submit" class="bb-btn solve" autofocus>Start Scanning</button>
         </form>
@@ -556,6 +616,7 @@
             const PAIR_COLORS = ['#00f3ff', '#ff2ae0', '#00ff9d', '#ffe600', '#a78bfa', '#38bdf8', '#fb7185', '#4ade80', '#f97316', '#2dd4bf', '#e879f9', '#facc15'];
 
             const gridEl = document.getElementById('grid');
+            const chamberFrame = document.getElementById('chamberFrame');
             const laserSvg = document.getElementById('laserSvg');
             const modeSelect = document.getElementById('modeSelect');
             const atomStat = document.getElementById('atomStat');
@@ -587,7 +648,7 @@
             let trueAtoms = new Set();
             let placedAtoms = new Set();
             let safeMarks = new Set();
-            let portClues = new Map(); // port -> { type, pairId?, exitPort?, color?, path }
+            let portClues = new Map();
             let pairCounter = 0;
             let raysFired = 0;
             let penalty = 0;
@@ -597,10 +658,9 @@
             let mismatchPorts = new Set();
             let portButtons = [];
             let cellButtons = [];
-            let focusCoord = { r: 0, c: 1 };
+            let verifiedWellPosed = false;
 
             const key = (r, c) => `${r},${c}`;
-            const parseKey = (k) => k.split(',').map(Number);
 
             const announce = (msg) => {
                 liveAnnounce.textContent = '';
@@ -627,10 +687,10 @@
 
             // Perimeter ports: 0..N-1 Top, N..2N-1 Right, 2N..3N-1 Bottom, 3N..4N-1 Left
             function portInfo(p, size = N) {
-                if (p < size) return { entry: { r: 0, c: p }, outer: { r: -1, c: p }, dr: 1, dc: 0 };
-                if (p < size * 2) return { entry: { r: p - size, c: size - 1 }, outer: { r: p - size, c: size }, dr: 0, dc: -1 };
-                if (p < size * 3) return { entry: { r: size - 1, c: p - size * 2 }, outer: { r: size, c: p - size * 2 }, dr: -1, dc: 0 };
-                return { entry: { r: p - size * 3, c: 0 }, outer: { r: p - size * 3, c: -1 }, dr: 0, dc: 1 };
+                if (p < size) return { entry: { r: 0, c: p }, outer: { r: -1, c: p }, dr: 1, dc: 0, arrow: '▼' };
+                if (p < size * 2) return { entry: { r: p - size, c: size - 1 }, outer: { r: p - size, c: size }, dr: 0, dc: -1, arrow: '◀' };
+                if (p < size * 3) return { entry: { r: size - 1, c: p - size * 2 }, outer: { r: size, c: p - size * 2 }, dr: -1, dc: 0, arrow: '▲' };
+                return { entry: { r: p - size * 3, c: 0 }, outer: { r: p - size * 3, c: -1 }, dr: 0, dc: 1, arrow: '▶' };
             }
 
             function exitPortFor(r, c, size = N) {
@@ -654,7 +714,6 @@
                 const rr = dc, rc = -dr;
                 const has = (x, y) => inBounds(x, y, size) && atomSet.has(key(x, y));
 
-                // Entry checks
                 if (has(r, c)) {
                     return { type: 'HIT', exitPort: null, path: [info.outer, { r, c }] };
                 }
@@ -696,21 +755,55 @@
                 return { type: 'REFLECT', exitPort: portIndex, path };
             }
 
-            function allRaysMatch(setA, setB) {
-                for (let p = 0; p < N * 4; p++) {
-                    const a = traceRay(p, setA);
-                    const b = traceRay(p, setB);
+            function allRaysMatch(setA, setB, size = N) {
+                for (let p = 0; p < size * 4; p++) {
+                    const a = traceRay(p, setA, size);
+                    const b = traceRay(p, setB, size);
                     if (a.type !== b.type || a.exitPort !== b.exitPort) return false;
+                }
+                return true;
+            }
+
+            // Guarantee every atom is observable (changes >= 2 rays) and locally unique (no 1-atom shift produces identical rays)
+            function isWellPosed(atoms, size) {
+                for (let p = 0; p < size * 4; p++) {
+                    const res = traceRay(p, atoms, size);
+                    if (res.type === 'EXIT') {
+                        const back = traceRay(res.exitPort, atoms, size);
+                        if (back.type !== 'EXIT' || back.exitPort !== p) return false;
+                    }
+                }
+                for (const a of atoms) {
+                    const sub = new Set(atoms);
+                    sub.delete(a);
+                    let diff = 0;
+                    for (let p = 0; p < size * 4; p++) {
+                        const r1 = traceRay(p, atoms, size);
+                        const r2 = traceRay(p, sub, size);
+                        if (r1.type !== r2.type || r1.exitPort !== r2.exitPort) diff++;
+                    }
+                    if (diff < 2) return false;
+                }
+                for (const a of atoms) {
+                    const base = new Set(atoms);
+                    base.delete(a);
+                    for (let r = 0; r < size; r++) {
+                        for (let c = 0; c < size; c++) {
+                            const nk = key(r, c);
+                            if (atoms.has(nk)) continue;
+                            base.add(nk);
+                            const same = allRaysMatch(atoms, base, size);
+                            base.delete(nk);
+                            if (same) return false;
+                        }
+                    }
                 }
                 return true;
             }
 
             function portToSvg(pt) {
                 const step = 100 / (N + 2);
-                return {
-                    x: (pt.c + 1.5) * step,
-                    y: (pt.r + 1.5) * step
-                };
+                return { x: (pt.c + 1.5) * step, y: (pt.r + 1.5) * step };
             }
 
             function renderLasers(entries, transient = false) {
@@ -751,6 +844,10 @@
                 btn.classList.add('pulse');
             }
 
+            function portToMid(a, b) {
+                return { r: a.r + (b.r - a.r) * 0.45, c: a.c + (b.c - a.c) * 0.45 };
+            }
+
             function firePort(portIdx) {
                 if (solved || revealed) {
                     const clue = portClues.get(portIdx);
@@ -774,19 +871,19 @@
                 if (res.type === 'HIT') {
                     penalty += 1;
                     portClues.set(portIdx, { type: 'HIT', exitPort: null, color: '#ff3b6b', path: res.path });
-                    statusTxt.textContent = 'ABSORBED — direct hit on an atom!';
+                    statusTxt.textContent = 'HIT (H) — beam struck an atom head-on!';
                     statusTxt.className = 'bb-status warn';
                     playTone(170, 0.22, 'sawtooth', 0.07);
-                    renderLasers([{ path: [res.path[0], res.path[1]], color: '#ff3b6b' }], true);
-                    announce(`Ray hit an atom.`);
+                    renderLasers([{ path: [res.path[0], portToMid(res.path[0], res.path[1])], color: '#ff3b6b' }], true);
+                    announce('Ray hit an atom.');
                 } else if (res.type === 'REFLECT') {
                     penalty += 1;
                     portClues.set(portIdx, { type: 'REFLECT', exitPort: portIdx, color: '#ffb700', path: res.path });
-                    statusTxt.textContent = 'REFLECTED — bounced straight back out!';
+                    statusTxt.textContent = 'REFLECT (R) — bounced straight back out!';
                     statusTxt.className = 'bb-status';
                     playTone(540, 0.14, 'triangle', 0.06);
                     renderLasers([{ path: [res.path[0], portToMid(res.path[0], res.path[1] || res.path[0])], color: '#ffb700' }], true);
-                    announce(`Ray reflected.`);
+                    announce('Ray reflected.');
                 } else {
                     penalty += 2;
                     pairCounter++;
@@ -795,7 +892,10 @@
                     portClues.set(portIdx, clue);
                     portClues.set(res.exitPort, { ...clue, exitPort: portIdx, path: [...res.path].reverse() });
                     flashPort(res.exitPort);
-                    statusTxt.textContent = `EXITED — paired beam #${pairCounter}.`;
+                    const straight = Math.abs(portIdx - res.exitPort) === N * 2;
+                    statusTxt.textContent = straight
+                        ? `PASS-THROUGH #${pairCounter} — straight across with no bends.`
+                        : `DEFLECTED #${pairCounter} — bent 90° past a hidden atom!`;
                     statusTxt.className = 'bb-status ok';
                     playTone(620, 0.09, 'sine', 0.06);
                     playTone(840, 0.11, 'sine', 0.05, 0.06);
@@ -805,8 +905,27 @@
                 updateBoardUI();
             }
 
-            function portToMid(a, b) {
-                return { r: a.r + (b.r - a.r) * 0.45, c: a.c + (b.c - a.c) * 0.45 };
+            function triggerWin() {
+                solved = true;
+                mismatchPorts.clear();
+                revealAllLasers();
+                updateBoardUI();
+                const xp = MODES[mode].xp;
+                window.GlobalScore?.add(xp);
+                window.GameSettings?.vibrate([25, 25, 45]);
+                [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.2, 'triangle', 0.08, i * 0.065));
+                const exact = [...placedAtoms].every(k => trueAtoms.has(k));
+                document.getElementById('winTitle').textContent = exact ? 'Chamber Decoded!' : 'Equivalent Solution!';
+                document.getElementById('winSub').textContent = exact
+                    ? 'Every hidden atom located accurately.'
+                    : 'Your atom map produces identical laser readings on all perimeter ports!';
+                document.getElementById('winRays').textContent = raysFired;
+                document.getElementById('winPenalty').textContent = penalty;
+                document.getElementById('winXp').textContent = `+${xp}`;
+                statusTxt.textContent = 'SOLVED — all laser paths revealed!';
+                statusTxt.className = 'bb-status ok';
+                announce('Puzzle solved!');
+                setTimeout(() => { if (solved && !winDialog.open) winDialog.showModal(); }, 260);
             }
 
             function toggleCell(r, c) {
@@ -826,34 +945,64 @@
                         safeMarks.delete(k);
                         playTone(220, 0.04, 'sine', 0.03);
                     } else {
+                        if (placedAtoms.size >= K) {
+                            statusTxt.textContent = `All ${K} atoms placed! Tap an atom to move it, or tap Check.`;
+                            statusTxt.className = 'bb-status warn';
+                            playTone(190, 0.08, 'sine', 0.04);
+                            return;
+                        }
                         placedAtoms.add(k);
                         playTone(460, 0.06, 'triangle', 0.05);
                     }
                 }
                 window.GameSettings?.vibrate(8);
+
+                // Automatic win check as soon as K atoms are placed!
+                if (placedAtoms.size === K) {
+                    if (allRaysMatch(placedAtoms, trueAtoms)) {
+                        triggerWin();
+                        return;
+                    }
+                    statusTxt.textContent = `${K}/${K} atoms placed — tap Check to see if any fired lasers disagree.`;
+                    statusTxt.className = 'bb-status';
+                }
                 updateBoardUI();
             }
 
             function useHint() {
                 if (solved || revealed) return;
-                const unfired = [];
+                const informative = [];
+                const otherUnfired = [];
                 for (let p = 0; p < N * 4; p++) {
-                    if (!portClues.has(p)) unfired.push(p);
+                    if (portClues.has(p)) continue;
+                    const r = traceRay(p, trueAtoms);
+                    const straight = r.type === 'EXIT' && Math.abs(p - r.exitPort) === N * 2;
+                    if (!straight) informative.push(p);
+                    else otherUnfired.push(p);
                 }
-                if (unfired.length > 0) {
-                    const pick = unfired[Math.floor(Math.random() * unfired.length)];
+                const pool = informative.length ? informative : otherUnfired;
+                if (pool.length > 0) {
+                    const pick = pool[Math.floor(Math.random() * pool.length)];
                     flashPort(pick);
                     firePort(pick);
                     return;
                 }
-                // If all rays are fired, reveal one missing true atom
                 for (const k of trueAtoms) {
                     if (!placedAtoms.has(k)) {
+                        if (placedAtoms.size >= K) {
+                            for (const wrong of placedAtoms) {
+                                if (!trueAtoms.has(wrong)) { placedAtoms.delete(wrong); break; }
+                            }
+                        }
                         placedAtoms.add(k);
                         safeMarks.delete(k);
                         penalty += 5;
-                        statusTxt.textContent = 'Hint placed one atom (+5 penalty).';
-                        updateBoardUI();
+                        statusTxt.textContent = 'Hint placed one true atom (+5 penalty).';
+                        if (placedAtoms.size === K && allRaysMatch(placedAtoms, trueAtoms)) {
+                            triggerWin();
+                        } else {
+                            updateBoardUI();
+                        }
                         return;
                     }
                 }
@@ -869,7 +1018,6 @@
                     }
                     beams.push({ path: clue.path, color: clue.color });
                 }
-                // Also draw any unfired rays faintly
                 for (let p = 0; p < N * 4; p++) {
                     if (portClues.has(p)) continue;
                     const res = traceRay(p, trueAtoms);
@@ -881,44 +1029,24 @@
 
             function checkSolution() {
                 if (placedAtoms.size !== K || solved || revealed) return;
-                const ok = allRaysMatch(placedAtoms, trueAtoms);
-                if (ok) {
-                    solved = true;
-                    mismatchPorts.clear();
-                    revealAllLasers();
-                    updateBoardUI();
-                    const xp = MODES[mode].xp;
-                    window.GlobalScore?.add(xp);
-                    window.GameSettings?.vibrate([25, 25, 45]);
-                    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.2, 'triangle', 0.08, i * 0.065));
-                    const exact = [...placedAtoms].every(k => trueAtoms.has(k));
-                    document.getElementById('winTitle').textContent = exact ? 'Chamber Decoded!' : 'Equivalent Solution!';
-                    document.getElementById('winSub').textContent = exact
-                        ? 'Every hidden atom located accurately.'
-                        : 'Your atom map produces identical laser readings on all perimeter ports!';
-                    document.getElementById('winRays').textContent = raysFired;
-                    document.getElementById('winPenalty').textContent = penalty;
-                    document.getElementById('winXp').textContent = `+${xp}`;
-                    statusTxt.textContent = 'SOLVED — laser paths revealed!';
-                    statusTxt.className = 'bb-status ok';
-                    announce('Puzzle solved!');
-                    setTimeout(() => { if (solved && !winDialog.open) winDialog.showModal(); }, 250);
-                } else {
-                    mismatchPorts.clear();
-                    for (const [p, clue] of portClues) {
-                        const test = traceRay(p, placedAtoms);
-                        if (test.type !== clue.type || (clue.type === 'EXIT' && test.exitPort !== clue.exitPort)) {
-                            mismatchPorts.add(p);
-                        }
-                    }
-                    playTone(180, 0.24, 'sawtooth', 0.06);
-                    statusTxt.textContent = mismatchPorts.size
-                        ? `${mismatchPorts.size} fired port(s) contradict your map.`
-                        : 'Your map matches fired rays, but differs on an unfired port!';
-                    statusTxt.className = 'bb-status warn';
-                    updateBoardUI();
-                    mismatchDialog.showModal();
+                if (allRaysMatch(placedAtoms, trueAtoms)) {
+                    triggerWin();
+                    return;
                 }
+                mismatchPorts.clear();
+                for (const [p, clue] of portClues) {
+                    const test = traceRay(p, placedAtoms);
+                    if (test.type !== clue.type || (clue.type === 'EXIT' && test.exitPort !== clue.exitPort)) {
+                        mismatchPorts.add(p);
+                    }
+                }
+                playTone(180, 0.24, 'sawtooth', 0.06);
+                statusTxt.textContent = mismatchPorts.size
+                    ? `${mismatchPorts.size} red-ringed port(s) disagree with your atom map.`
+                    : 'Matches fired lasers, but disagrees on an unfired edge — fire more lasers!';
+                statusTxt.className = 'bb-status warn';
+                updateBoardUI();
+                mismatchDialog.showModal();
             }
 
             function revealSolution() {
@@ -935,17 +1063,20 @@
                 atomVal.textContent = `${placedAtoms.size} / ${K}`;
                 raysVal.textContent = raysFired;
                 penVal.textContent = penalty;
-                atomStat.classList.toggle('ready', placedAtoms.size === K && !solved && !revealed);
-                btnCheck.disabled = placedAtoms.size !== K || solved || revealed;
+                const ready = placedAtoms.size === K && !solved && !revealed;
+                atomStat.classList.toggle('ready', ready);
+                btnCheck.disabled = !ready;
+                btnCheck.classList.toggle('ready-pulse', ready);
                 btnHint.disabled = solved || revealed;
 
                 portButtons.forEach((btn, p) => {
                     if (!btn) return;
                     const clue = portClues.get(p);
-                    btn.classList.remove('fired-hit', 'fired-reflect', 'fired-exit', 'mismatch');
+                    btn.classList.remove('unfired', 'fired-hit', 'fired-reflect', 'fired-exit', 'mismatch');
                     btn.style.background = '';
                     if (!clue) {
-                        btn.textContent = '';
+                        btn.classList.add('unfired');
+                        btn.textContent = portInfo(p).arrow;
                         btn.setAttribute('aria-label', `Fire laser port ${p + 1}`);
                     } else if (clue.type === 'HIT') {
                         btn.classList.add('fired-hit');
@@ -1008,6 +1139,8 @@
                 const total = N + 2;
                 gridEl.style.gridTemplateColumns = `repeat(${total}, 1fr)`;
                 gridEl.style.gridTemplateRows = `repeat(${total}, 1fr)`;
+                const pct = 100 / total;
+                chamberFrame.style.inset = `calc(${pct.toFixed(4)}% - 1px)`;
                 portButtons = new Array(N * 4);
                 cellButtons = new Array(N * N);
 
@@ -1030,7 +1163,7 @@
                             else pIdx = N * 3 + (gr - 1);
                             const btn = document.createElement('button');
                             btn.type = 'button';
-                            btn.className = 'bb-port';
+                            btn.className = 'bb-port unfired';
                             btn.dataset.gr = gr;
                             btn.dataset.gc = gc;
                             btn.addEventListener('click', () => firePort(pIdx));
@@ -1062,7 +1195,6 @@
                 const cfg = MODES[mode];
                 N = cfg.size;
                 K = cfg.atoms;
-                trueAtoms = new Set();
                 placedAtoms = new Set();
                 safeMarks = new Set();
                 portClues = new Map();
@@ -1072,20 +1204,33 @@
                 penalty = 0;
                 solved = false;
                 revealed = false;
-                while (trueAtoms.size < K) {
-                    const r = Math.floor(Math.random() * N);
-                    const c = Math.floor(Math.random() * N);
-                    trueAtoms.add(key(r, c));
+                verifiedWellPosed = false;
+
+                for (let tries = 0; tries < 100; tries++) {
+                    const cand = new Set();
+                    while (cand.size < K) {
+                        cand.add(key(Math.floor(Math.random() * N), Math.floor(Math.random() * N)));
+                    }
+                    if (isWellPosed(cand, N)) {
+                        trueAtoms = cand;
+                        verifiedWellPosed = true;
+                        break;
+                    }
                 }
+                if (!verifiedWellPosed) {
+                    trueAtoms = new Set();
+                    for (let i = 0; i < K; i++) trueAtoms.add(key(i % N, (i * 2 + 1) % N));
+                    verifiedWellPosed = isWellPosed(trueAtoms, N);
+                }
+
                 if (winDialog.open) winDialog.close();
                 if (mismatchDialog.open) mismatchDialog.close();
-                statusTxt.textContent = `Locate ${K} hidden atoms using perimeter laser beams.`;
+                statusTxt.textContent = `Find ${K} hidden atoms. Tap blue edge arrows to fire lasers!`;
                 statusTxt.className = 'bb-status';
                 buildGrid();
                 updateBoardUI();
             }
 
-            // Tool selection
             const setTool = (t) => {
                 tool = t;
                 btnToolAtom.classList.toggle('active', t === 'atom');
@@ -1103,7 +1248,6 @@
             btnReveal.addEventListener('click', revealSolution);
             modeSelect.addEventListener('change', () => { mode = modeSelect.value; startNewGame(); });
 
-            // Keyboard grid navigation
             gridEl.addEventListener('keydown', (e) => {
                 const cur = document.activeElement;
                 if (!cur || !cur.dataset.gr) return;
@@ -1117,7 +1261,6 @@
                 const next = gridEl.querySelector(`button[data-gr="${gr}"][data-gc="${gc}"]`);
                 if (next) {
                     e.preventDefault();
-                    focusCoord = { r: gr, c: gc };
                     next.focus();
                 }
             });
@@ -1133,12 +1276,14 @@
             window.__blackboxDebug = () => ({
                 size: N,
                 atomCount: K,
+                verifiedWellPosed,
                 atoms: [...trueAtoms],
                 placed: [...placedAtoms],
                 raysFired,
                 solved,
                 traceRay: (p) => traceRay(p, trueAtoms),
                 checkEquivalence: (arr) => allRaysMatch(new Set(arr), trueAtoms),
+                toggleCell,
                 placeAndSolve(arr) {
                     placedAtoms = new Set(arr);
                     updateBoardUI();

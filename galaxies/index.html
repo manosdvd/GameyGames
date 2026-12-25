@@ -85,6 +85,28 @@
         .g-stat.ok { border-color: rgba(0,255,157,0.55); color: var(--g-green); }
         .g-stat.ok strong { color: var(--g-green); }
 
+        .g-guide {
+            width: calc(100% - 20px); max-width: 700px;
+            margin: 0 auto 2px; padding: 5px 10px;
+            border-radius: 10px;
+            background: rgba(168, 85, 247, 0.1);
+            border: 1px solid rgba(168, 85, 247, 0.3);
+            font-size: 0.71rem; line-height: 1.35; color: #e2d4f8;
+            text-align: center; flex-shrink: 0;
+            transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+        }
+        .g-guide strong { color: #d8b4fe; }
+        .g-guide.warn {
+            background: rgba(255, 59, 107, 0.13);
+            border-color: rgba(255, 59, 107, 0.5);
+            color: #ffc2d2;
+        }
+        .g-guide.ok {
+            background: rgba(0, 255, 157, 0.1);
+            border-color: rgba(0, 255, 157, 0.45);
+            color: #c2ffe6;
+        }
+
         main.g-stage {
             flex: 1; width: 100%; max-width: 720px; min-height: 0;
             padding: 4px max(10px, env(safe-area-inset-right));
@@ -92,7 +114,7 @@
         }
 
         .g-board-shell {
-            width: min(calc(100vw - 20px), calc(100dvh - 210px), 520px);
+            width: min(calc(100vw - 20px), calc(100dvh - 245px), 510px);
             aspect-ratio: 1 / 1;
             border-radius: 16px;
             border: 1px solid rgba(168, 85, 247, 0.38);
@@ -130,8 +152,9 @@
         @media (pointer: coarse) {
             .g-icon-btn, .g-btn, .g-select, .g-header .back-btn { min-height: 44px; min-width: 44px; }
         }
-        @media (max-width: 360px) {
+        @media (max-width: 380px) {
             .g-btn { padding: 0 9px; font-size: 0.6rem; }
+            .g-guide { font-size: 0.64rem; padding: 4px 8px; }
         }
 
         dialog.g-dialog {
@@ -189,6 +212,10 @@
         </div>
     </div>
 
+    <div class="g-guide" id="guideBar">
+        <strong>How to play:</strong> Tap or drag grid lines <em>between</em> squares to draw walls. Every star dot must sit at the exact 180° center of its own region.
+    </div>
+
     <main class="g-stage">
         <div class="g-board-shell" id="boardShell">
             <canvas id="boardCanvas" tabindex="0" aria-label="Galaxies symmetric partition grid. Tap or drag internal grid edges to toggle walls, or use arrow keys and Space."></canvas>
@@ -218,11 +245,13 @@
 
     <dialog id="helpDialog" class="g-dialog" closedby="any" aria-labelledby="helpTitle">
         <h1 id="helpTitle">How to Play Galaxies</h1>
-        <p>Divide the grid into glowing 180° rotationally symmetric regions — one galaxy around each star dot.</p>
+        <p>Divide the entire board into glowing <strong>180° rotationally symmetric regions</strong> — one galaxy centered on each star dot.</p>
         <ul>
-            <li><strong>Tap or drag</strong> along internal grid lines to paint or erase neon walls.</li>
-            <li>A region lights up softly with a <strong>nebula tint</strong> (and its dot glows emerald) when it holds <strong>one dot</strong> and looks identical flipped 180° around that dot.</li>
-            <li><strong>Keyboard:</strong> Arrow keys move between internal edges, <code>Space</code>/<code>Enter</code> toggles the edge, <code>Z</code> undoes, <code>H</code> fixes one edge.</li>
+            <li><strong>Draw walls:</strong> Tap or drag along the faint grid lines <em>between</em> squares to add or erase cyan walls.</li>
+            <li><strong>Stars stay intact:</strong> A star sitting on an edge or corner joins those squares together — walls automatically wrap <em>around</em> stars and cannot slice through them.</li>
+            <li><strong>Instant feedback:</strong> A finished region lights up with a <strong>nebula tint</strong> and its star turns <strong>emerald</strong>. Trapped empty pockets with no star glow faint red.</li>
+            <li><strong>Win condition:</strong> Every star glows emerald and zero empty pockets remain!</li>
+            <li><strong>Keyboard:</strong> Arrow keys move between internal edges, <code>Space</code>/<code>Enter</code> toggles the wall, <code>Z</code> undoes, <code>H</code> fixes one edge.</li>
         </ul>
         <form method="dialog" class="g-dialog-actions">
             <button type="submit" class="g-btn primary" autofocus>Align Stars</button>
@@ -279,6 +308,7 @@
             const validStat = document.getElementById('validStat');
             const validVal = document.getElementById('validVal');
             const solvedVal = document.getElementById('solvedVal');
+            const guideBar = document.getElementById('guideBar');
             const btnUndo = document.getElementById('btnUndo');
             const btnHint = document.getElementById('btnHint');
             const btnClear = document.getElementById('btnClear');
@@ -326,30 +356,142 @@
             let vWalls = new Uint8Array(0);
             let solutionH = new Uint8Array(0);
             let solutionV = new Uint8Array(0);
-            let dots = [];          // [{ id, dr, dc, seeds: [[r,c], ...] }] in 2x integer coords
-            let regionId = [];      // N*N -> region index
-            let regionInfo = [];    // [{ cells, valid, dotIdx }]
+            let dots = [];              // [{ id, dr, dc, seeds: [[r,c], ...] }] in 2x integer coords
+            let lockedEdges = new Set();// edges directly under a 2-cell or 4-cell star dot (cannot hold a wall!)
+            let lockedEdgeToDot = new Map();
+            let verifiedSolvable = false;
+            let regionId = [];          // N*N -> region index
+            let regionInfo = [];        // [{ cells, valid, dotIdx, dotCount }]
             let validDotSet = new Set();
             let validRegions = 0;
             let totalRegions = 0;
+            let zeroDotRegions = 0;
+            let multiDotRegions = 0;
+            let asymRegions = 0;
             let solved = false;
             let undoStack = [];
-            let flashEdge = null;   // { kind:'h'|'v', r, c, life }
+            let flashEdge = null;       // { kind:'h'|'v', r, c, life }
+            let blockedDot = null;      // { id, life }
+            let hoverEdge = null;       // { kind:'h'|'v', r, c }
+            let guideOverride = null;   // { html, cls }
             let kbEdge = { kind: 'h', r: 0, c: 0 };
             let usingKb = false;
-            let dragState = null;   // { pointerId, paintVal, visited: Set }
+            let dragState = null;       // { pointerId, paintVal, visited: Set }
             let W = 380, H = 380, pad = 16, cellSz = 60, dpr = 1, lastTs = 0, dirty = true;
 
             const hIdx = (r, c) => r * N + c;
             const vIdx = (r, c) => r * (N - 1) + c;
+            const edgeKey = (kind, r, c) => `${kind}:${r},${c}`;
+            const isLockedEdge = (kind, r, c) => lockedEdges.has(edgeKey(kind, r, c));
 
-            // Guaranteed-solvable symmetric growth generator using 2x integer coords
-            function generatePuzzle(size) {
-                N = size;
-                const owner = Array.from({ length: N }, () => new Int16Array(N).fill(-1));
+            function computeLockedEdges(dotList) {
+                const locked = new Set();
+                const map = new Map();
+                for (const d of dotList) {
+                    const seeds = d.seeds;
+                    for (let i = 0; i < seeds.length; i++) {
+                        for (let j = i + 1; j < seeds.length; j++) {
+                            const [r1, c1] = seeds[i];
+                            const [r2, c2] = seeds[j];
+                            if (c1 === c2 && Math.abs(r1 - r2) === 1) {
+                                const ek = edgeKey('h', Math.min(r1, r2), c1);
+                                locked.add(ek);
+                                map.set(ek, d.id);
+                            } else if (r1 === r2 && Math.abs(c1 - c2) === 1) {
+                                const ek = edgeKey('v', r1, Math.min(c1, c2));
+                                locked.add(ek);
+                                map.set(ek, d.id);
+                            }
+                        }
+                    }
+                }
+                return { locked, map };
+            }
+
+            // Pure board state evaluator used both for live validation AND generator verification
+            function evaluateBoardState(hArr, vArr, size, dotList) {
+                const rId = new Int16Array(size * size).fill(-1);
+                const rInfo = [];
+                const vDotSet = new Set();
+                let rid = 0;
+                let zeroDots = 0;
+                let multiDots = 0;
+                let asym = 0;
+
+                for (let r = 0; r < size; r++) {
+                    for (let c = 0; c < size; c++) {
+                        const cellI = r * size + c;
+                        if (rId[cellI] >= 0) continue;
+                        const cells = [];
+                        const cellSet = new Set();
+                        const stack = [[r, c]];
+                        rId[cellI] = rid;
+                        while (stack.length) {
+                            const [cr, cc] = stack.pop();
+                            cells.push([cr, cc]);
+                            cellSet.add(`${cr},${cc}`);
+                            if (cr > 0 && !hArr[(cr - 1) * size + cc] && rId[(cr - 1) * size + cc] < 0) {
+                                rId[(cr - 1) * size + cc] = rid; stack.push([cr - 1, cc]);
+                            }
+                            if (cr < size - 1 && !hArr[cr * size + cc] && rId[(cr + 1) * size + cc] < 0) {
+                                rId[(cr + 1) * size + cc] = rid; stack.push([cr + 1, cc]);
+                            }
+                            if (cc > 0 && !vArr[cr * (size - 1) + (cc - 1)] && rId[cr * size + (cc - 1)] < 0) {
+                                rId[cr * size + (cc - 1)] = rid; stack.push([cr, cc - 1]);
+                            }
+                            if (cc < size - 1 && !vArr[cr * (size - 1) + cc] && rId[cr * size + (cc + 1)] < 0) {
+                                rId[cr * size + (cc + 1)] = rid; stack.push([cr, cc + 1]);
+                            }
+                        }
+
+                        let dotCount = 0;
+                        let matchedDot = null;
+                        let dotBisected = false;
+                        for (const d of dotList) {
+                            let inCount = 0;
+                            for (const [sr, sc] of d.seeds) {
+                                if (rId[sr * size + sc] === rid) inCount++;
+                            }
+                            if (inCount > 0) {
+                                dotCount++;
+                                matchedDot = d;
+                                if (inCount !== d.seeds.length) dotBisected = true;
+                            }
+                        }
+
+                        let valid = false;
+                        if (dotCount === 1 && !dotBisected && matchedDot) {
+                            valid = true;
+                            for (const [cr, cc] of cells) {
+                                const tr = matchedDot.dr - 1 - cr;
+                                const tc = matchedDot.dc - 1 - cc;
+                                if (!cellSet.has(`${tr},${tc}`)) { valid = false; break; }
+                            }
+                        }
+                        if (valid && matchedDot) {
+                            vDotSet.add(matchedDot.id);
+                        } else {
+                            if (dotCount === 0) zeroDots++;
+                            else if (dotCount > 1) multiDots++;
+                            else asym++;
+                        }
+                        rInfo.push({ cells, valid, dotIdx: matchedDot ? matchedDot.id : -1, dotCount });
+                        rid++;
+                    }
+                }
+
+                const tot = rInfo.length;
+                const val = rInfo.filter(r => r.valid).length;
+                const isSolved = tot > 0 && val === tot && vDotSet.size === dotList.length;
+                return { rId, rInfo, vDotSet, val, tot, zeroDots, multiDots, asym, isSolved };
+            }
+
+            // Build one candidate puzzle via 2x integer coordinate symmetric growth
+            function buildCandidatePuzzle(size) {
+                const owner = Array.from({ length: size }, () => new Int16Array(size).fill(-1));
                 const gals = [];
 
-                const inB = (r, c) => r >= 0 && r < N && c >= 0 && c < N;
+                const inB = (r, c) => r >= 0 && r < size && c >= 0 && c < size;
                 const twinOf = (r, c, dr, dc) => [dr - 1 - r, dc - 1 - c];
 
                 const trySeedAt = (r, c) => {
@@ -404,14 +546,13 @@
                     return true;
                 };
 
-                // Initial scattered seeds
                 const unassigned = () => {
                     const list = [];
-                    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (owner[r][c] < 0) list.push([r, c]);
+                    for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) if (owner[r][c] < 0) list.push([r, c]);
                     return list;
                 };
 
-                const initSeeds = Math.max(3, Math.floor((N * N) / 7));
+                const initSeeds = Math.max(3, Math.floor((size * size) / 7));
                 for (let i = 0; i < initSeeds; i++) {
                     const rem = unassigned();
                     if (!rem.length) break;
@@ -419,7 +560,6 @@
                     trySeedAt(r, c);
                 }
 
-                // Grow round-robin, seeding new galaxies whenever leftover cells cannot grow
                 while (true) {
                     let grew = false;
                     const order = gals.map((_, i) => i).sort(() => Math.random() - 0.5);
@@ -455,31 +595,80 @@
                     }
                 }
 
-                dots = [];
+                const candDots = [];
                 for (const g of gals) {
                     if (!alive.has(g.id)) continue;
-                    dots.push({ id: dots.length, dr: g.dr, dc: g.dc, seeds: g.seeds });
+                    candDots.push({ id: candDots.length, dr: g.dr, dc: g.dc, seeds: g.seeds });
                 }
 
-                // Record solution walls
-                solutionH = new Uint8Array((N - 1) * N);
-                solutionV = new Uint8Array(N * (N - 1));
-                for (let r = 0; r < N - 1; r++) {
-                    for (let c = 0; c < N; c++) {
-                        if (owner[r][c] !== owner[r + 1][c]) solutionH[hIdx(r, c)] = 1;
+                const solH = new Uint8Array((size - 1) * size);
+                const solV = new Uint8Array(size * (size - 1));
+                for (let r = 0; r < size - 1; r++) {
+                    for (let c = 0; c < size; c++) {
+                        if (owner[r][c] !== owner[r + 1][c]) solH[r * size + c] = 1;
                     }
                 }
-                for (let r = 0; r < N; r++) {
-                    for (let c = 0; c < N - 1; c++) {
-                        if (owner[r][c] !== owner[r][c + 1]) solutionV[vIdx(r, c)] = 1;
+                for (let r = 0; r < size; r++) {
+                    for (let c = 0; c < size - 1; c++) {
+                        if (owner[r][c] !== owner[r][c + 1]) solV[r * (size - 1) + c] = 1;
                     }
                 }
+                return { candDots, solH, solV };
+            }
+
+            // Guaranteed-solvable & verified generator
+            function generatePuzzle(size) {
+                N = size;
+                let chosen = null;
+                for (let attempt = 0; attempt < 30; attempt++) {
+                    const cand = buildCandidatePuzzle(size);
+                    if (cand.candDots.length < 3) continue;
+                    const wallCount = cand.solH.reduce((a, b) => a + b, 0) + cand.solV.reduce((a, b) => a + b, 0);
+                    if (wallCount === 0) continue;
+
+                    const { locked, map } = computeLockedEdges(cand.candDots);
+                    let collision = false;
+                    for (let r = 0; r < size - 1 && !collision; r++) {
+                        for (let c = 0; c < size; c++) {
+                            if (cand.solH[r * size + c] && locked.has(edgeKey('h', r, c))) { collision = true; break; }
+                        }
+                    }
+                    for (let r = 0; r < size && !collision; r++) {
+                        for (let c = 0; c < size - 1; c++) {
+                            if (cand.solV[r * (size - 1) + c] && locked.has(edgeKey('v', r, c))) { collision = true; break; }
+                        }
+                    }
+                    if (collision) continue;
+
+                    const solEval = evaluateBoardState(cand.solH, cand.solV, size, cand.candDots);
+                    const emptyEval = evaluateBoardState(new Uint8Array((size - 1) * size), new Uint8Array(size * (size - 1)), size, cand.candDots);
+                    if (solEval.isSolved && !emptyEval.isSolved) {
+                        chosen = { ...cand, locked, map };
+                        break;
+                    }
+                }
+
+                if (!chosen) {
+                    const cand = buildCandidatePuzzle(size);
+                    const { locked, map } = computeLockedEdges(cand.candDots);
+                    chosen = { ...cand, locked, map };
+                }
+
+                dots = chosen.candDots;
+                solutionH = chosen.solH;
+                solutionV = chosen.solV;
+                lockedEdges = chosen.locked;
+                lockedEdgeToDot = chosen.map;
+                verifiedSolvable = evaluateBoardState(solutionH, solutionV, N, dots).isSolved;
 
                 hWalls = new Uint8Array((N - 1) * N);
                 vWalls = new Uint8Array(N * (N - 1));
                 undoStack = [];
                 solved = false;
                 flashEdge = null;
+                blockedDot = null;
+                hoverEdge = null;
+                guideOverride = null;
                 kbEdge = { kind: 'h', r: 0, c: 0 };
                 validateRegions();
                 if (winDialog.open) winDialog.close();
@@ -487,80 +676,47 @@
                 dirty = true;
             }
 
-            function validateRegions() {
-                regionId = new Int16Array(N * N).fill(-1);
-                regionInfo = [];
-                validDotSet = new Set();
-                let rid = 0;
-
-                for (let r = 0; r < N; r++) {
-                    for (let c = 0; c < N; c++) {
-                        const cellI = r * N + c;
-                        if (regionId[cellI] >= 0) continue;
-                        const cells = [];
-                        const cellSet = new Set();
-                        const stack = [[r, c]];
-                        regionId[cellI] = rid;
-                        while (stack.length) {
-                            const [cr, cc] = stack.pop();
-                            cells.push([cr, cc]);
-                            cellSet.add(`${cr},${cc}`);
-                            // Up
-                            if (cr > 0 && !hWalls[hIdx(cr - 1, cc)] && regionId[(cr - 1) * N + cc] < 0) {
-                                regionId[(cr - 1) * N + cc] = rid; stack.push([cr - 1, cc]);
-                            }
-                            // Down
-                            if (cr < N - 1 && !hWalls[hIdx(cr, cc)] && regionId[(cr + 1) * N + cc] < 0) {
-                                regionId[(cr + 1) * N + cc] = rid; stack.push([cr + 1, cc]);
-                            }
-                            // Left
-                            if (cc > 0 && !vWalls[vIdx(cr, cc - 1)] && regionId[cr * N + (cc - 1)] < 0) {
-                                regionId[cr * N + (cc - 1)] = rid; stack.push([cr, cc - 1]);
-                            }
-                            // Right
-                            if (cc < N - 1 && !vWalls[vIdx(cr, cc)] && regionId[cr * N + (cc + 1)] < 0) {
-                                regionId[cr * N + (cc + 1)] = rid; stack.push([cr, cc + 1]);
-                            }
-                        }
-
-                        // Find dots that touch this region
-                        let dotCount = 0;
-                        let matchedDot = null;
-                        let dotBisected = false;
-                        for (const d of dots) {
-                            let inCount = 0;
-                            for (const [sr, sc] of d.seeds) {
-                                if (regionId[sr * N + sc] === rid) inCount++;
-                            }
-                            if (inCount > 0) {
-                                dotCount++;
-                                matchedDot = d;
-                                if (inCount !== d.seeds.length) dotBisected = true;
-                            }
-                        }
-
-                        let valid = false;
-                        if (dotCount === 1 && !dotBisected && matchedDot) {
-                            valid = true;
-                            for (const [cr, cc] of cells) {
-                                const tr = matchedDot.dr - 1 - cr;
-                                const tc = matchedDot.dc - 1 - cc;
-                                if (!cellSet.has(`${tr},${tc}`)) { valid = false; break; }
-                            }
-                        }
-                        if (valid && matchedDot) validDotSet.add(matchedDot.id);
-                        regionInfo.push({ cells, valid, dotIdx: matchedDot ? matchedDot.id : -1 });
-                        rid++;
-                    }
+            function renderGuide() {
+                guideBar.classList.remove('warn', 'ok');
+                if (solved) {
+                    guideBar.classList.add('ok');
+                    guideBar.innerHTML = `<strong>Constellation aligned!</strong> All ${dots.length} galaxies are 180° symmetric.`;
+                    return;
                 }
+                if (guideOverride) {
+                    if (guideOverride.cls) guideBar.classList.add(guideOverride.cls);
+                    guideBar.innerHTML = guideOverride.html;
+                    return;
+                }
+                const anyWalls = hWalls.some(Boolean) || vWalls.some(Boolean);
+                if (zeroDotRegions > 0) {
+                    guideBar.classList.add('warn');
+                    guideBar.innerHTML = `<strong>${zeroDotRegions} enclosed pocket${zeroDotRegions === 1 ? '' : 's'}</strong> (tinted red) have no star — erase a wall to join them!`;
+                } else if (anyWalls && multiDotRegions === 0 && asymRegions > 0) {
+                    guideBar.innerHTML = `Almost! Every region has 1 star, but <strong>${asymRegions}</strong> ${asymRegions === 1 ? "isn't" : "aren't"} 180° symmetric yet (yellow star).`;
+                } else if (anyWalls && multiDotRegions > 0) {
+                    guideBar.innerHTML = `<strong>${validDotSet.size}/${dots.length} aligned</strong> · Separate regions that still hold multiple stars.`;
+                } else {
+                    guideBar.innerHTML = '<strong>How to play:</strong> Tap or drag grid lines <em>between</em> squares to draw walls. Each star sits at the 180° center of its own region.';
+                }
+            }
 
-                totalRegions = regionInfo.length;
-                validRegions = regionInfo.filter(r => r.valid).length;
+            function validateRegions() {
+                const res = evaluateBoardState(hWalls, vWalls, N, dots);
+                regionId = res.rId;
+                regionInfo = res.rInfo;
+                validDotSet = res.vDotSet;
+                validRegions = res.val;
+                totalRegions = res.tot;
+                zeroDotRegions = res.zeroDots;
+                multiDotRegions = res.multiDots;
+                asymRegions = res.asym;
                 dirty = true;
                 updateHUD();
 
-                if (!solved && totalRegions > 0 && validRegions === totalRegions && validDotSet.size === dots.length) {
+                if (!solved && res.isSolved) {
                     solved = true;
+                    guideOverride = null;
                     stats.solved++;
                     try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch {}
                     const xp = MODES[mode].xp;
@@ -582,6 +738,7 @@
             }
 
             function setEdge(kind, r, c, val) {
+                if (val === 1 && isLockedEdge(kind, r, c)) return false;
                 if (kind === 'h') {
                     if (r < 0 || r >= N - 1 || c < 0 || c >= N) return false;
                     const i = hIdx(r, c);
@@ -594,6 +751,19 @@
                     vWalls[i] = val;
                 }
                 return true;
+            }
+
+            function notifyLockedEdge(kind, r, c) {
+                const dotId = lockedEdgeToDot.get(edgeKey(kind, r, c));
+                if (dotId !== undefined) blockedDot = { id: dotId, life: 1.0 };
+                guideOverride = {
+                    html: "<strong>Walls can't cut through a star dot</strong> — wrap walls around it instead!",
+                    cls: 'warn'
+                };
+                playTone(170, 0.09, 'sawtooth', 0.045);
+                window.GameSettings?.vibrate(12);
+                renderGuide();
+                dirty = true;
             }
 
             function getEdge(kind, r, c) {
@@ -610,8 +780,15 @@
                     if (vWalls[vIdx(r, c)] !== solutionV[vIdx(r, c)]) diffs.push({ kind: 'v', r, c, val: solutionV[vIdx(r, c)] });
                 }
                 if (!diffs.length) return;
-                const pick = diffs[Math.floor(Math.random() * diffs.length)];
+                // Prefer removing an incorrect extra wall first, else adding a missing solution wall
+                const wrongRemovals = diffs.filter(d => d.val === 0);
+                const pool = wrongRemovals.length ? wrongRemovals : diffs;
+                const pick = pool[Math.floor(Math.random() * pool.length)];
                 pushUndo();
+                guideOverride = {
+                    html: pick.val ? '<strong>Hint:</strong> Added one galaxy wall (flashing gold).' : '<strong>Hint:</strong> Removed one misplaced wall (flashing gold).',
+                    cls: ''
+                };
                 setEdge(pick.kind, pick.r, pick.c, pick.val);
                 flashEdge = { kind: pick.kind, r: pick.r, c: pick.c, life: 1.0 };
                 playTone(640, 0.12, 'triangle', 0.06);
@@ -624,6 +801,7 @@
                 hWalls = prev.h;
                 vWalls = prev.v;
                 solved = false;
+                guideOverride = null;
                 validateRegions();
                 playTone(280, 0.06, 'sine', 0.04);
             }
@@ -634,16 +812,18 @@
                 hWalls.fill(0);
                 vWalls.fill(0);
                 solved = false;
+                guideOverride = null;
                 validateRegions();
                 playTone(220, 0.07, 'sine', 0.04);
             }
 
             function updateHUD() {
                 validVal.textContent = `${validDotSet.size} / ${dots.length}`;
-                validStat.classList.toggle('ok', validDotSet.size === dots.length && dots.length > 0);
+                validStat.classList.toggle('ok', validDotSet.size === dots.length && dots.length > 0 && zeroDotRegions === 0);
                 solvedVal.textContent = stats.solved;
                 btnUndo.disabled = undoStack.length === 0;
                 btnHint.disabled = solved;
+                renderGuide();
             }
 
             function hitTestEdge(px, py) {
@@ -651,14 +831,14 @@
                 const gy = (py - pad) / cellSz;
                 if (gx < -0.25 || gx > N + 0.25 || gy < -0.25 || gy > N + 0.25) return null;
 
-                const threshold = Math.max(0.22, 14 / Math.max(1, cellSz));
+                const threshold = Math.max(0.28, 16 / Math.max(1, cellSz));
                 let best = null, bestDist = threshold;
 
                 // Horizontal internal edges (r = 0..N-2, y = r+1)
                 const cH = Math.max(0, Math.min(N - 1, Math.floor(gx)));
                 for (let r = 0; r < N - 1; r++) {
                     const dy = Math.abs(gy - (r + 1));
-                    if (dy < bestDist && gx >= cH + 0.05 && gx <= cH + 0.95) {
+                    if (dy < bestDist && gx >= cH + 0.02 && gx <= cH + 0.98) {
                         bestDist = dy;
                         best = { kind: 'h', r, c: cH };
                     }
@@ -667,7 +847,7 @@
                 const rV = Math.max(0, Math.min(N - 1, Math.floor(gy)));
                 for (let c = 0; c < N - 1; c++) {
                     const dx = Math.abs(gx - (c + 1));
-                    if (dx < bestDist && gy >= rV + 0.05 && gy <= rV + 0.95) {
+                    if (dx < bestDist && gy >= rV + 0.02 && gy <= rV + 0.98) {
                         bestDist = dx;
                         best = { kind: 'v', r: rV, c };
                     }
@@ -679,12 +859,30 @@
                 if (solved || (e.pointerType === 'mouse' && e.button !== 0)) return;
                 usingKb = false;
                 const rect = canvas.getBoundingClientRect();
-                const edge = hitTestEdge(e.clientX - rect.left, e.clientY - rect.top);
-                if (!edge) return;
+                const px = e.clientX - rect.left;
+                const py = e.clientY - rect.top;
+                const edge = hitTestEdge(px, py);
+                if (!edge) {
+                    const gx = (px - pad) / cellSz;
+                    const gy = (py - pad) / cellSz;
+                    if (gx >= 0 && gx <= N && gy >= 0 && gy <= N) {
+                        guideOverride = {
+                            html: '<strong>Tip:</strong> Tap the grid lines <em>BETWEEN</em> squares (not the middle) to draw walls!',
+                            cls: ''
+                        };
+                        renderGuide();
+                    }
+                    return;
+                }
                 e.preventDefault();
+                if (isLockedEdge(edge.kind, edge.r, edge.c)) {
+                    notifyLockedEdge(edge.kind, edge.r, edge.c);
+                    return;
+                }
+                guideOverride = null;
                 pushUndo();
                 const paintVal = getEdge(edge.kind, edge.r, edge.c) ? 0 : 1;
-                dragState = { pointerId: e.pointerId, paintVal, visited: new Set([`${edge.kind}:${edge.r},${edge.c}`]) };
+                dragState = { pointerId: e.pointerId, paintVal, visited: new Set([edgeKey(edge.kind, edge.r, edge.c)]) };
                 try { canvas.setPointerCapture(e.pointerId); } catch {}
                 if (setEdge(edge.kind, edge.r, edge.c, paintVal)) {
                     playTone(paintVal ? 440 : 280, 0.05, 'sine', 0.04);
@@ -694,17 +892,36 @@
             });
 
             canvas.addEventListener('pointermove', (e) => {
-                if (!dragState || e.pointerId !== dragState.pointerId) return;
                 const rect = canvas.getBoundingClientRect();
                 const edge = hitTestEdge(e.clientX - rect.left, e.clientY - rect.top);
-                if (!edge) return;
-                const ek = `${edge.kind}:${edge.r},${edge.c}`;
+                if (!dragState) {
+                    if (e.pointerType === 'mouse') {
+                        const prevKey = hoverEdge ? edgeKey(hoverEdge.kind, hoverEdge.r, hoverEdge.c) : '';
+                        const nextKey = edge ? edgeKey(edge.kind, edge.r, edge.c) : '';
+                        if (prevKey !== nextKey) {
+                            hoverEdge = edge;
+                            dirty = true;
+                        }
+                    }
+                    return;
+                }
+                if (e.pointerId !== dragState.pointerId || !edge) return;
+                const ek = edgeKey(edge.kind, edge.r, edge.c);
                 if (dragState.visited.has(ek)) return;
                 dragState.visited.add(ek);
+                if (dragState.paintVal === 1 && isLockedEdge(edge.kind, edge.r, edge.c)) {
+                    notifyLockedEdge(edge.kind, edge.r, edge.c);
+                    return;
+                }
                 if (setEdge(edge.kind, edge.r, edge.c, dragState.paintVal)) {
+                    guideOverride = null;
                     playTone(dragState.paintVal ? 440 : 280, 0.04, 'sine', 0.03);
                     validateRegions();
                 }
+            });
+
+            canvas.addEventListener('pointerleave', () => {
+                if (hoverEdge) { hoverEdge = null; dirty = true; }
             });
 
             const endDrag = () => { dragState = null; };
@@ -727,6 +944,11 @@
                     dirty = true;
                 } else if (e.key === ' ' || e.key === 'Enter') {
                     e.preventDefault();
+                    if (isLockedEdge(kbEdge.kind, kbEdge.r, kbEdge.c)) {
+                        notifyLockedEdge(kbEdge.kind, kbEdge.r, kbEdge.c);
+                        return;
+                    }
+                    guideOverride = null;
                     pushUndo();
                     const nv = getEdge(kbEdge.kind, kbEdge.r, kbEdge.c) ? 0 : 1;
                     setEdge(kbEdge.kind, kbEdge.r, kbEdge.c, nv);
@@ -759,6 +981,11 @@
                     if (flashEdge.life <= 0) flashEdge = null;
                     dirty = true;
                 }
+                if (blockedDot) {
+                    blockedDot.life -= 0.03 * dt;
+                    if (blockedDot.life <= 0) blockedDot = null;
+                    dirty = true;
+                }
                 if (!dirty) { requestAnimationFrame(draw); return; }
                 dirty = false;
 
@@ -768,7 +995,7 @@
 
                 const boardPx = cellSz * N;
 
-                // Region shading for valid symmetric galaxies
+                // Region shading: valid symmetric galaxies (nebula) & trapped 0-dot pockets (faint crimson)
                 for (let r = 0; r < N; r++) {
                     for (let c = 0; c < N; c++) {
                         const rid = regionId[r * N + c];
@@ -776,12 +1003,15 @@
                         if (info && info.valid) {
                             ctx.fillStyle = NEBULA[info.dotIdx % NEBULA.length];
                             ctx.fillRect(pad + c * cellSz, pad + r * cellSz, cellSz, cellSz);
+                        } else if (info && info.dotCount === 0) {
+                            ctx.fillStyle = 'rgba(255, 59, 107, 0.16)';
+                            ctx.fillRect(pad + c * cellSz, pad + r * cellSz, cellSz, cellSz);
                         }
                     }
                 }
 
                 // Subtle grid lines
-                ctx.strokeStyle = 'rgba(168, 85, 247, 0.22)';
+                ctx.strokeStyle = 'rgba(168, 85, 247, 0.25)';
                 ctx.lineWidth = 1;
                 for (let i = 1; i < N; i++) {
                     ctx.beginPath();
@@ -793,6 +1023,34 @@
                     ctx.moveTo(pad + i * cellSz, pad);
                     ctx.lineTo(pad + i * cellSz, pad + boardPx);
                     ctx.stroke();
+                }
+
+                // Subtle vertex ticks at grid intersections to signal drawable edges
+                ctx.fillStyle = 'rgba(216, 180, 254, 0.32)';
+                for (let r = 1; r < N; r++) {
+                    for (let c = 1; c < N; c++) {
+                        ctx.beginPath();
+                        ctx.arc(pad + c * cellSz, pad + r * cellSz, 1.7, 0, Math.PI * 2);
+                        ctx.fill();
+                    }
+                }
+
+                // Desktop hover edge preview
+                if (hoverEdge && !solved) {
+                    const locked = isLockedEdge(hoverEdge.kind, hoverEdge.r, hoverEdge.c);
+                    ctx.strokeStyle = locked ? 'rgba(255, 59, 107, 0.55)' : 'rgba(0, 243, 255, 0.55)';
+                    ctx.lineWidth = 3;
+                    ctx.setLineDash([4, 4]);
+                    ctx.beginPath();
+                    if (hoverEdge.kind === 'h') {
+                        ctx.moveTo(pad + hoverEdge.c * cellSz, pad + (hoverEdge.r + 1) * cellSz);
+                        ctx.lineTo(pad + (hoverEdge.c + 1) * cellSz, pad + (hoverEdge.r + 1) * cellSz);
+                    } else {
+                        ctx.moveTo(pad + (hoverEdge.c + 1) * cellSz, pad + hoverEdge.r * cellSz);
+                        ctx.lineTo(pad + (hoverEdge.c + 1) * cellSz, pad + (hoverEdge.r + 1) * cellSz);
+                    }
+                    ctx.stroke();
+                    ctx.setLineDash([]);
                 }
 
                 // Player neon walls
@@ -854,6 +1112,14 @@
                     ctx.strokeStyle = ok ? '#033522' : '#5e4900';
                     ctx.lineWidth = 1.6;
                     ctx.stroke();
+
+                    if (blockedDot && blockedDot.id === d.id) {
+                        ctx.strokeStyle = `rgba(255, 59, 107, ${blockedDot.life})`;
+                        ctx.lineWidth = 2.6;
+                        ctx.beginPath();
+                        ctx.arc(cx, cy, dotR + 6 + (1 - blockedDot.life) * 8, 0, Math.PI * 2);
+                        ctx.stroke();
+                    }
                 }
 
                 // Keyboard edge indicator
@@ -895,12 +1161,20 @@
             }
 
             window.__galaxiesDebug = () => ({
+                mode,
                 size: N,
                 dotCount: dots.length,
                 validRegions,
                 totalRegions,
+                zeroDotRegions,
                 solved,
+                verifiedSolvable,
+                lockedEdgeCount: lockedEdges.size,
+                lockedEdges: [...lockedEdges],
+                isLockedEdge,
+                setEdge,
                 solutionWallCount: solutionH.reduce((a, b) => a + b, 0) + solutionV.reduce((a, b) => a + b, 0),
+                setMode(m) { if (MODES[m]) { mode = m; modeSelect.value = m; generatePuzzle(MODES[m].size); resize(); } },
                 applySolution() {
                     hWalls = new Uint8Array(solutionH);
                     vWalls = new Uint8Array(solutionV);

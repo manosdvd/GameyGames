@@ -166,18 +166,24 @@
         }
         .cb-slot.filled { border-color: rgba(255,255,255,0.65); }
 
-        .cb-pins {
-            display: grid;
-            grid-template-columns: repeat(2, 12px);
-            gap: 4px;
-            align-content: center;
-            justify-content: center;
-            min-width: 32px;
+        .cb-feedback {
+            display: flex;
+            align-items: center;
+            gap: 6px;
             flex-shrink: 0;
         }
-        .cb-pins.cols-3 { grid-template-columns: repeat(3, 10px); min-width: 42px; }
+        .cb-pins {
+            display: grid;
+            grid-template-columns: repeat(2, 11px);
+            gap: 3px;
+            align-content: center;
+            justify-content: center;
+            min-width: 26px;
+            flex-shrink: 0;
+        }
+        .cb-pins.cols-3 { grid-template-columns: repeat(3, 9px); min-width: 34px; }
         .cb-pin {
-            width: 11px; height: 11px; border-radius: 50%;
+            width: 10px; height: 10px; border-radius: 50%;
             border: 1px solid rgba(255,255,255,0.22);
             background: rgba(0,0,0,0.45);
         }
@@ -191,15 +197,48 @@
             border-color: #fff6b3;
             box-shadow: 0 0 7px rgba(255, 230, 0, 0.7);
         }
-
-        .cb-legend {
-            font-size: 0.65rem;
-            color: var(--cb-muted);
-            text-align: center;
-            padding: 2px 10px;
-            flex-shrink: 0;
+        .cb-pin-counts {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            justify-content: center;
+            min-width: 32px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.56rem;
+            font-weight: 800;
+            line-height: 1.25;
+            letter-spacing: 0.3px;
         }
-        .lg-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin: 0 3px 0 8px; vertical-align: middle; }
+        .cb-pin-counts .cnt-exact { color: var(--cb-green); }
+        .cb-pin-counts .cnt-misplaced { color: var(--cb-gold); }
+        .cb-pin-counts .cnt-none { color: #697f99; }
+
+        .cb-guide {
+            width: calc(100% - 20px); max-width: 580px;
+            margin: 0 auto 4px; padding: 5px 10px;
+            border-radius: 10px;
+            background: rgba(0, 243, 255, 0.06);
+            border: 1px solid rgba(0, 243, 255, 0.22);
+            font-size: 0.7rem; line-height: 1.35; color: #cde6f7;
+            text-align: center; flex-shrink: 0;
+            transition: border-color 0.15s, background-color 0.15s, color 0.15s;
+        }
+        .cb-guide.note-banner {
+            background: rgba(255, 59, 107, 0.14);
+            border-color: rgba(255, 59, 107, 0.55);
+            color: #ffc2d2;
+        }
+        .cb-guide.warn {
+            background: rgba(255, 230, 0, 0.1);
+            border-color: rgba(255, 230, 0, 0.45);
+            color: #fff2a6;
+        }
+        .cb-guide.hint {
+            background: rgba(0, 255, 157, 0.1);
+            border-color: rgba(0, 255, 157, 0.45);
+            color: #c2ffe6;
+        }
+        .lg-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin: 0 3px 0 6px; vertical-align: middle; }
 
         footer.cb-dock {
             width: 100%; max-width: 600px;
@@ -226,9 +265,13 @@
             font-family: 'Orbitron', sans-serif; font-size: 0.5rem; font-weight: 900;
             position: absolute; bottom: 2px; right: 4px; opacity: 0.78;
         }
+        .cb-chip.used-in-row {
+            opacity: 0.4;
+            border-style: dashed;
+        }
         .cb-chip.eliminated {
-            opacity: 0.28;
-            filter: grayscale(0.6);
+            opacity: 0.25;
+            filter: grayscale(0.65);
         }
         .cb-chip.eliminated::after {
             content: '';
@@ -238,29 +281,44 @@
             transform: rotate(-42deg);
             border-radius: 2px;
         }
+        .cb-slot.hint-flash {
+            box-shadow: 0 0 0 3px rgba(0, 255, 157, 0.85), 0 0 14px rgba(0, 255, 157, 0.65);
+        }
 
         .cb-action-row {
             display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap;
         }
         .cb-btn {
             display: inline-flex; align-items: center; justify-content: center; gap: 4px;
-            min-height: 40px; padding: 0 12px; border-radius: 999px;
+            min-height: 40px; padding: 0 11px; border-radius: 999px;
             border: 1px solid var(--cb-border); background: var(--cb-panel);
-            color: #e6f6ff; font-family: 'Orbitron', sans-serif; font-size: 0.65rem;
-            font-weight: 700; letter-spacing: 0.7px; text-transform: uppercase; cursor: pointer;
+            color: #e6f6ff; font-family: 'Orbitron', sans-serif; font-size: 0.62rem;
+            font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; cursor: pointer;
         }
         .cb-btn:active { transform: scale(0.95); }
         .cb-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .cb-btn .material-symbols-outlined { font-size: 1rem; }
         .cb-btn.note-on { border-color: var(--cb-red); color: #ffb3c7; background: rgba(255,59,107,0.16); }
-        .cb-btn.submit { background: var(--cb-green); color: #020806; border-color: var(--cb-green); padding: 0 18px; }
+        .cb-btn.gold { border-color: rgba(255, 230, 0, 0.55); color: var(--cb-gold); }
+        .cb-btn.submit { background: var(--cb-green); color: #020806; border-color: var(--cb-green); padding: 0 16px; }
+        @keyframes cbReadyPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(0, 255, 157, 0.55); }
+            50% { box-shadow: 0 0 0 6px rgba(0, 255, 157, 0); }
+        }
+        .cb-btn.submit.ready-pulse { animation: cbReadyPulse 1.4s ease-in-out infinite; }
+        @media (prefers-reduced-motion: reduce) {
+            .cb-btn.submit.ready-pulse { animation: none; box-shadow: 0 0 12px rgba(0, 255, 157, 0.45); }
+        }
 
         @media (pointer: coarse) {
             .cb-icon-btn, .cb-btn, .cb-select, .cb-header .back-btn { min-height: 44px; min-width: 44px; }
         }
-        @media (max-width: 360px) {
+        @media (max-width: 380px) {
             .cb-chip { width: 38px; height: 38px; }
             .cb-slot { width: 34px; height: 34px; }
             .cb-row { gap: 5px; padding: 5px 7px; }
+            .cb-btn { padding: 0 8px; font-size: 0.57rem; gap: 3px; }
+            .cb-guide { font-size: 0.64rem; padding: 4px 8px; }
         }
 
         dialog.cb-dialog {
@@ -308,8 +366,9 @@
             <option value="standard" selected>Standard (4 · 6 Dupes)</option>
             <option value="master">Master (5 · 8 Dupes)</option>
         </select>
-        <div class="cb-hud">
+        <div class="cb-hud" style="flex-wrap:wrap;">
             <span class="cb-stat">TRY <strong id="tryVal">1 / 10</strong></span>
+            <span class="cb-stat">LEFT <strong id="possibleVal">1,296</strong></span>
             <span class="cb-stat">STREAK <strong id="streakVal">0</strong></span>
         </div>
     </div>
@@ -319,9 +378,9 @@
         <div id="vaultSlots" style="display:flex;gap:6px;"></div>
     </div>
 
-    <div class="cb-legend">
-        <span class="lg-dot" style="background:var(--cb-green);"></span>Exact spot
-        <span class="lg-dot" style="background:var(--cb-gold);"></span>Wrong spot
+    <div class="cb-guide" id="guideBar">
+        <span class="lg-dot" style="background:var(--cb-green);margin-left:0;"></span><strong>Green (✓)</strong> = right spot
+        <span class="lg-dot" style="background:var(--cb-gold);"></span><strong>Gold (↔)</strong> = wrong spot <em>(pins aren't ordered)</em>
     </div>
 
     <main class="cb-board-scroll" id="boardScroll" aria-label="Guess history"></main>
@@ -331,13 +390,17 @@
         <div class="cb-action-row">
             <button type="button" id="btnNote" class="cb-btn" aria-pressed="false">
                 <span class="material-symbols-outlined" aria-hidden="true">edit_off</span>
-                <span>Note</span>
+                <span>Cross Out</span>
+            </button>
+            <button type="button" id="btnHint" class="cb-btn gold">
+                <span class="material-symbols-outlined" aria-hidden="true">tips_and_updates</span>
+                <span>Hint</span>
             </button>
             <button type="button" id="btnBack" class="cb-btn" aria-label="Backspace">
                 <span class="material-symbols-outlined" aria-hidden="true">backspace</span>
             </button>
             <button type="button" id="btnClear" class="cb-btn">Clear</button>
-            <button type="button" id="btnSubmit" class="cb-btn submit" disabled>Submit</button>
+            <button type="button" id="btnSubmit" class="cb-btn submit" disabled>Check</button>
         </div>
     </footer>
 
@@ -345,12 +408,14 @@
 
     <dialog id="helpDialog" class="cb-dialog" closedby="any" aria-labelledby="helpTitle">
         <h1 id="helpTitle">How to Play Codebreaker</h1>
-        <p>Crack the hidden neon symbol sequence inside the vault before running out of attempts.</p>
+        <p>Crack the hidden neon symbol sequence inside the vault before running out of tries.</p>
         <ul>
-            <li><strong>Green pin:</strong> right color/symbol in the <em>exact</em> slot.</li>
-            <li><strong>Gold pin:</strong> right color/symbol in the <em>wrong</em> slot (duplicate-safe).</li>
-            <li><strong>Scratchpad:</strong> Toggle <strong>Note</strong> (or right-click / long-press any chip) to cross out eliminated colors.</li>
-            <li><strong>Keyboard:</strong> Press <code>1–8</code> to pick colors, Left/Right to pick a slot, <code>Backspace</code> to erase, <code>Enter</code> to submit.</li>
+            <li><strong>Step 1:</strong> Tap symbols at the bottom to fill every slot in the glowing active row, then tap <strong>CHECK</strong>.</li>
+            <li><strong>Green pin (✓):</strong> right color/symbol in the <em>exact</em> slot.</li>
+            <li><strong>Gold pin (↔):</strong> right color/symbol in the <em>wrong</em> slot (duplicate-safe). <strong>Pins are NOT in slot order</strong> — they only tell you <em>how many</em> matched!</li>
+            <li><strong>LEFT counter:</strong> Shows how many valid secret codes still match all your clues so far.</li>
+            <li><strong>Cross Out:</strong> Toggle <strong>Cross Out</strong> (or right-click / long-press any chip) to strike out colors you've ruled out.</li>
+            <li><strong>Keyboard:</strong> Press <code>1–8</code> to pick symbols, Left/Right to pick a slot, <code>Backspace</code> to erase, <code>H</code> for a hint, <code>Enter</code> to check.</li>
         </ul>
         <form method="dialog" class="cb-dialog-actions">
             <button type="submit" class="cb-btn submit" autofocus>Crack It</button>
@@ -390,12 +455,15 @@
 
             const modeSelect = document.getElementById('modeSelect');
             const tryVal = document.getElementById('tryVal');
+            const possibleVal = document.getElementById('possibleVal');
             const streakVal = document.getElementById('streakVal');
             const vaultLbl = document.getElementById('vaultLbl');
             const vaultSlots = document.getElementById('vaultSlots');
+            const guideBar = document.getElementById('guideBar');
             const boardScroll = document.getElementById('boardScroll');
             const paletteEl = document.getElementById('palette');
             const btnNote = document.getElementById('btnNote');
+            const btnHint = document.getElementById('btnHint');
             const btnBack = document.getElementById('btnBack');
             const btnClear = document.getElementById('btnClear');
             const btnSubmit = document.getElementById('btnSubmit');
@@ -436,12 +504,46 @@
             let mode = 'standard';
             let cfg = MODES[mode];
             let secret = [];
+            let secretPacked = 0;
+            let possibleCodes = new Int32Array(0);
+            let secretInPossible = false;
             let history = []; // [{ guess, exact, misplaced }]
             let current = [];
             let cursor = 0;
             let eliminated = new Set();
             let noteMode = false;
             let status = 'playing'; // 'playing' | 'won' | 'lost'
+            let hintFlashSlot = -1;
+            let guideOverride = null; // { html, cls }
+
+            // Pack a code array (each digit 0..7) into 3 bits per slot for ultra-fast filtering
+            function packCode(arr) {
+                let p = 0;
+                for (let i = 0; i < arr.length; i++) p |= (arr[i] & 7) << (i * 3);
+                return p;
+            }
+
+            // Build complete valid code space for current mode (360 / 1,296 / 32,768)
+            function buildCodeSpace(slots, colors, allowDupes) {
+                const list = [];
+                const cur = new Array(slots);
+                const used = new Uint8Array(colors);
+                function rec(depth) {
+                    if (depth === slots) {
+                        list.push(packCode(cur));
+                        return;
+                    }
+                    for (let c = 0; c < colors; c++) {
+                        if (!allowDupes && used[c]) continue;
+                        cur[depth] = c;
+                        used[c] = 1;
+                        rec(depth + 1);
+                        used[c] = 0;
+                    }
+                }
+                rec(0);
+                return Int32Array.from(list);
+            }
 
             // Exact 2-pass Mastermind evaluation (duplicate-safe)
             function evaluateGuess(guess, target) {
@@ -466,6 +568,36 @@
                 return { exact, misplaced };
             }
 
+            // Fast allocation-free filter of packed codes matching (guess, targetExact, targetMisplaced)
+            const gCounts = new Int8Array(8);
+            const tCounts = new Int8Array(8);
+            function filterPossible(codes, guess, targetExact, targetMisplaced, slots, colors) {
+                const kept = [];
+                for (let idx = 0; idx < codes.length; idx++) {
+                    const packed = codes[idx];
+                    let ex = 0;
+                    for (let c = 0; c < colors; c++) { gCounts[c] = 0; tCounts[c] = 0; }
+                    for (let i = 0; i < slots; i++) {
+                        const gv = guess[i];
+                        const tv = (packed >> (i * 3)) & 7;
+                        if (gv === tv) ex++;
+                        else { gCounts[gv]++; tCounts[tv]++; }
+                    }
+                    if (ex !== targetExact) continue;
+                    let mp = 0;
+                    for (let c = 0; c < colors; c++) {
+                        mp += gCounts[c] < tCounts[c] ? gCounts[c] : tCounts[c];
+                    }
+                    if (mp === targetMisplaced) kept.push(packed);
+                }
+                return Int32Array.from(kept);
+            }
+
+            function containsPacked(arr, val) {
+                for (let i = 0; i < arr.length; i++) if (arr[i] === val) return true;
+                return false;
+            }
+
             function generateSecret() {
                 const pool = Array.from({ length: cfg.colors }, (_, i) => i);
                 if (!cfg.allowDupes) {
@@ -481,13 +613,35 @@
             function startNewGame() {
                 cfg = MODES[mode];
                 secret = generateSecret();
+                secretPacked = packCode(secret);
+                possibleCodes = buildCodeSpace(cfg.slots, cfg.colors, cfg.allowDupes);
+                secretInPossible = containsPacked(possibleCodes, secretPacked);
                 history = [];
                 current = new Array(cfg.slots).fill(null);
                 cursor = 0;
                 eliminated = new Set();
                 status = 'playing';
+                hintFlashSlot = -1;
+                guideOverride = null;
                 if (endDialog.open) endDialog.close();
                 renderAll();
+            }
+
+            function renderGuide() {
+                guideBar.classList.remove('note-banner', 'warn', 'hint');
+                if (noteMode) {
+                    guideBar.classList.add('note-banner');
+                    guideBar.innerHTML = '<strong>CROSS OUT MODE:</strong> Tap symbols below to cross out ruled-out colors. Tap <strong>Cross Out</strong> again to guess.';
+                } else if (guideOverride) {
+                    if (guideOverride.cls) guideBar.classList.add(guideOverride.cls);
+                    guideBar.innerHTML = guideOverride.html;
+                } else if (status === 'playing' && !current.some(v => v === null)) {
+                    guideBar.classList.add('hint');
+                    guideBar.innerHTML = 'Row full! Tap <strong>CHECK</strong> to test this code against the vault.';
+                } else {
+                    const ruleNote = cfg.allowDupes ? 'Repeats allowed' : 'All symbols unique';
+                    guideBar.innerHTML = `<span class="lg-dot" style="background:var(--cb-green);margin-left:0;"></span><strong>✓ Exact</strong> <span class="lg-dot" style="background:var(--cb-gold);"></span><strong>↔ Wrong spot</strong> (unordered) · ${ruleNote}`;
+                }
             }
 
             function renderVault() {
@@ -514,10 +668,11 @@
                     const c = COLORS[i];
                     const btn = document.createElement('button');
                     btn.type = 'button';
-                    btn.className = 'cb-chip' + (eliminated.has(i) ? ' eliminated' : '');
+                    const usedInRow = !cfg.allowDupes && status === 'playing' && current.includes(i);
+                    btn.className = 'cb-chip' + (eliminated.has(i) ? ' eliminated' : '') + (usedInRow ? ' used-in-row' : '');
                     btn.style.background = c.bg;
                     btn.innerHTML = `<span>${c.glyph}</span><span class="num">${i + 1}</span>`;
-                    btn.setAttribute('aria-label', `${c.name} (${i + 1})${eliminated.has(i) ? ', eliminated' : ''}`);
+                    btn.setAttribute('aria-label', `${c.name} (${i + 1})${eliminated.has(i) ? ', crossed out' : ''}${usedInRow ? ', already in row' : ''}`);
                     btn.dataset.color = String(i);
                     let pressTimer = null;
                     let longPressed = false;
@@ -555,6 +710,20 @@
             function pickColor(colorIdx) {
                 if (status !== 'playing') return;
                 if (colorIdx < 0 || colorIdx >= cfg.colors) return;
+                if (!cfg.allowDupes) {
+                    const existingIdx = current.findIndex((v, idx) => idx !== cursor && v === colorIdx);
+                    if (existingIdx >= 0) {
+                        guideOverride = {
+                            html: `<strong>Classic mode uses unique symbols:</strong> ${COLORS[colorIdx].name} is already in slot ${existingIdx + 1}.`,
+                            cls: 'warn'
+                        };
+                        playTone(185, 0.08, 'sawtooth', 0.04);
+                        renderGuide();
+                        return;
+                    }
+                }
+                guideOverride = null;
+                hintFlashSlot = -1;
                 current[cursor] = colorIdx;
                 // Advance cursor to next empty slot if available
                 const nextEmpty = current.findIndex((v, idx) => idx > cursor && v === null);
@@ -566,6 +735,42 @@
                 }
                 playTone(360 + colorIdx * 36, 0.06, 'triangle', 0.05);
                 window.GameSettings?.vibrate(8);
+                renderPalette();
+                renderBoard();
+                updateControls();
+            }
+
+            function useHint() {
+                if (status !== 'playing') return;
+                // Pick first slot in current row that does not yet match secret[slot]
+                let targetSlot = -1;
+                for (let s = 0; s < cfg.slots; s++) {
+                    if (current[s] !== secret[s]) { targetSlot = s; break; }
+                }
+                if (targetSlot < 0) {
+                    guideOverride = { html: 'Every slot already matches the secret — tap <strong>CHECK</strong>!', cls: 'hint' };
+                    renderGuide();
+                    return;
+                }
+                const col = secret[targetSlot];
+                if (!cfg.allowDupes) {
+                    // Remove any duplicate of col in another slot
+                    for (let s = 0; s < cfg.slots; s++) {
+                        if (s !== targetSlot && current[s] === col) current[s] = null;
+                    }
+                }
+                current[targetSlot] = col;
+                eliminated.delete(col);
+                hintFlashSlot = targetSlot;
+                const anyEmpty = current.indexOf(null);
+                cursor = anyEmpty >= 0 ? anyEmpty : targetSlot;
+                guideOverride = {
+                    html: `<strong>Hint:</strong> Slot ${targetSlot + 1} is <strong>${COLORS[col].name} (${COLORS[col].glyph})</strong>!`,
+                    cls: 'hint'
+                };
+                playTone(660, 0.14, 'triangle', 0.065);
+                announce(`Hint: Slot ${targetSlot + 1} is ${COLORS[col].name}.`);
+                renderPalette();
                 renderBoard();
                 updateControls();
             }
@@ -578,7 +783,10 @@
                     cursor--;
                     current[cursor] = null;
                 }
+                guideOverride = null;
+                hintFlashSlot = -1;
                 playTone(220, 0.05, 'sine', 0.04);
+                renderPalette();
                 renderBoard();
                 updateControls();
             }
@@ -587,7 +795,10 @@
                 if (status !== 'playing') return;
                 current = new Array(cfg.slots).fill(null);
                 cursor = 0;
+                guideOverride = null;
+                hintFlashSlot = -1;
                 playTone(200, 0.05, 'sine', 0.04);
+                renderPalette();
                 renderBoard();
                 updateControls();
             }
@@ -597,7 +808,10 @@
                 const guess = [...current];
                 const res = evaluateGuess(guess, secret);
                 history.push({ guess, exact: res.exact, misplaced: res.misplaced });
-                announce(`Attempt ${history.length}: ${res.exact} exact, ${res.misplaced} wrong spot.`);
+                possibleCodes = filterPossible(possibleCodes, guess, res.exact, res.misplaced, cfg.slots, cfg.colors);
+                secretInPossible = containsPacked(possibleCodes, secretPacked);
+                hintFlashSlot = -1;
+                announce(`Attempt ${history.length}: ${res.exact} exact, ${res.misplaced} wrong spot. ${possibleCodes.length} possible codes left.`);
 
                 if (res.exact === cfg.slots) {
                     status = 'won';
@@ -606,16 +820,28 @@
                     window.GlobalScore?.add(cfg.xp);
                     window.GameSettings?.vibrate([25, 25, 50]);
                     [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.22, 'triangle', 0.08, i * 0.065));
+                    guideOverride = {
+                        html: `<strong>VAULT CRACKED!</strong> Exact match in ${history.length} ${history.length === 1 ? 'try' : 'tries'}!`,
+                        cls: 'hint'
+                    };
                     openEndDialog(true);
                 } else if (history.length >= cfg.maxAttempts) {
                     status = 'lost';
                     streak = 0;
                     try { localStorage.setItem(STREAK_KEY, '0'); } catch {}
                     playTone(200, 0.28, 'sawtooth', 0.06);
+                    guideOverride = {
+                        html: 'Out of tries — secret revealed in the vault above.',
+                        cls: 'note-banner'
+                    };
                     openEndDialog(false);
                 } else {
                     current = new Array(cfg.slots).fill(null);
                     cursor = 0;
+                    guideOverride = {
+                        html: `Try ${history.length}: <strong>${res.exact}✓ exact</strong>, <strong>${res.misplaced}↔ wrong spot</strong> — <strong>${possibleCodes.length.toLocaleString()}</strong> possible ${possibleCodes.length === 1 ? 'code' : 'codes'} left.`,
+                        cls: res.exact > 0 ? 'hint' : ''
+                    };
                     playTone(res.exact > 0 ? 520 : 320, 0.1, 'triangle', 0.06);
                 }
                 renderAll();
@@ -668,6 +894,7 @@
                             btn.classList.add('filled');
                         }
                         if (isActive && s === cursor) btn.classList.add('is-cursor');
+                        if (isActive && s === hintFlashSlot) btn.classList.add('hint-flash');
                         if (isActive) {
                             btn.addEventListener('click', () => { cursor = s; renderBoard(); });
                         } else {
@@ -676,6 +903,9 @@
                         slotsDiv.appendChild(btn);
                     }
                     row.appendChild(slotsDiv);
+
+                    const fbWrap = document.createElement('div');
+                    fbWrap.className = 'cb-feedback';
 
                     const pins = document.createElement('div');
                     pins.className = 'cb-pins' + (cfg.slots > 4 ? ' cols-3' : '');
@@ -686,7 +916,23 @@
                         pin.className = 'cb-pin' + (p < ex ? ' exact' : (p < ex + mp ? ' misplaced' : ''));
                         pins.appendChild(pin);
                     }
-                    row.appendChild(pins);
+                    fbWrap.appendChild(pins);
+
+                    const countsEl = document.createElement('div');
+                    countsEl.className = 'cb-pin-counts';
+                    if (isPast) {
+                        if (ex === 0 && mp === 0) {
+                            countsEl.innerHTML = '<span class="cnt-none">0 hit</span>';
+                        } else {
+                            countsEl.innerHTML = `<span class="cnt-exact">${ex}✓</span><span class="cnt-misplaced">${mp}↔</span>`;
+                        }
+                        countsEl.setAttribute('aria-label', `${ex} exact, ${mp} wrong spot`);
+                    } else {
+                        countsEl.innerHTML = '<span class="cnt-none">—</span>';
+                    }
+                    fbWrap.appendChild(countsEl);
+
+                    row.appendChild(fbWrap);
 
                     boardScroll.appendChild(row);
                     if (isActive) activeRowEl = row;
@@ -698,12 +944,17 @@
 
             function updateControls() {
                 tryVal.textContent = `${Math.min(history.length + (status === 'playing' ? 1 : 0), cfg.maxAttempts)} / ${cfg.maxAttempts}`;
+                possibleVal.textContent = possibleCodes.length.toLocaleString();
                 streakVal.textContent = streak;
-                btnSubmit.disabled = status !== 'playing' || current.some(v => v === null);
+                const rowReady = status === 'playing' && !current.some(v => v === null);
+                btnSubmit.disabled = !rowReady;
+                btnSubmit.classList.toggle('ready-pulse', rowReady);
                 btnBack.disabled = status !== 'playing';
                 btnClear.disabled = status !== 'playing';
+                btnHint.disabled = status !== 'playing';
                 btnNote.classList.toggle('note-on', noteMode);
                 btnNote.setAttribute('aria-pressed', String(noteMode));
+                renderGuide();
             }
 
             function renderAll() {
@@ -728,12 +979,16 @@
                 } else if (e.key === 'Backspace') {
                     e.preventDefault();
                     backspace();
+                } else if (e.key === 'h' || e.key === 'H') {
+                    e.preventDefault();
+                    useHint();
                 } else if (e.key === 'Enter') {
                     if (!btnSubmit.disabled) { e.preventDefault(); submitGuess(); }
                 }
             });
 
             btnNote.addEventListener('click', () => { noteMode = !noteMode; updateControls(); });
+            btnHint.addEventListener('click', useHint);
             btnBack.addEventListener('click', backspace);
             btnClear.addEventListener('click', clearRow);
             btnSubmit.addEventListener('click', submitGuess);
@@ -756,10 +1011,17 @@
                 colors: cfg.colors,
                 allowDupes: cfg.allowDupes,
                 secret: [...secret],
+                current: [...current],
                 attempts: history.length,
                 maxAttempts: cfg.maxAttempts,
+                possibleCount: possibleCodes.length,
+                secretInPossible,
                 status,
-                evaluateGuess
+                evaluateGuess,
+                pickColor,
+                submitGuess,
+                useHint,
+                setMode(m) { if (MODES[m]) { mode = m; modeSelect.value = m; startNewGame(); } }
             });
 
             startNewGame();
