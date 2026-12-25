@@ -370,7 +370,7 @@
         </div>
 
         <div class="pd-actions">
-            <button type="button" class="pd-icon-btn" id="btnSound" aria-label="Toggle sound" title="Sound">
+            <button type="button" class="pd-icon-btn" id="btnSound" aria-label="Toggle sound" aria-pressed="true" title="Sound">
                 <span class="material-symbols-outlined" id="iconSound" aria-hidden="true">volume_up</span>
             </button>
             <button type="button" class="pd-icon-btn" id="btnRestart" aria-label="Restart game" title="Restart">
@@ -484,6 +484,7 @@
             const feverFill = document.getElementById('feverFill');
             const multBadge = document.getElementById('multBadge');
             const buffBadge = document.getElementById('buffBadge');
+            const btnSound = document.getElementById('btnSound');
             const iconSound = document.getElementById('iconSound');
 
             const overlayStart = document.getElementById('overlayStart');
@@ -576,6 +577,7 @@
             function syncSoundIcon() {
                 const on = !window.GameSettings || GameSettings.get().sound;
                 iconSound.textContent = on ? 'volume_up' : 'volume_off';
+                btnSound.setAttribute('aria-pressed', String(Boolean(on)));
             }
 
             function getFeverMultiplier() {
@@ -1635,10 +1637,9 @@
                 state = 'aiming';
             });
 
-            document.getElementById('btnSound').addEventListener('click', () => {
+            btnSound.addEventListener('click', () => {
                 if (window.GameSettings) {
-                    GameSettings.set({ sound: !GameSettings.get().sound });
-                    syncSoundIcon();
+                    GameSettings.toggle('sound');
                 }
             });
 

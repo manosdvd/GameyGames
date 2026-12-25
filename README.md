@@ -190,6 +190,7 @@ Running `npm run build` executes a unified Node.js build that outputs a deployab
    - `shared/dictionary_meta.json` (metadata)
    - `shared/dictionary_compact.json` (compact definitions)
    - `shared/dict/*.json` (26 alphabetical dictionary chunks)
+   - `shared/spelling_bee_words.json` (23,437 filtered modern English words)
    - `cryptograms/src/data/quoteDifficulties.json`
 2. Copies root hub assets (`index.html`, `style.css`, `main.js`, `timeLimit.js`, `sw.js`, `manifest.json`, `icons/`).
 3. Installs dependencies (if needed) and runs Vite production builds for `cryptograms/` and `anxiety3/`.
@@ -197,7 +198,7 @@ Running `npm run build` executes a unified Node.js build that outputs a deployab
 
 ### PWA & Offline Play
 - `manifest.json` and `icons/` (`192×192`, `512×512`) enable home-screen installation across desktop and mobile.
-- `sw.js` (`neuro-hub-v2`) precaches the core hub shell and static game pages (deliberately excluding the multi-megabyte `shared/dictionary.js` from install-time precaching for fast registration) and provides an offline HTML fallback.
+- `sw.js` (`neuro-hub-v11`) precaches the core hub shell and static game pages (deliberately excluding the multi-megabyte `shared/dictionary.js` from install-time precaching for fast registration) and provides an offline HTML fallback.
 
 ### Netlify Deployment & TTS Proxy
 - `netlify.toml` runs `npm run build`, publishes `dist/`, and rewrites `/api/tts` → `/.netlify/functions/tts`.
@@ -225,7 +226,7 @@ GameyGames/
 ├── netlify.toml, netlify/functions/ # Netlify build config & /api/tts serverless proxy
 ├── anxiety3/                        # Vite/React/TS: Anxiety, Dyslexia & Discalculia
 ├── cryptograms/                     # Vite/React: Cryptograms cipher decoder
-└── <game>/                          # 14 standalone HTML5/CSS/JS game directories
+└── <game>/                          # 20 standalone HTML5/CSS/JS game directories
 ```
 
 ---
