@@ -548,6 +548,12 @@ body {
 .bg-orbpop { background: linear-gradient(135deg, #4b0052 0%, #003b5c 100%); }
 .bg-prismdrop { background: linear-gradient(135deg, #5c2400 0%, #3a005c 100%); }
 .bg-dontknowsquat { background: linear-gradient(135deg, #5e0046 0%, #5c4600 100%); }
+.bg-untangle { background: radial-gradient(circle, #003e5c 0%, #3d0022 85%); }
+.bg-blackbox { background: radial-gradient(circle, #5e3b00 0%, #03030c 82%); }
+.bg-ricochet { background: linear-gradient(135deg, #00465e 0%, #4d005c 100%); }
+.bg-samegame { background: linear-gradient(135deg, #004d34 0%, #2a005c 100%); }
+.bg-codebreaker { background: repeating-linear-gradient(45deg, #08122b, #08122b 8px, #141e42 8px, #141e42 16px); }
+.bg-galaxies { background: radial-gradient(circle, #43186e 0%, #040418 82%); }
 
 .card-content {
     padding: 0.95rem 1rem 1rem;

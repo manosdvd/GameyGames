@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta name="game-id" content="untangle">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Untangle | NEURO_HUB</title>
+    <link rel="icon" href="../icons/icon-192.png">
+    <script src="../shared/settings.js"></script>
+    <script src="../timeLimit.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;800;900&family=Roboto:wght@300;400;500;700&display=swap">
+    <link rel="stylesheet" href="../shared/theme.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0">
+    <style>
+        :root {
+            --u-bg: #03040e;
+            --u-panel: rgba(10, 14, 34, 0.88);
+            --u-border: rgba(0, 243, 255, 0.28);
+            --u-cyan: #00f3ff;
+            --u-pink: #ff2a6d;
+            --u-green: #00ff9d;
+            --u-gold: #ffe600;
+            --u-muted: #9ab3cc;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            background: var(--u-bg);
+            color: #e6f6ff;
+            font-family: 'Roboto', system-ui, sans-serif;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background:
+                radial-gradient(circle at 20% 18%, rgba(0, 243, 255, 0.11) 0%, transparent 48%),
+                radial-gradient(circle at 80% 82%, rgba(255, 42, 109, 0.1) 0%, transparent 50%),
+                var(--u-bg);
+        }
+
+        header.u-header {
+            width: 100%;
+            max-width: 780px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left));
+            flex-shrink: 0;
+            z-index: 20;
+        }
+
+        .u-left {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 0;
+        }
+
+        .u-header .back-btn {
+            padding: 6px 10px;
+            font-size: 0.7rem;
+            white-space: nowrap;
+            min-height: 36px;
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+        }
+
+        .u-title-wrap {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .u-title {
+            margin: 0;
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(0.84rem, 3.2vw, 1.05rem);
+            font-weight: 900;
+            letter-spacing: 1.4px;
+            color: var(--u-cyan);
+            line-height: 1.1;
+            text-shadow: 0 0 12px rgba(0, 243, 255, 0.4);
+        }
+
+        .u-actions {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            flex-shrink: 0;
+        }
+
+        .u-icon-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            border: 1px solid var(--u-border);
+            background: var(--u-panel);
+            color: var(--u-cyan);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            padding: 0;
+            transition: border-color 0.15s, background-color 0.15s, transform 0.1s;
+        }
+
+        .u-icon-btn:active { transform: scale(0.92); }
+        .u-icon-btn[aria-pressed="false"] {
+            color: #7d91a8;
+            border-color: rgba(255, 255, 255, 0.18);
+        }
+        .u-icon-btn .material-symbols-outlined { font-size: 1.15rem; }
+
+        .u-toolbar {
+            width: 100%;
+            max-width: 780px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding: 0 max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left));
+            flex-shrink: 0;
+        }
+
+        .u-select {
+            background: var(--u-panel);
+            color: #e6f6ff;
+            border: 1px solid var(--u-border);
+            border-radius: 999px;
+            padding: 6px 12px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+            cursor: pointer;
+        }
+
+        .u-hud {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .u-stat {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: var(--u-panel);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.6px;
+        }
+
+        .u-stat .val { color: #fff; }
+        .u-stat.cross.has-cross {
+            border-color: rgba(255, 42, 109, 0.55);
+            color: var(--u-pink);
+        }
+        .u-stat.cross.has-cross .val { color: var(--u-pink); }
+        .u-stat.cross.clear {
+            border-color: rgba(0, 255, 157, 0.65);
+            color: var(--u-green);
+        }
+        .u-stat.cross.clear .val { color: var(--u-green); }
+
+        main.u-stage {
+            flex: 1;
+            width: 100%;
+            max-width: 780px;
+            min-height: 0;
+            padding: 0 max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .u-board-shell {
+            width: 100%;
+            height: 100%;
+            max-width: 680px;
+            max-height: 680px;
+            position: relative;
+            border-radius: 18px;
+            border: 1px solid rgba(0, 243, 255, 0.25);
+            background:
+                radial-gradient(circle at 50% 50%, rgba(12, 22, 48, 0.85) 0%, rgba(5, 8, 22, 0.96) 100%);
+            box-shadow: inset 0 0 40px rgba(0, 243, 255, 0.06), 0 14px 40px rgba(0, 0, 0, 0.55);
+            overflow: hidden;
+        }
+
+        canvas#boardCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            touch-action: none;
+            -webkit-user-select: none;
+            user-select: none;
+            cursor: grab;
+        }
+
+        canvas#boardCanvas.is-dragging {
+            cursor: grabbing;
+        }
+
+        footer.u-controls {
+            width: 100%;
+            max-width: 780px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 6px max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+            flex-shrink: 0;
+        }
+
+        .u-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            min-height: 40px;
+            padding: 0 13px;
+            border-radius: 999px;
+            border: 1px solid var(--u-border);
+            background: var(--u-panel);
+            color: #e6f6ff;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.68rem;
+            font-weight: 700;
+            letter-spacing: 0.8px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: border-color 0.15s, background-color 0.15s, transform 0.1s;
+        }
+
+        .u-btn:active { transform: scale(0.95); }
+        .u-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .u-btn .material-symbols-outlined { font-size: 1.05rem; }
+        .u-btn.primary {
+            background: var(--u-cyan);
+            color: #02040a;
+            border-color: var(--u-cyan);
+        }
+        .u-btn.gold {
+            border-color: rgba(255, 230, 0, 0.55);
+            color: var(--u-gold);
+        }
+
+        @media (pointer: coarse) {
+            .u-icon-btn,
+            .u-btn,
+            .u-select,
+            .u-header .back-btn {
+                min-height: 44px;
+                min-width: 44px;
+            }
+        }
+
+        @media (max-width: 360px) {
+            .u-stat { padding: 3px 8px; font-size: 0.62rem; }
+            .u-btn { padding: 0 10px; font-size: 0.62rem; }
+        }
+
+        /* Native dialogs */
+        dialog.u-dialog {
+            margin: auto;
+            width: min(92vw, 400px);
+            max-height: 85dvh;
+            overflow-y: auto;
+            background: rgba(8, 12, 30, 0.97);
+            color: #e6f6ff;
+            border: 1px solid rgba(0, 243, 255, 0.45);
+            border-radius: 18px;
+            padding: 18px 20px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8), 0 0 28px rgba(0, 243, 255, 0.18);
+        }
+
+        dialog.u-dialog:modal { overscroll-behavior: contain; }
+        dialog.u-dialog::backdrop {
+            background: rgba(2, 4, 12, 0.72);
+            overflow: hidden;
+            overscroll-behavior: contain;
+        }
+
+        .u-dialog h1 {
+            margin: 0 0 10px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.08rem;
+            letter-spacing: 1.4px;
+            color: var(--u-cyan);
+        }
+
+        .u-dialog.win h1 { color: var(--u-green); }
+        .u-dialog p, .u-dialog li {
+            font-size: 0.88rem;
+            line-height: 1.5;
+            color: #c9def0;
+            text-wrap: pretty;
+        }
+        .u-dialog ul { padding-left: 18px; margin: 8px 0 14px; }
+        .u-dialog-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin: 14px 0 16px;
+        }
+        .u-stat-box {
+            background: rgba(0, 243, 255, 0.06);
+            border: 1px solid rgba(0, 243, 255, 0.2);
+            border-radius: 12px;
+            padding: 10px 6px;
+            text-align: center;
+        }
+        .u-stat-box .big {
+            display: block;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.15rem;
+            font-weight: 900;
+            color: var(--u-green);
+        }
+        .u-stat-box .lbl {
+            display: block;
+            margin-top: 2px;
+            font-size: 0.65rem;
+            color: var(--u-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+        }
+        .u-dialog-actions {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="scanlines" aria-hidden="true"></div>
+
+    <header class="u-header">
+        <div class="u-left">
+            <a href="../index.html" class="back-btn">&larr; HUB</a>
+            <div class="u-title-wrap">
+                <h1 class="u-title">UNTANGLE</h1>
+            </div>
+        </div>
+        <div class="u-actions">
+            <button type="button" id="btnHelp" class="u-icon-btn" aria-label="How to play Untangle">
+                <span class="material-symbols-outlined" aria-hidden="true">help</span>
+            </button>
+            <button type="button" id="btnSound" class="u-icon-btn" aria-label="Toggle sound" aria-pressed="true">
+                <span class="material-symbols-outlined" aria-hidden="true" id="soundIcon">volume_up</span>
+            </button>
+            <button type="button" id="btnNewTop" class="u-icon-btn" aria-label="New puzzle">
+                <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
+            </button>
+        </div>
+    </header>
+
+    <div class="u-toolbar">
+        <label for="modeSelect" class="visually-hidden">Difficulty mode</label>
+        <select id="modeSelect" class="u-select">
+            <option value="campaign">Campaign (6+)</option>
+            <option value="easy">Easy (7 Nodes)</option>
+            <option value="medium" selected>Medium (11 Nodes)</option>
+            <option value="hard">Hard (16 Nodes)</option>
+            <option value="expert">Expert (22 Nodes)</option>
+        </select>
+        <div class="u-hud">
+            <span class="u-stat cross has-cross" id="crossStat">
+                <span class="material-symbols-outlined" aria-hidden="true" style="font-size:0.95rem;">close</span>
+                <span>CROSS</span>
+                <span class="val" id="crossVal">0</span>
+            </span>
+            <span class="u-stat">
+                <span>MOVES</span>
+                <span class="val" id="movesVal">0</span>
+            </span>
+            <span class="u-stat">
+                <span>LVL</span>
+                <span class="val" id="levelVal">1</span>
+            </span>
+        </div>
+    </div>
+
+    <main class="u-stage">
+        <div class="u-board-shell" id="boardShell">
+            <canvas id="boardCanvas" tabindex="0" aria-label="Untangle planar graph canvas. Use Tab or N to select a node, arrow keys to move it, Z to undo, and H for a hint."></canvas>
+        </div>
+    </main>
+
+    <footer class="u-controls">
+        <button type="button" id="btnUndo" class="u-btn" disabled>
+            <span class="material-symbols-outlined" aria-hidden="true">undo</span>
+            <span>Undo</span>
+        </button>
+        <button type="button" id="btnHint" class="u-btn gold">
+            <span class="material-symbols-outlined" aria-hidden="true">tips_and_updates</span>
+            <span>Hint</span>
+        </button>
+        <button type="button" id="btnReset" class="u-btn">
+            <span class="material-symbols-outlined" aria-hidden="true">restart_alt</span>
+            <span>Scramble</span>
+        </button>
+        <button type="button" id="btnNew" class="u-btn primary">
+            <span class="material-symbols-outlined" aria-hidden="true">shuffle</span>
+            <span>New</span>
+        </button>
+    </footer>
+
+    <div class="visually-hidden" id="liveAnnounce" aria-live="polite"></div>
+
+    <dialog id="helpDialog" class="u-dialog" closedby="any" aria-labelledby="helpTitle">
+        <h1 id="helpTitle">How to Play Untangle</h1>
+        <p>Every puzzle is a guaranteed-solvable planar graph generated from a Delaunay triangulation and scrambled onto a circle.</p>
+        <ul>
+            <li><strong>Drag any glowing node</strong> until zero lines cross each other.</li>
+            <li><strong>Red lines</strong> are crossing; <strong>cyan lines</strong> are clear. All lines turn <strong>emerald</strong> when solved.</li>
+            <li><strong>Touch friendly:</strong> nodes float slightly above your finger while dragging so you can see every line.</li>
+            <li><strong>Keyboard:</strong> <code>Tab</code>/<code>N</code> selects a node, Arrow keys move it, <code>Z</code> undoes, <code>H</code> glides one tangled node toward its planar spot.</li>
+        </ul>
+        <form method="dialog" class="u-dialog-actions">
+            <button type="submit" class="u-btn primary" autofocus>Got It</button>
+        </form>
+    </dialog>
+
+    <dialog id="winDialog" class="u-dialog win" closedby="any" aria-labelledby="winTitle">
+        <h1 id="winTitle">Planar Graph Solved!</h1>
+        <p id="winSub">Every neon link flows cleanly with zero crossings.</p>
+        <div class="u-dialog-stats">
+            <div class="u-stat-box">
+                <span class="big" id="winMoves">0</span>
+                <span class="lbl">Moves</span>
+            </div>
+            <div class="u-stat-box">
+                <span class="big" id="winBest">-</span>
+                <span class="lbl">Best</span>
+            </div>
+            <div class="u-stat-box">
+                <span class="big" id="winXp">+0</span>
+                <span class="lbl">XP</span>
+            </div>
+        </div>
+        <form method="dialog" class="u-dialog-actions">
+            <button type="submit" class="u-btn">Inspect</button>
+            <button type="button" id="btnNextWin" class="u-btn primary" autofocus>Next Graph</button>
+        </form>
+    </dialog>
+
+    <script>
+        (() => {
+            const STORAGE_KEY = 'neuro_hub_untangle_stats_v1';
+            const canvas = document.getElementById('boardCanvas');
+            const ctx = canvas.getContext('2d');
+            const shell = document.getElementById('boardShell');
+            const modeSelect = document.getElementById('modeSelect');
+            const crossStat = document.getElementById('crossStat');
+            const crossVal = document.getElementById('crossVal');
+            const movesVal = document.getElementById('movesVal');
+            const levelVal = document.getElementById('levelVal');
+            const btnUndo = document.getElementById('btnUndo');
+            const btnHint = document.getElementById('btnHint');
+            const btnReset = document.getElementById('btnReset');
+            const btnNew = document.getElementById('btnNew');
+            const btnNewTop = document.getElementById('btnNewTop');
+            const btnHelp = document.getElementById('btnHelp');
+            const btnSound = document.getElementById('btnSound');
+            const soundIcon = document.getElementById('soundIcon');
+            const helpDialog = document.getElementById('helpDialog');
+            const winDialog = document.getElementById('winDialog');
+            const btnNextWin = document.getElementById('btnNextWin');
+            const liveAnnounce = document.getElementById('liveAnnounce');
+
+            if (window.attachDialogLightDismiss) {
+                window.attachDialogLightDismiss(helpDialog);
+                window.attachDialogLightDismiss(winDialog);
+            }
+
+            const MODES = {
+                campaign: { label: 'Campaign', xp: 60 },
+                easy: { n: 7, xp: 40 },
+                medium: { n: 11, xp: 60 },
+                hard: { n: 16, xp: 80 },
+                expert: { n: 22, xp: 100 }
+            };
+
+            let stats = { solved: 0, campaignLevel: 1, bestMoves: {} };
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) stats = { ...stats, ...JSON.parse(raw) };
+            } catch {}
+
+            const saveStats = () => {
+                try { localStorage.setItem(STORAGE_KEY, JSON.stringify(stats)); } catch {}
+            };
+
+            const isReducedMotion = () =>
+                Boolean(window.GameSettings?.get().reducedMotion) ||
+                Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+
+            const announce = (msg) => {
+                liveAnnounce.textContent = '';
+                requestAnimationFrame(() => { liveAnnounce.textContent = msg; });
+            };
+
+            const playTone = (freq, dur = 0.09, type = 'triangle', gainPeak = 0.07, delay = 0) => {
+                if (!window.GameSettings?.get().sound) return;
+                const ac = window.NeuroAudio?.getContext();
+                if (!ac) return;
+                const t = ac.currentTime + delay;
+                const osc = ac.createOscillator();
+                const g = ac.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, t);
+                g.gain.setValueAtTime(0.0001, t);
+                g.gain.exponentialRampToValueAtTime(gainPeak, t + 0.015);
+                g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+                osc.connect(g);
+                g.connect(ac.destination);
+                osc.start(t);
+                osc.stop(t + dur + 0.02);
+            };
+
+            // State
+            let mode = 'medium';
+            let W = 400, H = 400, dpr = 1;
+            let nodes = [];        // normalized [0..1]
+            let initialPos = [];   // scrambled starting positions
+            let solutionPos = [];  // guaranteed planar coordinates
+            let edges = [];        // [u, v]
+            let edgeCrossing = [];
+            let nodeCrossings = [];
+            let crossings = 0;
+            let moves = 0;
+            let solved = false;
+            let undoStack = [];
+            let draggingId = -1;
+            let selectedId = -1;
+            let dragPointerId = null;
+            let dragOffsetX = 0, dragOffsetY = 0;
+            let hintAnim = null;   // { id, fx, fy, tx, ty, t, ring }
+            let particles = [];
+            let lastTs = 0;
+            let dirty = true;
+
+            const padPx = () => Math.max(24, Math.min(W, H) * 0.075);
+            const nodeRadius = () => {
+                const n = Math.max(6, nodes.length);
+                return Math.max(10, Math.min(18, Math.min(W, H) * (0.042 - (n - 6) * 0.00075)));
+            };
+
+            const toScreen = (p) => {
+                const pad = padPx();
+                return {
+                    x: pad + p.x * (W - pad * 2),
+                    y: pad + p.y * (H - pad * 2)
+                };
+            };
+
+            const toNorm = (sx, sy) => {
+                const pad = padPx();
+                return {
+                    x: Math.max(0, Math.min(1, (sx - pad) / Math.max(1, W - pad * 2))),
+                    y: Math.max(0, Math.min(1, (sy - pad) / Math.max(1, H - pad * 2)))
+                };
+            };
+
+            // --- Bowyer-Watson Delaunay Triangulation ---
+            function orient(a, b, c) {
+                return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+            }
+
+            function makeCCWTri(i, j, k, pts) {
+                return orient(pts[i], pts[j], pts[k]) >= 0 ? [i, j, k] : [i, k, j];
+            }
+
+            function inCircumcircle(p, a, b, c) {
+                const ax = a.x - p.x, ay = a.y - p.y;
+                const bx = b.x - p.x, by = b.y - p.y;
+                const cx = c.x - p.x, cy = c.y - p.y;
+                const a2 = ax * ax + ay * ay;
+                const b2 = bx * bx + by * by;
+                const c2 = cx * cx + cy * cy;
+                const det = ax * (by * c2 - cy * b2) - ay * (bx * c2 - cx * b2) + a2 * (bx * cy - cx * by);
+                const o = orient(a, b, c);
+                if (Math.abs(o) < 1e-10) return false;
+                return o > 0 ? det > 1e-10 : det < -1e-10;
+            }
+
+            function delaunay(pts) {
+                const n = pts.length;
+                const all = pts.concat([
+                    { x: -10, y: -10 },
+                    { x: 10, y: -10 },
+                    { x: 0, y: 10 }
+                ]);
+                let tris = [makeCCWTri(n, n + 1, n + 2, all)];
+
+                for (let i = 0; i < n; i++) {
+                    const p = all[i];
+                    const bad = [];
+                    const good = [];
+                    for (const t of tris) {
+                        if (inCircumcircle(p, all[t[0]], all[t[1]], all[t[2]])) bad.push(t);
+                        else good.push(t);
+                    }
+                    const edgeCounts = new Map();
+                    const addEdge = (u, v) => {
+                        const a = u < v ? u : v;
+                        const b = u < v ? v : u;
+                        const k = `${a},${b}`;
+                        edgeCounts.set(k, (edgeCounts.get(k) || 0) + 1);
+                    };
+                    for (const t of bad) {
+                        addEdge(t[0], t[1]);
+                        addEdge(t[1], t[2]);
+                        addEdge(t[2], t[0]);
+                    }
+                    tris = good;
+                    for (const [k, cnt] of edgeCounts) {
+                        if (cnt === 1) {
+                            const [u, v] = k.split(',').map(Number);
+                            tris.push(makeCCWTri(u, v, i, all));
+                        }
+                    }
+                }
+
+                const edgeSet = new Set();
+                const out = [];
+                for (const t of tris) {
+                    if (t[0] >= n || t[1] >= n || t[2] >= n) continue;
+                    const pairs = [[t[0], t[1]], [t[1], t[2]], [t[2], t[0]]];
+                    for (const [u, v] of pairs) {
+                        const a = u < v ? u : v;
+                        const b = u < v ? v : u;
+                        const key = `${a},${b}`;
+                        if (!edgeSet.has(key)) {
+                            edgeSet.add(key);
+                            out.push([a, b]);
+                        }
+                    }
+                }
+                return out;
+            }
+
+            // --- Exact Segment Intersection (ignores shared endpoints) ---
+            function onSegment(p, q, r) {
+                return q.x <= Math.max(p.x, r.x) + 1e-9 &&
+                       q.x >= Math.min(p.x, r.x) - 1e-9 &&
+                       q.y <= Math.max(p.y, r.y) + 1e-9 &&
+                       q.y >= Math.min(p.y, r.y) - 1e-9;
+            }
+
+            function segmentsIntersect(a, b, c, d) {
+                const o1 = orient(a, b, c);
+                const o2 = orient(a, b, d);
+                const o3 = orient(c, d, a);
+                const o4 = orient(c, d, b);
+                const eps = 1e-9;
+
+                if (((o1 > eps && o2 < -eps) || (o1 < -eps && o2 > eps)) &&
+                    ((o3 > eps && o4 < -eps) || (o3 < -eps && o4 > eps))) {
+                    return true;
+                }
+                if (Math.abs(o1) <= eps && onSegment(a, c, b)) return true;
+                if (Math.abs(o2) <= eps && onSegment(a, d, b)) return true;
+                if (Math.abs(o3) <= eps && onSegment(c, a, d)) return true;
+                if (Math.abs(o4) <= eps && onSegment(c, b, d)) return true;
+                return false;
+            }
+
+            function recomputeCrossings() {
+                const m = edges.length;
+                edgeCrossing = new Array(m).fill(false);
+                nodeCrossings = new Array(nodes.length).fill(0);
+                let total = 0;
+
+                for (let i = 0; i < m; i++) {
+                    const [u1, v1] = edges[i];
+                    const a = nodes[u1], b = nodes[v1];
+                    for (let j = i + 1; j < m; j++) {
+                        const [u2, v2] = edges[j];
+                        if (u1 === u2 || u1 === v2 || v1 === u2 || v1 === v2) continue;
+                        if (segmentsIntersect(a, b, nodes[u2], nodes[v2])) {
+                            edgeCrossing[i] = true;
+                            edgeCrossing[j] = true;
+                            nodeCrossings[u1]++;
+                            nodeCrossings[v1]++;
+                            nodeCrossings[u2]++;
+                            nodeCrossings[v2]++;
+                            total++;
+                        }
+                    }
+                }
+                crossings = total;
+                updateHUD();
+                dirty = true;
+            }
+
+            function shuffle(arr) {
+                for (let i = arr.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [arr[i], arr[j]] = [arr[j], arr[i]];
+                }
+                return arr;
+            }
+
+            function generateGraph(n) {
+                // Rejection sample well-spaced points inside a unit disc
+                const pts = [];
+                let minDist = 0.85 / Math.sqrt(n);
+                let attempts = 0;
+                while (pts.length < n && attempts < 1200) {
+                    attempts++;
+                    if (attempts % 250 === 0) minDist *= 0.9;
+                    const ang = Math.random() * Math.PI * 2;
+                    const rad = Math.sqrt(Math.random()) * 0.88;
+                    const x = Math.cos(ang) * rad;
+                    const y = Math.sin(ang) * rad;
+                    let ok = true;
+                    for (const q of pts) {
+                        if (Math.hypot(x - q.x, y - q.y) < minDist) { ok = false; break; }
+                    }
+                    if (ok) pts.push({ x, y });
+                }
+                while (pts.length < n) {
+                    const ang = (pts.length / n) * Math.PI * 2;
+                    pts.push({ x: Math.cos(ang) * 0.72, y: Math.sin(ang) * 0.72 });
+                }
+
+                // Normalize true planar coordinates into [0.08..0.92]
+                let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+                for (const p of pts) {
+                    if (p.x < minX) minX = p.x;
+                    if (p.x > maxX) maxX = p.x;
+                    if (p.y < minY) minY = p.y;
+                    if (p.y > maxY) maxY = p.y;
+                }
+                const span = Math.max(0.01, maxX - minX, maxY - minY);
+                solutionPos = pts.map(p => ({
+                    x: 0.5 + ((p.x - (minX + maxX) / 2) / span) * 0.84,
+                    y: 0.5 + ((p.y - (minY + maxY) / 2) / span) * 0.84
+                }));
+
+                // Build Delaunay edges, keep spanning tree + ~78% remaining, ensure degree >= 2
+                const allEdges = shuffle(delaunay(pts));
+                const parent = Array.from({ length: n }, (_, i) => i);
+                const find = (x) => (parent[x] === x ? x : (parent[x] = find(parent[x])));
+                const union = (a, b) => {
+                    const ra = find(a), rb = find(b);
+                    if (ra === rb) return false;
+                    parent[ra] = rb;
+                    return true;
+                };
+
+                const kept = [];
+                const skipped = [];
+                const deg = new Array(n).fill(0);
+
+                for (const e of allEdges) {
+                    if (union(e[0], e[1])) {
+                        kept.push(e);
+                        deg[e[0]]++;
+                        deg[e[1]]++;
+                    } else {
+                        skipped.push(e);
+                    }
+                }
+
+                const keepRatio = 0.75 + Math.random() * 0.1;
+                const extra = [];
+                for (const e of skipped) {
+                    if (Math.random() < keepRatio) {
+                        kept.push(e);
+                        deg[e[0]]++;
+                        deg[e[1]]++;
+                    } else {
+                        extra.push(e);
+                    }
+                }
+                for (const e of extra) {
+                    if (deg[e[0]] < 2 || deg[e[1]] < 2) {
+                        kept.push(e);
+                        deg[e[0]]++;
+                        deg[e[1]]++;
+                    }
+                }
+                edges = kept;
+
+                // Scramble onto circle guaranteeing > 0 crossings
+                const order = Array.from({ length: n }, (_, i) => i);
+                for (let tries = 0; tries < 25; tries++) {
+                    shuffle(order);
+                    nodes = new Array(n);
+                    for (let k = 0; k < n; k++) {
+                        const a = (k / n) * Math.PI * 2 - Math.PI / 2;
+                        nodes[order[k]] = {
+                            x: 0.5 + Math.cos(a) * 0.42,
+                            y: 0.5 + Math.sin(a) * 0.42
+                        };
+                    }
+                    recomputeCrossings();
+                    if (crossings > 0) break;
+                }
+                initialPos = nodes.map(p => ({ x: p.x, y: p.y }));
+            }
+
+            function currentNodeCount() {
+                if (mode === 'campaign') return Math.min(28, 5 + stats.campaignLevel);
+                return MODES[mode].n;
+            }
+
+            function startNewPuzzle() {
+                solved = false;
+                moves = 0;
+                undoStack = [];
+                selectedId = -1;
+                draggingId = -1;
+                hintAnim = null;
+                particles = [];
+                generateGraph(currentNodeCount());
+                if (winDialog.open) winDialog.close();
+                updateHUD();
+                announce(`New graph with ${nodes.length} nodes and ${crossings} crossings.`);
+                dirty = true;
+            }
+
+            function scrambleCurrent() {
+                if (!initialPos.length) return;
+                pushUndo();
+                nodes = initialPos.map(p => ({ x: p.x, y: p.y }));
+                solved = false;
+                hintAnim = null;
+                recomputeCrossings();
+                playTone(260, 0.08, 'sine', 0.05);
+            }
+
+            function pushUndo() {
+                undoStack.push(nodes.map(p => ({ x: p.x, y: p.y })));
+                if (undoStack.length > 60) undoStack.shift();
+                btnUndo.disabled = undoStack.length === 0;
+            }
+
+            function undoMove() {
+                if (!undoStack.length || solved) return;
+                nodes = undoStack.pop();
+                btnUndo.disabled = undoStack.length === 0;
+                recomputeCrossings();
+                playTone(300, 0.07, 'sine', 0.05);
+            }
+
+            function useHint() {
+                if (solved || !nodes.length) return;
+                let bestId = -1;
+                let bestCross = -1;
+                for (let i = 0; i < nodes.length; i++) {
+                    const dist = Math.hypot(nodes[i].x - solutionPos[i].x, nodes[i].y - solutionPos[i].y);
+                    if (nodeCrossings[i] > bestCross && dist > 0.02) {
+                        bestCross = nodeCrossings[i];
+                        bestId = i;
+                    }
+                }
+                if (bestId === -1) {
+                    // Fallback: pick farthest node from solutionPos
+                    let maxD = -1;
+                    for (let i = 0; i < nodes.length; i++) {
+                        const d = Math.hypot(nodes[i].x - solutionPos[i].x, nodes[i].y - solutionPos[i].y);
+                        if (d > maxD) { maxD = d; bestId = i; }
+                    }
+                }
+                if (bestId < 0) return;
+                pushUndo();
+                moves++;
+                hintAnim = {
+                    id: bestId,
+                    fx: nodes[bestId].x,
+                    fy: nodes[bestId].y,
+                    tx: solutionPos[bestId].x,
+                    ty: solutionPos[bestId].y,
+                    t: 0,
+                    ring: 1.0
+                };
+                playTone(660, 0.14, 'triangle', 0.07);
+                playTone(880, 0.16, 'sine', 0.06, 0.08);
+                announce(`Hint moving node ${bestId + 1} toward a clear position.`);
+            }
+
+            function spawnCelebration() {
+                if (isReducedMotion()) return;
+                const colors = ['#00ff9d', '#00f3ff', '#ffe600', '#ffffff'];
+                for (const p of nodes) {
+                    const sp = toScreen(p);
+                    for (let k = 0; k < 7; k++) {
+                        const a = Math.random() * Math.PI * 2;
+                        const spd = 1.2 + Math.random() * 3.8;
+                        particles.push({
+                            x: sp.x, y: sp.y,
+                            vx: Math.cos(a) * spd, vy: Math.sin(a) * spd,
+                            life: 1, decay: 0.015 + Math.random() * 0.018,
+                            r: 2.2 + Math.random() * 2.5,
+                            c: colors[Math.floor(Math.random() * colors.length)]
+                        });
+                    }
+                }
+            }
+
+            function checkWin() {
+                if (solved || crossings !== 0) return;
+                solved = true;
+                spawnCelebration();
+                window.GameSettings?.vibrate([30, 30, 50]);
+                [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.22, 'triangle', 0.08, i * 0.07));
+
+                const key = mode === 'campaign' ? `c${stats.campaignLevel}` : mode;
+                const prevBest = stats.bestMoves[key];
+                const best = prevBest === undefined ? moves : Math.min(prevBest, moves);
+                stats.bestMoves[key] = best;
+                stats.solved++;
+                const xp = MODES[mode].xp;
+                if (mode === 'campaign') stats.campaignLevel++;
+                saveStats();
+                window.GlobalScore?.add(xp);
+
+                document.getElementById('winMoves').textContent = moves;
+                document.getElementById('winBest').textContent = best;
+                document.getElementById('winXp').textContent = `+${xp}`;
+                document.getElementById('winSub').textContent =
+                    mode === 'campaign'
+                        ? `Clean planar flow! Advancing to Campaign Level ${stats.campaignLevel}.`
+                        : `Zero crossings across ${nodes.length} nodes and ${edges.length} edges.`;
+
+                updateHUD();
+                announce(`Puzzle solved in ${moves} moves!`);
+                setTimeout(() => {
+                    if (solved && !winDialog.open) winDialog.showModal();
+                }, isReducedMotion() ? 60 : 380);
+            }
+
+            function updateHUD() {
+                crossVal.textContent = crossings;
+                movesVal.textContent = moves;
+                levelVal.textContent = mode === 'campaign' ? stats.campaignLevel : stats.solved;
+                crossStat.classList.toggle('has-cross', crossings > 0);
+                crossStat.classList.toggle('clear', crossings === 0);
+                btnUndo.disabled = undoStack.length === 0 || solved;
+                btnHint.disabled = solved;
+            }
+
+            // --- Hit testing & Pointer Capture ---
+            function findNodeAt(sx, sy, isTouch) {
+                const hitR = isTouch ? Math.max(28, nodeRadius() * 2.0) : Math.max(20, nodeRadius() * 1.45);
+                let best = -1, bestD = hitR;
+                for (let i = nodes.length - 1; i >= 0; i--) {
+                    const sp = toScreen(nodes[i]);
+                    const d = Math.hypot(sx - sp.x, sy - sp.y);
+                    if (d < bestD) { bestD = d; best = i; }
+                }
+                return best;
+            }
+
+            canvas.addEventListener('pointerdown', (e) => {
+                if (solved || (e.pointerType === 'mouse' && e.button !== 0)) return;
+                const rect = canvas.getBoundingClientRect();
+                const sx = e.clientX - rect.left;
+                const sy = e.clientY - rect.top;
+                const idx = findNodeAt(sx, sy, e.pointerType === 'touch');
+                if (idx < 0) return;
+
+                e.preventDefault();
+                canvas.focus({ preventScroll: true });
+                pushUndo();
+                hintAnim = null;
+                draggingId = idx;
+                selectedId = idx;
+                dragPointerId = e.pointerId;
+                const sp = toScreen(nodes[idx]);
+                const touchLift = e.pointerType === 'touch' ? -22 : 0;
+                dragOffsetX = sp.x - sx;
+                dragOffsetY = (sp.y - sy) + (e.pointerType === 'touch' ? touchLift * 0 : 0);
+                if (e.pointerType === 'touch') {
+                    // Lift node slightly above finger on initial grab
+                    dragOffsetY = Math.min(-18, dragOffsetY);
+                }
+                canvas.classList.add('is-dragging');
+                try { canvas.setPointerCapture(e.pointerId); } catch {}
+                playTone(390, 0.05, 'sine', 0.04);
+                dirty = true;
+            });
+
+            canvas.addEventListener('pointermove', (e) => {
+                if (draggingId < 0 || e.pointerId !== dragPointerId) return;
+                const rect = canvas.getBoundingClientRect();
+                const sx = e.clientX - rect.left + dragOffsetX;
+                const sy = e.clientY - rect.top + dragOffsetY;
+                nodes[draggingId] = toNorm(sx, sy);
+                recomputeCrossings();
+            });
+
+            const endDrag = (e) => {
+                if (draggingId < 0 || (e.pointerId !== undefined && e.pointerId !== dragPointerId)) return;
+                const prev = undoStack[undoStack.length - 1];
+                const moved = prev && Math.hypot(nodes[draggingId].x - prev[draggingId].x, nodes[draggingId].y - prev[draggingId].y) > 0.004;
+                if (moved) {
+                    moves++;
+                    playTone(crossings === 0 ? 520 : 280, 0.06, 'sine', 0.04);
+                } else {
+                    undoStack.pop();
+                }
+                draggingId = -1;
+                dragPointerId = null;
+                canvas.classList.remove('is-dragging');
+                updateHUD();
+                dirty = true;
+                checkWin();
+            };
+
+            canvas.addEventListener('pointerup', endDrag);
+            canvas.addEventListener('lostpointercapture', endDrag);
+            canvas.addEventListener('pointercancel', endDrag);
+
+            // Keyboard support
+            window.addEventListener('keydown', (e) => {
+                if (helpDialog.open || winDialog.open) return;
+                const k = e.key;
+                if (k === 'z' || k === 'Z') {
+                    e.preventDefault();
+                    undoMove();
+                } else if (k === 'h' || k === 'H') {
+                    e.preventDefault();
+                    useHint();
+                } else if (k === 'n' || k === 'N') {
+                    if (!nodes.length) return;
+                    selectedId = (selectedId + 1) % nodes.length;
+                    dirty = true;
+                    announce(`Selected node ${selectedId + 1}`);
+                } else if (k === 'Tab' && document.activeElement === canvas) {
+                    e.preventDefault();
+                    selectedId = (selectedId + (e.shiftKey ? nodes.length - 1 : 1)) % nodes.length;
+                    dirty = true;
+                    announce(`Selected node ${selectedId + 1}`);
+                } else if (selectedId >= 0 && !solved && ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(k)) {
+                    e.preventDefault();
+                    const step = e.shiftKey ? 0.08 : 0.035;
+                    pushUndo();
+                    const p = nodes[selectedId];
+                    if (k === 'ArrowLeft') p.x = Math.max(0, p.x - step);
+                    if (k === 'ArrowRight') p.x = Math.min(1, p.x + step);
+                    if (k === 'ArrowUp') p.y = Math.max(0, p.y - step);
+                    if (k === 'ArrowDown') p.y = Math.min(1, p.y + step);
+                    moves++;
+                    recomputeCrossings();
+                    checkWin();
+                }
+            });
+
+            // Rendering (fast layered alpha glows, zero shadowBlur storms)
+            function resize() {
+                const rect = shell.getBoundingClientRect();
+                W = Math.max(200, Math.floor(rect.width));
+                H = Math.max(200, Math.floor(rect.height));
+                dpr = Math.min(window.devicePixelRatio || 1, 2);
+                canvas.width = Math.round(W * dpr);
+                canvas.height = Math.round(H * dpr);
+                dirty = true;
+            }
+
+            function drawFrame(ts) {
+                if (document.hidden) {
+                    lastTs = 0;
+                    requestAnimationFrame(drawFrame);
+                    return;
+                }
+                if (!lastTs) lastTs = ts;
+                const dt = Math.min(2.5, Math.max(0.25, (ts - lastTs) / 16.667));
+                lastTs = ts;
+
+                if (hintAnim) {
+                    hintAnim.t = Math.min(1, hintAnim.t + 0.065 * dt);
+                    const ease = 1 - Math.pow(1 - hintAnim.t, 3);
+                    nodes[hintAnim.id] = {
+                        x: hintAnim.fx + (hintAnim.tx - hintAnim.fx) * ease,
+                        y: hintAnim.fy + (hintAnim.ty - hintAnim.fy) * ease
+                    };
+                    hintAnim.ring = Math.max(0, hintAnim.ring - 0.025 * dt);
+                    recomputeCrossings();
+                    if (hintAnim.t >= 1) {
+                        hintAnim = null;
+                        checkWin();
+                    }
+                    dirty = true;
+                }
+
+                if (particles.length > 0) dirty = true;
+
+                if (!dirty) {
+                    requestAnimationFrame(drawFrame);
+                    return;
+                }
+                dirty = false;
+
+                ctx.save();
+                ctx.scale(dpr, dpr);
+                ctx.clearRect(0, 0, W, H);
+
+                // Subtle reference guide ring
+                const pad = padPx();
+                ctx.strokeStyle = 'rgba(0, 243, 255, 0.06)';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.arc(W / 2, H / 2, Math.min(W, H) * 0.42 - pad * 0.25, 0, Math.PI * 2);
+                ctx.stroke();
+
+                const activeNode = draggingId >= 0 ? draggingId : -1;
+
+                // Draw edges: clear first, then crossing, then incident-to-drag on top
+                const drawEdge = (i, style) => {
+                    const [u, v] = edges[i];
+                    const a = toScreen(nodes[u]);
+                    const b = toScreen(nodes[v]);
+                    ctx.beginPath();
+                    ctx.moveTo(a.x, a.y);
+                    ctx.lineTo(b.x, b.y);
+                    if (style === 'incident') {
+                        ctx.strokeStyle = 'rgba(255, 230, 0, 0.28)';
+                        ctx.lineWidth = 6.5;
+                        ctx.stroke();
+                        ctx.strokeStyle = '#ffe600';
+                        ctx.lineWidth = 2.4;
+                        ctx.stroke();
+                    } else if (style === 'cross') {
+                        ctx.strokeStyle = 'rgba(255, 42, 109, 0.22)';
+                        ctx.lineWidth = 6;
+                        ctx.stroke();
+                        ctx.strokeStyle = '#ff2a6d';
+                        ctx.lineWidth = 2.1;
+                        ctx.stroke();
+                    } else if (style === 'solved') {
+                        ctx.strokeStyle = 'rgba(0, 255, 157, 0.28)';
+                        ctx.lineWidth = 6.5;
+                        ctx.stroke();
+                        ctx.strokeStyle = '#00ff9d';
+                        ctx.lineWidth = 2.4;
+                        ctx.stroke();
+                    } else {
+                        ctx.strokeStyle = 'rgba(0, 243, 255, 0.2)';
+                        ctx.lineWidth = 5;
+                        ctx.stroke();
+                        ctx.strokeStyle = '#00f3ff';
+                        ctx.lineWidth = 2;
+                        ctx.stroke();
+                    }
+                };
+
+                ctx.lineCap = 'round';
+                for (let i = 0; i < edges.length; i++) {
+                    const [u, v] = edges[i];
+                    if (u === activeNode || v === activeNode) continue;
+                    if (!edgeCrossing[i]) drawEdge(i, solved ? 'solved' : 'clear');
+                }
+                for (let i = 0; i < edges.length; i++) {
+                    const [u, v] = edges[i];
+                    if (u === activeNode || v === activeNode) continue;
+                    if (edgeCrossing[i]) drawEdge(i, 'cross');
+                }
+                if (activeNode >= 0) {
+                    for (let i = 0; i < edges.length; i++) {
+                        if (edges[i][0] === activeNode || edges[i][1] === activeNode) drawEdge(i, 'incident');
+                    }
+                }
+
+                // Draw hint pulse ring
+                if (hintAnim && hintAnim.ring > 0) {
+                    const sp = toScreen(nodes[hintAnim.id]);
+                    ctx.strokeStyle = `rgba(255, 230, 0, ${hintAnim.ring})`;
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.arc(sp.x, sp.y, nodeRadius() + (1 - hintAnim.ring) * 28, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+
+                // Draw nodes
+                const rBase = nodeRadius();
+                for (let i = 0; i < nodes.length; i++) {
+                    const sp = toScreen(nodes[i]);
+                    const isDrag = i === draggingId;
+                    const isSel = i === selectedId;
+                    const isBad = nodeCrossings[i] > 0;
+                    const r = isDrag ? rBase * 1.24 : rBase;
+                    const col = solved ? '#00ff9d' : isDrag ? '#ffe600' : isBad ? '#ff2a6d' : '#00f3ff';
+
+                    ctx.fillStyle = col;
+                    ctx.globalAlpha = isDrag ? 0.34 : 0.22;
+                    ctx.beginPath();
+                    ctx.arc(sp.x, sp.y, r + 6, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.globalAlpha = 1;
+
+                    ctx.fillStyle = '#070b1d';
+                    ctx.beginPath();
+                    ctx.arc(sp.x, sp.y, r, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.strokeStyle = col;
+                    ctx.lineWidth = isDrag || isSel ? 3.2 : 2.3;
+                    ctx.stroke();
+
+                    if (isSel && !isDrag) {
+                        ctx.strokeStyle = '#ffffff';
+                        ctx.lineWidth = 1.4;
+                        ctx.beginPath();
+                        ctx.arc(sp.x, sp.y, r + 4, 0, Math.PI * 2);
+                        ctx.stroke();
+                    }
+
+                    ctx.fillStyle = col;
+                    ctx.beginPath();
+                    ctx.arc(sp.x, sp.y, Math.max(3, r * 0.36), 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Celebration particles
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    const pt = particles[i];
+                    pt.x += pt.vx * dt;
+                    pt.y += pt.vy * dt;
+                    pt.vx *= 0.96;
+                    pt.vy *= 0.96;
+                    pt.life -= pt.decay * dt;
+                    if (pt.life <= 0) { particles.splice(i, 1); continue; }
+                    ctx.globalAlpha = pt.life;
+                    ctx.fillStyle = pt.c;
+                    ctx.beginPath();
+                    ctx.arc(pt.x, pt.y, pt.r * pt.life, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.globalAlpha = 1;
+                ctx.restore();
+                requestAnimationFrame(drawFrame);
+            }
+
+            // Events
+            modeSelect.addEventListener('change', () => {
+                mode = modeSelect.value;
+                startNewPuzzle();
+            });
+            btnUndo.addEventListener('click', undoMove);
+            btnHint.addEventListener('click', useHint);
+            btnReset.addEventListener('click', scrambleCurrent);
+            btnNew.addEventListener('click', startNewPuzzle);
+            btnNewTop.addEventListener('click', startNewPuzzle);
+            btnHelp.addEventListener('click', () => helpDialog.showModal());
+            btnNextWin.addEventListener('click', () => { winDialog.close(); startNewPuzzle(); });
+
+            if (window.GameSettings) {
+                window.GameSettings.subscribe(s => {
+                    soundIcon.textContent = s.sound ? 'volume_up' : 'volume_off';
+                    btnSound.setAttribute('aria-pressed', String(s.sound));
+                });
+                btnSound.addEventListener('click', () => window.GameSettings.toggle('sound'));
+            }
+
+            window.addEventListener('resize', resize);
+
+            // Verification hook
+            window.__untangleDebug = () => ({
+                mode,
+                nodeCount: nodes.length,
+                edgeCount: edges.length,
+                crossings,
+                moves,
+                solved,
+                nodes: nodes.map(p => ({ x: p.x, y: p.y })),
+                edges: edges.map(e => [e[0], e[1]]),
+                solutionPos: solutionPos.map(p => ({ x: p.x, y: p.y })),
+                applySolution() {
+                    nodes = solutionPos.map(p => ({ x: p.x, y: p.y }));
+                    moves++;
+                    recomputeCrossings();
+                    checkWin();
+                    return { crossings, solved };
+                }
+            });
+
+            resize();
+            startNewPuzzle();
+            requestAnimationFrame(drawFrame);
+        })();
+    </script>
+</body>
+
+</html>

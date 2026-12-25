@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta name="game-id" content="blackbox">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Black Box | NEURO_HUB</title>
+    <link rel="icon" href="../icons/icon-192.png">
+    <script src="../shared/settings.js"></script>
+    <script src="../timeLimit.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;800;900&family=Roboto:wght@300;400;500;700&display=swap">
+    <link rel="stylesheet" href="../shared/theme.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0">
+    <style>
+        :root {
+            --bb-bg: #03040e;
+            --bb-panel: rgba(10, 14, 34, 0.9);
+            --bb-border: rgba(0, 243, 255, 0.28);
+            --bb-cyan: #00f3ff;
+            --bb-amber: #ffb700;
+            --bb-red: #ff3b6b;
+            --bb-green: #00ff9d;
+            --bb-magenta: #ff2ae0;
+            --bb-muted: #9ab3cc;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            background: var(--bb-bg);
+            color: #e6f6ff;
+            font-family: 'Roboto', system-ui, sans-serif;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background:
+                radial-gradient(circle at 22% 15%, rgba(255, 183, 0, 0.09) 0%, transparent 45%),
+                radial-gradient(circle at 80% 85%, rgba(0, 243, 255, 0.1) 0%, transparent 48%),
+                var(--bb-bg);
+        }
+
+        header.bb-header {
+            width: 100%;
+            max-width: 720px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left));
+            flex-shrink: 0;
+        }
+
+        .bb-left { display: flex; align-items: center; gap: 6px; min-width: 0; }
+        .bb-header .back-btn {
+            padding: 6px 10px;
+            font-size: 0.7rem;
+            white-space: nowrap;
+            min-height: 36px;
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+        }
+        .bb-title {
+            margin: 0;
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(0.84rem, 3.2vw, 1.05rem);
+            font-weight: 900;
+            letter-spacing: 1.4px;
+            color: var(--bb-amber);
+            text-shadow: 0 0 12px rgba(255, 183, 0, 0.35);
+        }
+        .bb-actions { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+        .bb-icon-btn {
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            border: 1px solid var(--bb-border);
+            background: var(--bb-panel);
+            color: var(--bb-cyan);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            padding: 0;
+        }
+        .bb-icon-btn:active { transform: scale(0.92); }
+        .bb-icon-btn[aria-pressed="false"] { color: #7d91a8; border-color: rgba(255,255,255,0.18); }
+        .bb-icon-btn .material-symbols-outlined { font-size: 1.15rem; }
+
+        .bb-toolbar {
+            width: 100%;
+            max-width: 720px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding: 0 max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left));
+            flex-shrink: 0;
+        }
+        .bb-select {
+            background: var(--bb-panel);
+            color: #e6f6ff;
+            border: 1px solid var(--bb-border);
+            border-radius: 999px;
+            padding: 6px 10px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.66rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+        }
+        .bb-hud { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .bb-stat {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 9px;
+            border-radius: 999px;
+            background: var(--bb-panel);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.66rem;
+            font-weight: 700;
+            color: var(--bb-muted);
+        }
+        .bb-stat strong { color: #fff; }
+        .bb-stat.ready { border-color: rgba(0, 255, 157, 0.55); color: var(--bb-green); }
+        .bb-stat.ready strong { color: var(--bb-green); }
+
+        main.bb-stage {
+            flex: 1;
+            width: 100%;
+            max-width: 720px;
+            min-height: 0;
+            padding: 4px max(8px, env(safe-area-inset-right));
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .bb-board-wrap {
+            position: relative;
+            width: min(calc(100vw - 16px), calc(100dvh - 210px), 520px);
+            aspect-ratio: 1 / 1;
+            touch-action: manipulation;
+        }
+
+        .bb-grid {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            gap: 2px;
+        }
+
+        .bb-laser-svg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 6;
+        }
+
+        .bb-corner {
+            background: transparent;
+            pointer-events: none;
+        }
+
+        .bb-port {
+            border: 1px solid rgba(0, 243, 255, 0.25);
+            border-radius: 6px;
+            background: rgba(14, 22, 48, 0.92);
+            color: rgba(200, 235, 255, 0.72);
+            font-family: 'Orbitron', sans-serif;
+            font-weight: 800;
+            font-size: clamp(0.54rem, 2.2vw, 0.78rem);
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            position: relative;
+            transition: transform 0.1s, border-color 0.15s, background-color 0.15s;
+            min-width: 0 !important;
+            min-height: 0 !important;
+        }
+
+        .bb-port:hover { border-color: var(--bb-cyan); color: #fff; }
+        .bb-port:active { transform: scale(0.92); }
+        .bb-port.fired-hit {
+            background: rgba(255, 59, 107, 0.25);
+            border-color: var(--bb-red);
+            color: #ffd6e0;
+        }
+        .bb-port.fired-reflect {
+            background: rgba(255, 183, 0, 0.25);
+            border-color: var(--bb-amber);
+            color: #fff2c2;
+        }
+        .bb-port.fired-exit {
+            color: #02050c;
+            border-color: rgba(255, 255, 255, 0.65);
+        }
+        .bb-port.pulse {
+            animation: bbPulse 0.6s ease;
+        }
+        .bb-port.mismatch {
+            box-shadow: 0 0 0 2px #ff3b6b, 0 0 12px rgba(255, 59, 107, 0.75);
+        }
+
+        @keyframes bbPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.16); filter: brightness(1.4); }
+        }
+
+        .bb-cell {
+            border: 1px solid rgba(0, 243, 255, 0.16);
+            border-radius: 5px;
+            background: rgba(8, 12, 28, 0.94);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            padding: 0;
+            position: relative;
+            transition: background-color 0.12s, border-color 0.12s;
+            min-width: 0 !important;
+            min-height: 0 !important;
+        }
+
+        .bb-cell:hover { border-color: rgba(0, 243, 255, 0.45); }
+        .bb-cell.has-atom {
+            background: rgba(255, 183, 0, 0.14);
+            border-color: rgba(255, 183, 0, 0.55);
+        }
+        .bb-cell.is-safe {
+            background: rgba(0, 243, 255, 0.08);
+            border-color: rgba(0, 243, 255, 0.35);
+        }
+        .bb-cell.true-atom {
+            background: rgba(0, 255, 157, 0.18);
+            border-color: var(--bb-green);
+        }
+        .bb-cell.missed-atom {
+            background: rgba(255, 59, 107, 0.2);
+            border-color: var(--bb-red);
+        }
+        .bb-cell.wrong-atom {
+            background: rgba(255, 59, 107, 0.14);
+            border-color: rgba(255, 59, 107, 0.65);
+        }
+
+        .atom-dot {
+            width: 58%;
+            height: 58%;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 32%, #fff8d6 0%, #ffb700 45%, #a34e00 100%);
+            box-shadow: 0 0 10px rgba(255, 183, 0, 0.65);
+            pointer-events: none;
+        }
+        .bb-cell.true-atom .atom-dot {
+            background: radial-gradient(circle at 35% 32%, #e8fff5 0%, #00ff9d 50%, #007d4b 100%);
+            box-shadow: 0 0 10px rgba(0, 255, 157, 0.75);
+        }
+        .bb-cell.missed-atom .atom-dot {
+            background: radial-gradient(circle at 35% 32%, #ffe3ea 0%, #ff3b6b 55%, #7a0024 100%);
+            box-shadow: 0 0 10px rgba(255, 59, 107, 0.75);
+        }
+        .safe-mark {
+            color: rgba(0, 243, 255, 0.65);
+            font-size: clamp(0.65rem, 2.5vw, 0.95rem);
+            font-weight: 700;
+            pointer-events: none;
+        }
+        .wrong-x {
+            position: absolute;
+            color: #ff3b6b;
+            font-weight: 900;
+            font-size: 0.95rem;
+            pointer-events: none;
+        }
+
+        .bb-status {
+            min-height: 1.2em;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.68rem;
+            letter-spacing: 0.6px;
+            color: var(--bb-muted);
+            text-align: center;
+        }
+        .bb-status.ok { color: var(--bb-green); }
+        .bb-status.warn { color: var(--bb-red); }
+
+        footer.bb-controls {
+            width: 100%;
+            max-width: 720px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding: 6px max(8px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+            flex-shrink: 0;
+        }
+
+        .bb-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            min-height: 40px;
+            padding: 0 12px;
+            border-radius: 999px;
+            border: 1px solid var(--bb-border);
+            background: var(--bb-panel);
+            color: #e6f6ff;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.66rem;
+            font-weight: 700;
+            letter-spacing: 0.7px;
+            text-transform: uppercase;
+            cursor: pointer;
+        }
+        .bb-btn:active { transform: scale(0.95); }
+        .bb-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .bb-btn .material-symbols-outlined { font-size: 1.02rem; }
+        .bb-btn.active {
+            border-color: var(--bb-amber);
+            background: rgba(255, 183, 0, 0.18);
+            color: #ffe699;
+        }
+        .bb-btn.active-safe {
+            border-color: var(--bb-cyan);
+            background: rgba(0, 243, 255, 0.18);
+            color: #bffbff;
+        }
+        .bb-btn.solve {
+            background: var(--bb-green);
+            color: #020806;
+            border-color: var(--bb-green);
+        }
+
+        @media (pointer: coarse) {
+            .bb-icon-btn,
+            .bb-btn,
+            .bb-select,
+            .bb-header .back-btn {
+                min-height: 44px;
+                min-width: 44px;
+            }
+        }
+
+        @media (max-width: 360px) {
+            .bb-btn { padding: 0 9px; font-size: 0.6rem; }
+            .bb-stat { padding: 3px 7px; font-size: 0.6rem; }
+        }
+
+        dialog.bb-dialog {
+            margin: auto;
+            width: min(92vw, 410px);
+            max-height: 85dvh;
+            overflow-y: auto;
+            background: rgba(8, 12, 30, 0.97);
+            color: #e6f6ff;
+            border: 1px solid rgba(0, 243, 255, 0.45);
+            border-radius: 18px;
+            padding: 18px 20px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8), 0 0 28px rgba(0, 243, 255, 0.16);
+        }
+        dialog.bb-dialog:modal { overscroll-behavior: contain; }
+        dialog.bb-dialog::backdrop {
+            background: rgba(2, 4, 12, 0.72);
+            overflow: hidden;
+            overscroll-behavior: contain;
+        }
+        .bb-dialog h1 {
+            margin: 0 0 10px;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.06rem;
+            letter-spacing: 1.3px;
+            color: var(--bb-amber);
+        }
+        .bb-dialog.win h1 { color: var(--bb-green); }
+        .bb-dialog p, .bb-dialog li { font-size: 0.86rem; line-height: 1.5; color: #c9def0; }
+        .bb-dialog ul { padding-left: 18px; margin: 8px 0 14px; }
+        .bb-dialog-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 14px; }
+        .bb-dialog-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin: 12px 0;
+        }
+        .bb-stat-box {
+            background: rgba(0, 255, 157, 0.06);
+            border: 1px solid rgba(0, 255, 157, 0.25);
+            border-radius: 12px;
+            padding: 10px 6px;
+            text-align: center;
+        }
+        .bb-stat-box .big {
+            display: block;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.15rem;
+            font-weight: 900;
+            color: var(--bb-green);
+        }
+        .bb-stat-box .lbl {
+            display: block;
+            margin-top: 2px;
+            font-size: 0.64rem;
+            color: var(--bb-muted);
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="scanlines" aria-hidden="true"></div>
+
+    <header class="bb-header">
+        <div class="bb-left">
+            <a href="../index.html" class="back-btn">&larr; HUB</a>
+            <h1 class="bb-title">BLACK BOX</h1>
+        </div>
+        <div class="bb-actions">
+            <button type="button" id="btnHelp" class="bb-icon-btn" aria-label="How to play Black Box">
+                <span class="material-symbols-outlined" aria-hidden="true">help</span>
+            </button>
+            <button type="button" id="btnSound" class="bb-icon-btn" aria-label="Toggle sound" aria-pressed="true">
+                <span class="material-symbols-outlined" aria-hidden="true" id="soundIcon">volume_up</span>
+            </button>
+            <button type="button" id="btnNewTop" class="bb-icon-btn" aria-label="New puzzle">
+                <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
+            </button>
+        </div>
+    </header>
+
+    <div class="bb-toolbar">
+        <label for="modeSelect" class="visually-hidden">Difficulty</label>
+        <select id="modeSelect" class="bb-select">
+            <option value="easy">6×6 · 3 Atoms</option>
+            <option value="standard" selected>8×8 · 4 Atoms</option>
+            <option value="hard">8×8 · 5 Atoms</option>
+            <option value="master">10×10 · 6 Atoms</option>
+        </select>
+        <div class="bb-hud">
+            <span class="bb-stat" id="atomStat">ATOMS <strong id="atomVal">0 / 4</strong></span>
+            <span class="bb-stat">RAYS <strong id="raysVal">0</strong></span>
+            <span class="bb-stat">PEN <strong id="penVal">0</strong></span>
+        </div>
+    </div>
+
+    <main class="bb-stage">
+        <div class="bb-board-wrap" id="boardWrap">
+            <div class="bb-grid" id="grid"></div>
+            <svg class="bb-laser-svg" id="laserSvg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+        </div>
+        <div class="bb-status" id="statusTxt">Tap any perimeter emitter to fire a laser beam.</div>
+    </main>
+
+    <footer class="bb-controls">
+        <button type="button" id="btnToolAtom" class="bb-btn active">
+            <span class="material-symbols-outlined" aria-hidden="true">adjust</span>
+            <span>Atom</span>
+        </button>
+        <button type="button" id="btnToolSafe" class="bb-btn">
+            <span class="material-symbols-outlined" aria-hidden="true">block</span>
+            <span>Safe</span>
+        </button>
+        <button type="button" id="btnHint" class="bb-btn">
+            <span class="material-symbols-outlined" aria-hidden="true">tips_and_updates</span>
+            <span>Hint</span>
+        </button>
+        <button type="button" id="btnCheck" class="bb-btn solve" disabled>
+            <span class="material-symbols-outlined" aria-hidden="true">verified</span>
+            <span>Solve</span>
+        </button>
+    </footer>
+
+    <div class="visually-hidden" id="liveAnnounce" aria-live="polite"></div>
+
+    <dialog id="helpDialog" class="bb-dialog" closedby="any" aria-labelledby="helpTitle">
+        <h1 id="helpTitle">How to Play Black Box</h1>
+        <p>Hidden atoms sit inside the dark chamber. Fire laser beams from the perimeter emitters to deduce their exact locations.</p>
+        <ul>
+            <li><strong>H (Hit):</strong> The beam hits an atom head-on and is absorbed.</li>
+            <li><strong>R (Reflection):</strong> An atom sits diagonally ahead right at entry, or bounces the beam straight back out the same port.</li>
+            <li><strong>Number Pair (1, 2…):</strong> The beam enters one port and bends 90° past atoms to exit at its matching number. Tap any fired number to pulse its twin.</li>
+            <li><strong>Marking:</strong> In Atom mode, tap a cell to cycle Empty → Atom → Safe → Empty. Place all atoms, then tap <strong>Solve</strong>. Observationally identical layouts count as a win!</li>
+        </ul>
+        <form method="dialog" class="bb-dialog-actions">
+            <button type="submit" class="bb-btn solve" autofocus>Start Scanning</button>
+        </form>
+    </dialog>
+
+    <dialog id="winDialog" class="bb-dialog win" closedby="any" aria-labelledby="winTitle">
+        <h1 id="winTitle">Chamber Decoded!</h1>
+        <p id="winSub">Every ray path matches your deduced atom map.</p>
+        <div class="bb-dialog-stats">
+            <div class="bb-stat-box">
+                <span class="big" id="winRays">0</span>
+                <span class="lbl">Rays</span>
+            </div>
+            <div class="bb-stat-box">
+                <span class="big" id="winPenalty">0</span>
+                <span class="lbl">Penalty</span>
+            </div>
+            <div class="bb-stat-box">
+                <span class="big" id="winXp">+0</span>
+                <span class="lbl">XP</span>
+            </div>
+        </div>
+        <div class="bb-dialog-actions">
+            <button type="button" id="btnKeepInspect" class="bb-btn">View Lasers</button>
+            <button type="button" id="btnNextWin" class="bb-btn solve" autofocus>New Box</button>
+        </div>
+    </dialog>
+
+    <dialog id="mismatchDialog" class="bb-dialog" closedby="any" aria-labelledby="misTitle">
+        <h1 id="misTitle">Mismatch Detected</h1>
+        <p id="misSub">Your layout disagrees with one or more perimeter laser readings (highlighted in red).</p>
+        <div class="bb-dialog-actions">
+            <button type="button" id="btnKeepDeducing" class="bb-btn active" autofocus>Keep Deducing</button>
+            <button type="button" id="btnReveal" class="bb-btn">Reveal Solution</button>
+        </div>
+    </dialog>
+
+    <script>
+        (() => {
+            const MODES = {
+                easy: { size: 6, atoms: 3, xp: 45 },
+                standard: { size: 8, atoms: 4, xp: 70 },
+                hard: { size: 8, atoms: 5, xp: 90 },
+                master: { size: 10, atoms: 6, xp: 120 }
+            };
+            const PAIR_COLORS = ['#00f3ff', '#ff2ae0', '#00ff9d', '#ffe600', '#a78bfa', '#38bdf8', '#fb7185', '#4ade80', '#f97316', '#2dd4bf', '#e879f9', '#facc15'];
+
+            const gridEl = document.getElementById('grid');
+            const laserSvg = document.getElementById('laserSvg');
+            const modeSelect = document.getElementById('modeSelect');
+            const atomStat = document.getElementById('atomStat');
+            const atomVal = document.getElementById('atomVal');
+            const raysVal = document.getElementById('raysVal');
+            const penVal = document.getElementById('penVal');
+            const statusTxt = document.getElementById('statusTxt');
+            const btnToolAtom = document.getElementById('btnToolAtom');
+            const btnToolSafe = document.getElementById('btnToolSafe');
+            const btnHint = document.getElementById('btnHint');
+            const btnCheck = document.getElementById('btnCheck');
+            const btnHelp = document.getElementById('btnHelp');
+            const btnSound = document.getElementById('btnSound');
+            const soundIcon = document.getElementById('soundIcon');
+            const btnNewTop = document.getElementById('btnNewTop');
+            const helpDialog = document.getElementById('helpDialog');
+            const winDialog = document.getElementById('winDialog');
+            const mismatchDialog = document.getElementById('mismatchDialog');
+            const btnKeepInspect = document.getElementById('btnKeepInspect');
+            const btnNextWin = document.getElementById('btnNextWin');
+            const btnKeepDeducing = document.getElementById('btnKeepDeducing');
+            const btnReveal = document.getElementById('btnReveal');
+            const liveAnnounce = document.getElementById('liveAnnounce');
+
+            [helpDialog, winDialog, mismatchDialog].forEach(d => window.attachDialogLightDismiss?.(d));
+
+            let mode = 'standard';
+            let N = 8, K = 4;
+            let trueAtoms = new Set();
+            let placedAtoms = new Set();
+            let safeMarks = new Set();
+            let portClues = new Map(); // port -> { type, pairId?, exitPort?, color?, path }
+            let pairCounter = 0;
+            let raysFired = 0;
+            let penalty = 0;
+            let tool = 'atom';
+            let solved = false;
+            let revealed = false;
+            let mismatchPorts = new Set();
+            let portButtons = [];
+            let cellButtons = [];
+            let focusCoord = { r: 0, c: 1 };
+
+            const key = (r, c) => `${r},${c}`;
+            const parseKey = (k) => k.split(',').map(Number);
+
+            const announce = (msg) => {
+                liveAnnounce.textContent = '';
+                requestAnimationFrame(() => { liveAnnounce.textContent = msg; });
+            };
+
+            const playTone = (freq, dur = 0.08, type = 'sine', vol = 0.06, delay = 0) => {
+                if (!window.GameSettings?.get().sound) return;
+                const ac = window.NeuroAudio?.getContext();
+                if (!ac) return;
+                const t = ac.currentTime + delay;
+                const osc = ac.createOscillator();
+                const g = ac.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, t);
+                g.gain.setValueAtTime(0.0001, t);
+                g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+                g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+                osc.connect(g);
+                g.connect(ac.destination);
+                osc.start(t);
+                osc.stop(t + dur + 0.02);
+            };
+
+            // Perimeter ports: 0..N-1 Top, N..2N-1 Right, 2N..3N-1 Bottom, 3N..4N-1 Left
+            function portInfo(p, size = N) {
+                if (p < size) return { entry: { r: 0, c: p }, outer: { r: -1, c: p }, dr: 1, dc: 0 };
+                if (p < size * 2) return { entry: { r: p - size, c: size - 1 }, outer: { r: p - size, c: size }, dr: 0, dc: -1 };
+                if (p < size * 3) return { entry: { r: size - 1, c: p - size * 2 }, outer: { r: size, c: p - size * 2 }, dr: -1, dc: 0 };
+                return { entry: { r: p - size * 3, c: 0 }, outer: { r: p - size * 3, c: -1 }, dr: 0, dc: 1 };
+            }
+
+            function exitPortFor(r, c, size = N) {
+                if (r === -1 && c >= 0 && c < size) return c;
+                if (c === size && r >= 0 && r < size) return size + r;
+                if (r === size && c >= 0 && c < size) return size * 2 + c;
+                if (c === -1 && r >= 0 && r < size) return size * 3 + r;
+                return -1;
+            }
+
+            function inBounds(r, c, size = N) {
+                return r >= 0 && r < size && c >= 0 && c < size;
+            }
+
+            // Exact classic Black Box ray-marching rules
+            function traceRay(portIndex, atomSet, size = N) {
+                const info = portInfo(portIndex, size);
+                let { r, c } = info.entry;
+                let { dr, dc } = info;
+                const lr = -dc, lc = dr;
+                const rr = dc, rc = -dr;
+                const has = (x, y) => inBounds(x, y, size) && atomSet.has(key(x, y));
+
+                // Entry checks
+                if (has(r, c)) {
+                    return { type: 'HIT', exitPort: null, path: [info.outer, { r, c }] };
+                }
+                if (has(r + lr, c + lc) || has(r + rr, c + rc)) {
+                    return { type: 'REFLECT', exitPort: portIndex, path: [info.outer, { r: info.outer.r + dr * 0.45, c: info.outer.c + dc * 0.45 }, info.outer] };
+                }
+
+                const path = [info.outer, { r, c }];
+                let steps = 0;
+                const maxSteps = size * size * 16;
+
+                while (steps++ < maxSteps) {
+                    const lvr = -dc, lvc = dr;
+                    const rvr = dc, rvc = -dr;
+                    const fr = r + dr, fc = c + dc;
+
+                    if (!inBounds(fr, fc, size)) {
+                        const exit = exitPortFor(fr, fc, size);
+                        path.push({ r: fr, c: fc });
+                        return { type: exit === portIndex ? 'REFLECT' : 'EXIT', exitPort: exit, path };
+                    }
+                    if (has(fr, fc)) {
+                        path.push({ r: fr, c: fc });
+                        return { type: 'HIT', exitPort: null, path };
+                    }
+                    const hitLeft = has(fr + lvr, fc + lvc);
+                    const hitRight = has(fr + rvr, fc + rvc);
+                    if (hitLeft && hitRight) {
+                        dr = -dr; dc = -dc;
+                    } else if (hitLeft) {
+                        dr = rvr; dc = rvc;
+                    } else if (hitRight) {
+                        dr = lvr; dc = lvc;
+                    } else {
+                        r = fr; c = fc;
+                        path.push({ r, c });
+                    }
+                }
+                return { type: 'REFLECT', exitPort: portIndex, path };
+            }
+
+            function allRaysMatch(setA, setB) {
+                for (let p = 0; p < N * 4; p++) {
+                    const a = traceRay(p, setA);
+                    const b = traceRay(p, setB);
+                    if (a.type !== b.type || a.exitPort !== b.exitPort) return false;
+                }
+                return true;
+            }
+
+            function portToSvg(pt) {
+                const step = 100 / (N + 2);
+                return {
+                    x: (pt.c + 1.5) * step,
+                    y: (pt.r + 1.5) * step
+                };
+            }
+
+            function renderLasers(entries, transient = false) {
+                const NS = 'http://www.w3.org/2000/svg';
+                if (!transient) laserSvg.innerHTML = '';
+                for (const item of entries) {
+                    const pts = item.path.map(portToSvg).map(p => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(' ');
+                    const glow = document.createElementNS(NS, 'polyline');
+                    glow.setAttribute('points', pts);
+                    glow.setAttribute('fill', 'none');
+                    glow.setAttribute('stroke', item.color);
+                    glow.setAttribute('stroke-width', transient ? '2.4' : '1.4');
+                    glow.setAttribute('stroke-opacity', transient ? '0.42' : '0.28');
+                    glow.setAttribute('stroke-linecap', 'round');
+                    glow.setAttribute('stroke-linejoin', 'round');
+
+                    const core = document.createElementNS(NS, 'polyline');
+                    core.setAttribute('points', pts);
+                    core.setAttribute('fill', 'none');
+                    core.setAttribute('stroke', item.color);
+                    core.setAttribute('stroke-width', transient ? '0.95' : '0.62');
+                    core.setAttribute('stroke-linecap', 'round');
+                    core.setAttribute('stroke-linejoin', 'round');
+
+                    laserSvg.appendChild(glow);
+                    laserSvg.appendChild(core);
+                    if (transient) {
+                        setTimeout(() => { glow.remove(); core.remove(); }, 520);
+                    }
+                }
+            }
+
+            function flashPort(portIdx) {
+                const btn = portButtons[portIdx];
+                if (!btn) return;
+                btn.classList.remove('pulse');
+                void btn.offsetWidth;
+                btn.classList.add('pulse');
+            }
+
+            function firePort(portIdx) {
+                if (solved || revealed) {
+                    const clue = portClues.get(portIdx);
+                    if (clue) {
+                        renderLasers([{ path: clue.path, color: clue.color }], true);
+                        if (clue.exitPort !== null && clue.exitPort !== portIdx) flashPort(clue.exitPort);
+                    }
+                    return;
+                }
+                mismatchPorts.clear();
+                const existing = portClues.get(portIdx);
+                if (existing) {
+                    flashPort(portIdx);
+                    if (existing.exitPort !== null && existing.exitPort !== portIdx) flashPort(existing.exitPort);
+                    playTone(440, 0.06, 'sine', 0.04);
+                    return;
+                }
+
+                const res = traceRay(portIdx, trueAtoms);
+                raysFired++;
+                if (res.type === 'HIT') {
+                    penalty += 1;
+                    portClues.set(portIdx, { type: 'HIT', exitPort: null, color: '#ff3b6b', path: res.path });
+                    statusTxt.textContent = 'ABSORBED — direct hit on an atom!';
+                    statusTxt.className = 'bb-status warn';
+                    playTone(170, 0.22, 'sawtooth', 0.07);
+                    renderLasers([{ path: [res.path[0], res.path[1]], color: '#ff3b6b' }], true);
+                    announce(`Ray hit an atom.`);
+                } else if (res.type === 'REFLECT') {
+                    penalty += 1;
+                    portClues.set(portIdx, { type: 'REFLECT', exitPort: portIdx, color: '#ffb700', path: res.path });
+                    statusTxt.textContent = 'REFLECTED — bounced straight back out!';
+                    statusTxt.className = 'bb-status';
+                    playTone(540, 0.14, 'triangle', 0.06);
+                    renderLasers([{ path: [res.path[0], portToMid(res.path[0], res.path[1] || res.path[0])], color: '#ffb700' }], true);
+                    announce(`Ray reflected.`);
+                } else {
+                    penalty += 2;
+                    pairCounter++;
+                    const col = PAIR_COLORS[(pairCounter - 1) % PAIR_COLORS.length];
+                    const clue = { type: 'EXIT', pairId: pairCounter, exitPort: res.exitPort, color: col, path: res.path };
+                    portClues.set(portIdx, clue);
+                    portClues.set(res.exitPort, { ...clue, exitPort: portIdx, path: [...res.path].reverse() });
+                    flashPort(res.exitPort);
+                    statusTxt.textContent = `EXITED — paired beam #${pairCounter}.`;
+                    statusTxt.className = 'bb-status ok';
+                    playTone(620, 0.09, 'sine', 0.06);
+                    playTone(840, 0.11, 'sine', 0.05, 0.06);
+                    announce(`Ray exited as pair ${pairCounter}.`);
+                }
+                window.GameSettings?.vibrate(12);
+                updateBoardUI();
+            }
+
+            function portToMid(a, b) {
+                return { r: a.r + (b.r - a.r) * 0.45, c: a.c + (b.c - a.c) * 0.45 };
+            }
+
+            function toggleCell(r, c) {
+                if (solved || revealed) return;
+                mismatchPorts.clear();
+                const k = key(r, c);
+                if (tool === 'safe') {
+                    if (safeMarks.has(k)) safeMarks.delete(k);
+                    else { safeMarks.add(k); placedAtoms.delete(k); }
+                    playTone(320, 0.04, 'sine', 0.03);
+                } else {
+                    if (placedAtoms.has(k)) {
+                        placedAtoms.delete(k);
+                        safeMarks.add(k);
+                        playTone(260, 0.04, 'sine', 0.03);
+                    } else if (safeMarks.has(k)) {
+                        safeMarks.delete(k);
+                        playTone(220, 0.04, 'sine', 0.03);
+                    } else {
+                        placedAtoms.add(k);
+                        playTone(460, 0.06, 'triangle', 0.05);
+                    }
+                }
+                window.GameSettings?.vibrate(8);
+                updateBoardUI();
+            }
+
+            function useHint() {
+                if (solved || revealed) return;
+                const unfired = [];
+                for (let p = 0; p < N * 4; p++) {
+                    if (!portClues.has(p)) unfired.push(p);
+                }
+                if (unfired.length > 0) {
+                    const pick = unfired[Math.floor(Math.random() * unfired.length)];
+                    flashPort(pick);
+                    firePort(pick);
+                    return;
+                }
+                // If all rays are fired, reveal one missing true atom
+                for (const k of trueAtoms) {
+                    if (!placedAtoms.has(k)) {
+                        placedAtoms.add(k);
+                        safeMarks.delete(k);
+                        penalty += 5;
+                        statusTxt.textContent = 'Hint placed one atom (+5 penalty).';
+                        updateBoardUI();
+                        return;
+                    }
+                }
+            }
+
+            function revealAllLasers() {
+                const seenPairs = new Set();
+                const beams = [];
+                for (const [p, clue] of portClues) {
+                    if (clue.type === 'EXIT') {
+                        if (seenPairs.has(clue.pairId)) continue;
+                        seenPairs.add(clue.pairId);
+                    }
+                    beams.push({ path: clue.path, color: clue.color });
+                }
+                // Also draw any unfired rays faintly
+                for (let p = 0; p < N * 4; p++) {
+                    if (portClues.has(p)) continue;
+                    const res = traceRay(p, trueAtoms);
+                    if (res.type === 'HIT') beams.push({ path: res.path, color: 'rgba(255,59,107,0.45)' });
+                    else if (res.type === 'EXIT' && res.exitPort > p) beams.push({ path: res.path, color: 'rgba(0,243,255,0.28)' });
+                }
+                renderLasers(beams, false);
+            }
+
+            function checkSolution() {
+                if (placedAtoms.size !== K || solved || revealed) return;
+                const ok = allRaysMatch(placedAtoms, trueAtoms);
+                if (ok) {
+                    solved = true;
+                    mismatchPorts.clear();
+                    revealAllLasers();
+                    updateBoardUI();
+                    const xp = MODES[mode].xp;
+                    window.GlobalScore?.add(xp);
+                    window.GameSettings?.vibrate([25, 25, 45]);
+                    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.2, 'triangle', 0.08, i * 0.065));
+                    const exact = [...placedAtoms].every(k => trueAtoms.has(k));
+                    document.getElementById('winTitle').textContent = exact ? 'Chamber Decoded!' : 'Equivalent Solution!';
+                    document.getElementById('winSub').textContent = exact
+                        ? 'Every hidden atom located accurately.'
+                        : 'Your atom map produces identical laser readings on all perimeter ports!';
+                    document.getElementById('winRays').textContent = raysFired;
+                    document.getElementById('winPenalty').textContent = penalty;
+                    document.getElementById('winXp').textContent = `+${xp}`;
+                    statusTxt.textContent = 'SOLVED — laser paths revealed!';
+                    statusTxt.className = 'bb-status ok';
+                    announce('Puzzle solved!');
+                    setTimeout(() => { if (solved && !winDialog.open) winDialog.showModal(); }, 250);
+                } else {
+                    mismatchPorts.clear();
+                    for (const [p, clue] of portClues) {
+                        const test = traceRay(p, placedAtoms);
+                        if (test.type !== clue.type || (clue.type === 'EXIT' && test.exitPort !== clue.exitPort)) {
+                            mismatchPorts.add(p);
+                        }
+                    }
+                    playTone(180, 0.24, 'sawtooth', 0.06);
+                    statusTxt.textContent = mismatchPorts.size
+                        ? `${mismatchPorts.size} fired port(s) contradict your map.`
+                        : 'Your map matches fired rays, but differs on an unfired port!';
+                    statusTxt.className = 'bb-status warn';
+                    updateBoardUI();
+                    mismatchDialog.showModal();
+                }
+            }
+
+            function revealSolution() {
+                revealed = true;
+                mismatchDialog.close();
+                mismatchPorts.clear();
+                revealAllLasers();
+                statusTxt.textContent = 'Solution revealed. Green = found, red = missed.';
+                statusTxt.className = 'bb-status warn';
+                updateBoardUI();
+            }
+
+            function updateBoardUI() {
+                atomVal.textContent = `${placedAtoms.size} / ${K}`;
+                raysVal.textContent = raysFired;
+                penVal.textContent = penalty;
+                atomStat.classList.toggle('ready', placedAtoms.size === K && !solved && !revealed);
+                btnCheck.disabled = placedAtoms.size !== K || solved || revealed;
+                btnHint.disabled = solved || revealed;
+
+                portButtons.forEach((btn, p) => {
+                    if (!btn) return;
+                    const clue = portClues.get(p);
+                    btn.classList.remove('fired-hit', 'fired-reflect', 'fired-exit', 'mismatch');
+                    btn.style.background = '';
+                    if (!clue) {
+                        btn.textContent = '';
+                        btn.setAttribute('aria-label', `Fire laser port ${p + 1}`);
+                    } else if (clue.type === 'HIT') {
+                        btn.classList.add('fired-hit');
+                        btn.textContent = 'H';
+                        btn.setAttribute('aria-label', `Port ${p + 1}: Hit`);
+                    } else if (clue.type === 'REFLECT') {
+                        btn.classList.add('fired-reflect');
+                        btn.textContent = 'R';
+                        btn.setAttribute('aria-label', `Port ${p + 1}: Reflection`);
+                    } else {
+                        btn.classList.add('fired-exit');
+                        btn.style.background = clue.color;
+                        btn.textContent = String(clue.pairId);
+                        btn.setAttribute('aria-label', `Port ${p + 1}: Paired exit ${clue.pairId}`);
+                    }
+                    if (mismatchPorts.has(p)) btn.classList.add('mismatch');
+                });
+
+                for (let r = 0; r < N; r++) {
+                    for (let c = 0; c < N; c++) {
+                        const btn = cellButtons[r * N + c];
+                        if (!btn) continue;
+                        const k = key(r, c);
+                        btn.classList.remove('has-atom', 'is-safe', 'true-atom', 'missed-atom', 'wrong-atom');
+                        btn.innerHTML = '';
+
+                        const isTrue = trueAtoms.has(k);
+                        const isPlaced = placedAtoms.has(k);
+                        const isSafe = safeMarks.has(k);
+
+                        if (solved || revealed) {
+                            if (isTrue && isPlaced) {
+                                btn.classList.add('true-atom');
+                                btn.innerHTML = '<span class="atom-dot"></span>';
+                            } else if (isTrue && !isPlaced) {
+                                btn.classList.add('missed-atom');
+                                btn.innerHTML = '<span class="atom-dot"></span>';
+                            } else if (!isTrue && isPlaced) {
+                                btn.classList.add('wrong-atom');
+                                btn.innerHTML = '<span class="wrong-x">✕</span>';
+                            }
+                        } else if (isPlaced) {
+                            btn.classList.add('has-atom');
+                            btn.innerHTML = '<span class="atom-dot"></span>';
+                            btn.setAttribute('aria-label', `Row ${r + 1}, Column ${c + 1}: Atom marked`);
+                        } else if (isSafe) {
+                            btn.classList.add('is-safe');
+                            btn.innerHTML = '<span class="safe-mark">·</span>';
+                            btn.setAttribute('aria-label', `Row ${r + 1}, Column ${c + 1}: Safe`);
+                        } else {
+                            btn.setAttribute('aria-label', `Row ${r + 1}, Column ${c + 1}: Empty`);
+                        }
+                    }
+                }
+            }
+
+            function buildGrid() {
+                gridEl.innerHTML = '';
+                laserSvg.innerHTML = '';
+                const total = N + 2;
+                gridEl.style.gridTemplateColumns = `repeat(${total}, 1fr)`;
+                gridEl.style.gridTemplateRows = `repeat(${total}, 1fr)`;
+                portButtons = new Array(N * 4);
+                cellButtons = new Array(N * N);
+
+                for (let gr = 0; gr < total; gr++) {
+                    for (let gc = 0; gc < total; gc++) {
+                        const isTop = gr === 0;
+                        const isBot = gr === total - 1;
+                        const isLeft = gc === 0;
+                        const isRight = gc === total - 1;
+
+                        if ((isTop || isBot) && (isLeft || isRight)) {
+                            const div = document.createElement('div');
+                            div.className = 'bb-corner';
+                            gridEl.appendChild(div);
+                        } else if (isTop || isBot || isLeft || isRight) {
+                            let pIdx = -1;
+                            if (isTop) pIdx = gc - 1;
+                            else if (isRight) pIdx = N + (gr - 1);
+                            else if (isBot) pIdx = N * 2 + (gc - 1);
+                            else pIdx = N * 3 + (gr - 1);
+                            const btn = document.createElement('button');
+                            btn.type = 'button';
+                            btn.className = 'bb-port';
+                            btn.dataset.gr = gr;
+                            btn.dataset.gc = gc;
+                            btn.addEventListener('click', () => firePort(pIdx));
+                            portButtons[pIdx] = btn;
+                            gridEl.appendChild(btn);
+                        } else {
+                            const r = gr - 1, c = gc - 1;
+                            const btn = document.createElement('button');
+                            btn.type = 'button';
+                            btn.className = 'bb-cell';
+                            btn.dataset.gr = gr;
+                            btn.dataset.gc = gc;
+                            btn.addEventListener('click', () => toggleCell(r, c));
+                            btn.addEventListener('contextmenu', (e) => {
+                                e.preventDefault();
+                                const prev = tool;
+                                tool = 'safe';
+                                toggleCell(r, c);
+                                tool = prev;
+                            });
+                            cellButtons[r * N + c] = btn;
+                            gridEl.appendChild(btn);
+                        }
+                    }
+                }
+            }
+
+            function startNewGame() {
+                const cfg = MODES[mode];
+                N = cfg.size;
+                K = cfg.atoms;
+                trueAtoms = new Set();
+                placedAtoms = new Set();
+                safeMarks = new Set();
+                portClues = new Map();
+                mismatchPorts = new Set();
+                pairCounter = 0;
+                raysFired = 0;
+                penalty = 0;
+                solved = false;
+                revealed = false;
+                while (trueAtoms.size < K) {
+                    const r = Math.floor(Math.random() * N);
+                    const c = Math.floor(Math.random() * N);
+                    trueAtoms.add(key(r, c));
+                }
+                if (winDialog.open) winDialog.close();
+                if (mismatchDialog.open) mismatchDialog.close();
+                statusTxt.textContent = `Locate ${K} hidden atoms using perimeter laser beams.`;
+                statusTxt.className = 'bb-status';
+                buildGrid();
+                updateBoardUI();
+            }
+
+            // Tool selection
+            const setTool = (t) => {
+                tool = t;
+                btnToolAtom.classList.toggle('active', t === 'atom');
+                btnToolSafe.classList.toggle('active-safe', t === 'safe');
+            };
+            btnToolAtom.addEventListener('click', () => setTool('atom'));
+            btnToolSafe.addEventListener('click', () => setTool('safe'));
+            btnHint.addEventListener('click', useHint);
+            btnCheck.addEventListener('click', checkSolution);
+            btnNewTop.addEventListener('click', startNewGame);
+            btnHelp.addEventListener('click', () => helpDialog.showModal());
+            btnKeepInspect.addEventListener('click', () => winDialog.close());
+            btnNextWin.addEventListener('click', startNewGame);
+            btnKeepDeducing.addEventListener('click', () => mismatchDialog.close());
+            btnReveal.addEventListener('click', revealSolution);
+            modeSelect.addEventListener('change', () => { mode = modeSelect.value; startNewGame(); });
+
+            // Keyboard grid navigation
+            gridEl.addEventListener('keydown', (e) => {
+                const cur = document.activeElement;
+                if (!cur || !cur.dataset.gr) return;
+                let gr = Number(cur.dataset.gr);
+                let gc = Number(cur.dataset.gc);
+                if (e.key === 'ArrowUp') gr--;
+                else if (e.key === 'ArrowDown') gr++;
+                else if (e.key === 'ArrowLeft') gc--;
+                else if (e.key === 'ArrowRight') gc++;
+                else return;
+                const next = gridEl.querySelector(`button[data-gr="${gr}"][data-gc="${gc}"]`);
+                if (next) {
+                    e.preventDefault();
+                    focusCoord = { r: gr, c: gc };
+                    next.focus();
+                }
+            });
+
+            if (window.GameSettings) {
+                window.GameSettings.subscribe(s => {
+                    soundIcon.textContent = s.sound ? 'volume_up' : 'volume_off';
+                    btnSound.setAttribute('aria-pressed', String(s.sound));
+                });
+                btnSound.addEventListener('click', () => window.GameSettings.toggle('sound'));
+            }
+
+            window.__blackboxDebug = () => ({
+                size: N,
+                atomCount: K,
+                atoms: [...trueAtoms],
+                placed: [...placedAtoms],
+                raysFired,
+                solved,
+                traceRay: (p) => traceRay(p, trueAtoms),
+                checkEquivalence: (arr) => allRaysMatch(new Set(arr), trueAtoms),
+                placeAndSolve(arr) {
+                    placedAtoms = new Set(arr);
+                    updateBoardUI();
+                    checkSolution();
+                    return { solved, raysFired };
+                }
+            });
+
+            startNewGame();
+        })();
+    </script>
+</body>
+
+</html>

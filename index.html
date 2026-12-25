@@ -110,7 +110,7 @@
                 <div class="search-wrap">
                     <label for="gameSearch" class="visually-hidden">Search games</label>
                     <span class="material-symbols-outlined search-icon" aria-hidden="true">search</span>
-                    <input type="search" id="gameSearch" class="cyber-input search-input" placeholder="Search 25 games..." autocomplete="off">
+                    <input type="search" id="gameSearch" class="cyber-input search-input" placeholder="Search 31 games..." autocomplete="off">
                 </div>
                 <button type="button" id="btnRandomGame" class="cyber-btn random-btn">
                     <span class="material-symbols-outlined" aria-hidden="true">casino</span>
@@ -118,11 +118,11 @@
                 </button>
             </div>
             <div class="filter-pills" role="group" aria-label="Filter by category">
-                <button type="button" class="filter-pill is-active" data-filter="all" aria-pressed="true">All <span class="pill-count">25</span></button>
+                <button type="button" class="filter-pill is-active" data-filter="all" aria-pressed="true">All <span class="pill-count">31</span></button>
                 <button type="button" class="filter-pill" data-filter="word" aria-pressed="false">Word <span class="pill-count">7</span></button>
-                <button type="button" class="filter-pill" data-filter="logic" aria-pressed="false">Logic <span class="pill-count">7</span></button>
-                <button type="button" class="filter-pill" data-filter="arcade" aria-pressed="false">Arcade <span class="pill-count">8</span></button>
-                <button type="button" class="filter-pill" data-filter="calm" aria-pressed="false">Calm &amp; Focus <span class="pill-count">3</span></button>
+                <button type="button" class="filter-pill" data-filter="logic" aria-pressed="false">Logic <span class="pill-count">9</span></button>
+                <button type="button" class="filter-pill" data-filter="arcade" aria-pressed="false">Arcade <span class="pill-count">9</span></button>
+                <button type="button" class="filter-pill" data-filter="calm" aria-pressed="false">Calm &amp; Focus <span class="pill-count">6</span></button>
             </div>
             <p class="visually-hidden" id="searchStatus" aria-live="polite"></p>
         </section>
@@ -488,6 +488,90 @@
                     </div>
                 </a>
 
+                <!-- 26. Untangle -->
+                <a class="cyber-card" href="untangle/index.html" data-game-id="untangle" data-category="logic">
+                    <div class="card-media bg-untangle">
+                        <span class="card-badge">Logic</span>
+                        <span class="card-plays" hidden></span>
+                        <span class="material-symbols-outlined card-icon" aria-hidden="true">hub</span>
+                    </div>
+                    <div class="card-content">
+                        <h3 class="card-title">Untangle</h3>
+                        <p class="card-desc">Drag glowing nodes on Delaunay planar graphs until zero neon lines cross.</p>
+                        <span class="play-btn">Untangle</span>
+                    </div>
+                </a>
+
+                <!-- 27. Black Box -->
+                <a class="cyber-card" href="blackbox/index.html" data-game-id="blackbox" data-category="logic">
+                    <div class="card-media bg-blackbox">
+                        <span class="card-badge">Logic</span>
+                        <span class="card-plays" hidden></span>
+                        <span class="material-symbols-outlined card-icon" aria-hidden="true">flare</span>
+                    </div>
+                    <div class="card-content">
+                        <h3 class="card-title">Black Box</h3>
+                        <p class="card-desc">Fire perimeter lasers to deduce hidden atoms from hits, reflections &amp; bends.</p>
+                        <span class="play-btn">Scan</span>
+                    </div>
+                </a>
+
+                <!-- 28. Ricochet -->
+                <a class="cyber-card" href="ricochet/index.html" data-game-id="ricochet" data-category="arcade">
+                    <div class="card-media bg-ricochet">
+                        <span class="card-badge">Arcade</span>
+                        <span class="card-plays" hidden></span>
+                        <span class="material-symbols-outlined card-icon" aria-hidden="true">double_arrow</span>
+                    </div>
+                    <div class="card-content">
+                        <h3 class="card-title">Ricochet</h3>
+                        <p class="card-desc">Ice-slider &amp; Dual-Bot puzzle boards with exact BFS par move solvers.</p>
+                        <span class="play-btn">Slide</span>
+                    </div>
+                </a>
+
+                <!-- 29. SameGame -->
+                <a class="cyber-card" href="samegame/index.html" data-game-id="samegame" data-category="calm">
+                    <div class="card-media bg-samegame">
+                        <span class="card-badge">Calm</span>
+                        <span class="card-plays" hidden></span>
+                        <span class="material-symbols-outlined card-icon" aria-hidden="true">apps</span>
+                    </div>
+                    <div class="card-content">
+                        <h3 class="card-title">SameGame</h3>
+                        <p class="card-desc">Relaxed cluster clearing with slip-proof 2-tap preview scoring &amp; undo.</p>
+                        <span class="play-btn">Flow</span>
+                    </div>
+                </a>
+
+                <!-- 30. Codebreaker -->
+                <a class="cyber-card" href="codebreaker/index.html" data-game-id="codebreaker" data-category="calm">
+                    <div class="card-media bg-codebreaker">
+                        <span class="card-badge">Calm</span>
+                        <span class="card-plays" hidden></span>
+                        <span class="material-symbols-outlined card-icon" aria-hidden="true">password</span>
+                    </div>
+                    <div class="card-content">
+                        <h3 class="card-title">Codebreaker</h3>
+                        <p class="card-desc">Mastermind symbol deduction with feedback pins &amp; color scratchpad.</p>
+                        <span class="play-btn">Crack</span>
+                    </div>
+                </a>
+
+                <!-- 31. Galaxies -->
+                <a class="cyber-card" href="galaxies/index.html" data-game-id="galaxies" data-category="calm">
+                    <div class="card-media bg-galaxies">
+                        <span class="card-badge">Calm</span>
+                        <span class="card-plays" hidden></span>
+                        <span class="material-symbols-outlined card-icon" aria-hidden="true">auto_awesome</span>
+                    </div>
+                    <div class="card-content">
+                        <h3 class="card-title">Galaxies</h3>
+                        <p class="card-desc">Partition grids into 180° rotationally symmetric regions around star dots.</p>
+                        <span class="play-btn">Align</span>
+                    </div>
+                </a>
+
             </div>
 
             <div id="emptyState" class="empty-state" hidden>
@@ -499,7 +583,7 @@
     </main>
 
     <footer class="hub-footer">
-        <p>NEURO_HUB &bull; 25 Accessible Games &bull; Progress saves locally in your browser</p>
+        <p>NEURO_HUB &bull; 31 Accessible Games &bull; Progress saves locally in your browser</p>
     </footer>
 
     <!-- Native Digital Wellbeing & Accessibility Dialog -->

@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta name="game-id" content="galaxies">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Galaxies | NEURO_HUB</title>
+    <link rel="icon" href="../icons/icon-192.png">
+    <script src="../shared/settings.js"></script>
+    <script src="../timeLimit.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;800;900&family=Roboto:wght@300;400;500;700&display=swap">
+    <link rel="stylesheet" href="../shared/theme.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0">
+    <style>
+        :root {
+            --g-bg: #03040e;
+            --g-panel: rgba(10, 14, 34, 0.9);
+            --g-border: rgba(168, 85, 247, 0.35);
+            --g-cyan: #00f3ff;
+            --g-violet: #a855f7;
+            --g-green: #00ff9d;
+            --g-gold: #ffe600;
+            --g-muted: #9ab3cc;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        html, body {
+            margin: 0; padding: 0; width: 100%; height: 100dvh; overflow: hidden;
+            background: var(--g-bg); color: #e6f6ff; font-family: 'Roboto', system-ui, sans-serif;
+            -webkit-user-select: none; user-select: none;
+        }
+
+        body {
+            display: flex; flex-direction: column; align-items: center;
+            background:
+                radial-gradient(circle at 25% 18%, rgba(168, 85, 247, 0.14) 0%, transparent 48%),
+                radial-gradient(circle at 78% 82%, rgba(0, 243, 255, 0.1) 0%, transparent 48%),
+                var(--g-bg);
+        }
+
+        header.g-header {
+            width: 100%; max-width: 720px; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+            padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left));
+            flex-shrink: 0;
+        }
+        .g-left { display: flex; align-items: center; gap: 6px; }
+        .g-header .back-btn { padding: 6px 10px; font-size: 0.7rem; min-height: 36px; display: inline-flex; align-items: center; white-space: nowrap; }
+        .g-title {
+            margin: 0; font-family: 'Orbitron', sans-serif; font-size: clamp(0.84rem, 3.2vw, 1.05rem);
+            font-weight: 900; letter-spacing: 1.4px; color: #c084fc;
+            text-shadow: 0 0 12px rgba(168, 85, 247, 0.45);
+        }
+        .g-actions { display: flex; align-items: center; gap: 4px; }
+        .g-icon-btn {
+            width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--g-border);
+            background: var(--g-panel); color: #d8b4fe; display: inline-flex; align-items: center; justify-content: center;
+            cursor: pointer; padding: 0;
+        }
+        .g-icon-btn:active { transform: scale(0.92); }
+        .g-icon-btn[aria-pressed="false"] { color: #7d91a8; border-color: rgba(255,255,255,0.18); }
+        .g-icon-btn .material-symbols-outlined { font-size: 1.15rem; }
+
+        .g-toolbar {
+            width: 100%; max-width: 720px; display: flex; align-items: center; justify-content: space-between;
+            flex-wrap: wrap; gap: 6px;
+            padding: 0 max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left));
+            flex-shrink: 0;
+        }
+        .g-select {
+            background: var(--g-panel); color: #e6f6ff; border: 1px solid var(--g-border);
+            border-radius: 999px; padding: 6px 10px; font-family: 'Orbitron', sans-serif;
+            font-size: 0.65rem; font-weight: 700; cursor: pointer;
+        }
+        .g-hud { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .g-stat {
+            display: inline-flex; align-items: center; gap: 4px; padding: 4px 9px; border-radius: 999px;
+            background: var(--g-panel); border: 1px solid rgba(255,255,255,0.14);
+            font-family: 'Orbitron', sans-serif; font-size: 0.65rem; font-weight: 700; color: var(--g-muted);
+        }
+        .g-stat strong { color: #fff; }
+        .g-stat.ok { border-color: rgba(0,255,157,0.55); color: var(--g-green); }
+        .g-stat.ok strong { color: var(--g-green); }
+
+        main.g-stage {
+            flex: 1; width: 100%; max-width: 720px; min-height: 0;
+            padding: 4px max(10px, env(safe-area-inset-right));
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+        }
+
+        .g-board-shell {
+            width: min(calc(100vw - 20px), calc(100dvh - 210px), 520px);
+            aspect-ratio: 1 / 1;
+            border-radius: 16px;
+            border: 1px solid rgba(168, 85, 247, 0.38);
+            background: rgba(6, 9, 26, 0.96);
+            box-shadow: 0 14px 40px rgba(0,0,0,0.6), inset 0 0 36px rgba(168, 85, 247, 0.08);
+            overflow: hidden;
+            position: relative;
+        }
+
+        canvas#boardCanvas {
+            width: 100%; height: 100%; display: block;
+            touch-action: none; -webkit-user-select: none; user-select: none;
+            cursor: pointer;
+        }
+
+        footer.g-controls {
+            width: 100%; max-width: 720px; display: flex; align-items: center; justify-content: center;
+            flex-wrap: wrap; gap: 8px;
+            padding: 6px max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+            flex-shrink: 0;
+        }
+        .g-btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+            min-height: 40px; padding: 0 12px; border-radius: 999px;
+            border: 1px solid var(--g-border); background: var(--g-panel);
+            color: #e6f6ff; font-family: 'Orbitron', sans-serif; font-size: 0.65rem;
+            font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; cursor: pointer;
+        }
+        .g-btn:active { transform: scale(0.95); }
+        .g-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .g-btn .material-symbols-outlined { font-size: 1rem; }
+        .g-btn.gold { border-color: rgba(255, 230, 0, 0.55); color: var(--g-gold); }
+        .g-btn.primary { background: #a855f7; color: #fff; border-color: #c084fc; }
+
+        @media (pointer: coarse) {
+            .g-icon-btn, .g-btn, .g-select, .g-header .back-btn { min-height: 44px; min-width: 44px; }
+        }
+        @media (max-width: 360px) {
+            .g-btn { padding: 0 9px; font-size: 0.6rem; }
+        }
+
+        dialog.g-dialog {
+            margin: auto; width: min(92vw, 400px); max-height: 85dvh; overflow-y: auto;
+            background: rgba(8, 12, 30, 0.97); color: #e6f6ff;
+            border: 1px solid rgba(168, 85, 247, 0.5); border-radius: 18px; padding: 18px 20px;
+            box-shadow: 0 24px 60px rgba(0,0,0,0.8);
+        }
+        dialog.g-dialog:modal { overscroll-behavior: contain; }
+        dialog.g-dialog::backdrop { background: rgba(2,4,12,0.72); overflow: hidden; overscroll-behavior: contain; }
+        .g-dialog h1 { margin: 0 0 10px; font-family: 'Orbitron', sans-serif; font-size: 1.06rem; color: #c084fc; }
+        .g-dialog.win h1 { color: var(--g-green); }
+        .g-dialog p, .g-dialog li { font-size: 0.86rem; line-height: 1.5; color: #c9def0; }
+        .g-dialog ul { padding-left: 18px; margin: 8px 0 14px; }
+        .g-dialog-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 16px; }
+        .g-stat-box { background: rgba(0,255,157,0.06); border: 1px solid rgba(0,255,157,0.22); border-radius: 12px; padding: 10px 6px; text-align: center; }
+        .g-stat-box .big { display: block; font-family: 'Orbitron', sans-serif; font-size: 1.12rem; font-weight: 900; color: var(--g-green); }
+        .g-stat-box .lbl { display: block; margin-top: 2px; font-size: 0.64rem; color: var(--g-muted); text-transform: uppercase; }
+        .g-dialog-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+    </style>
+</head>
+
+<body>
+    <div class="scanlines" aria-hidden="true"></div>
+
+    <header class="g-header">
+        <div class="g-left">
+            <a href="../index.html" class="back-btn">&larr; HUB</a>
+            <h1 class="g-title">GALAXIES</h1>
+        </div>
+        <div class="g-actions">
+            <button type="button" id="btnHelp" class="g-icon-btn" aria-label="How to play Galaxies">
+                <span class="material-symbols-outlined" aria-hidden="true">help</span>
+            </button>
+            <button type="button" id="btnSound" class="g-icon-btn" aria-label="Toggle sound" aria-pressed="true">
+                <span class="material-symbols-outlined" aria-hidden="true" id="soundIcon">volume_up</span>
+            </button>
+            <button type="button" id="btnNewTop" class="g-icon-btn" aria-label="New galaxy puzzle">
+                <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
+            </button>
+        </div>
+    </header>
+
+    <div class="g-toolbar">
+        <label for="modeSelect" class="visually-hidden">Difficulty</label>
+        <select id="modeSelect" class="g-select">
+            <option value="easy" selected>Easy (5×5)</option>
+            <option value="medium">Medium (7×7)</option>
+            <option value="hard">Hard (9×9)</option>
+            <option value="large">Zen Large (10×10)</option>
+        </select>
+        <div class="g-hud">
+            <span class="g-stat" id="validStat">ALIGNED <strong id="validVal">0 / 0</strong></span>
+            <span class="g-stat">SOLVED <strong id="solvedVal">0</strong></span>
+        </div>
+    </div>
+
+    <main class="g-stage">
+        <div class="g-board-shell" id="boardShell">
+            <canvas id="boardCanvas" tabindex="0" aria-label="Galaxies symmetric partition grid. Tap or drag internal grid edges to toggle walls, or use arrow keys and Space."></canvas>
+        </div>
+    </main>
+
+    <footer class="g-controls">
+        <button type="button" id="btnUndo" class="g-btn" disabled>
+            <span class="material-symbols-outlined" aria-hidden="true">undo</span>
+            <span>Undo</span>
+        </button>
+        <button type="button" id="btnHint" class="g-btn gold">
+            <span class="material-symbols-outlined" aria-hidden="true">tips_and_updates</span>
+            <span>Hint</span>
+        </button>
+        <button type="button" id="btnClear" class="g-btn">
+            <span class="material-symbols-outlined" aria-hidden="true">layers_clear</span>
+            <span>Clear</span>
+        </button>
+        <button type="button" id="btnNew" class="g-btn primary">
+            <span class="material-symbols-outlined" aria-hidden="true">shuffle</span>
+            <span>New</span>
+        </button>
+    </footer>
+
+    <div class="visually-hidden" id="liveAnnounce" aria-live="polite"></div>
+
+    <dialog id="helpDialog" class="g-dialog" closedby="any" aria-labelledby="helpTitle">
+        <h1 id="helpTitle">How to Play Galaxies</h1>
+        <p>Divide the grid into glowing 180° rotationally symmetric regions — one galaxy around each star dot.</p>
+        <ul>
+            <li><strong>Tap or drag</strong> along internal grid lines to paint or erase neon walls.</li>
+            <li>A region lights up softly with a <strong>nebula tint</strong> (and its dot glows emerald) when it holds <strong>one dot</strong> and looks identical flipped 180° around that dot.</li>
+            <li><strong>Keyboard:</strong> Arrow keys move between internal edges, <code>Space</code>/<code>Enter</code> toggles the edge, <code>Z</code> undoes, <code>H</code> fixes one edge.</li>
+        </ul>
+        <form method="dialog" class="g-dialog-actions">
+            <button type="submit" class="g-btn primary" autofocus>Align Stars</button>
+        </form>
+    </dialog>
+
+    <dialog id="winDialog" class="g-dialog win" closedby="any" aria-labelledby="winTitle">
+        <h1 id="winTitle">Constellation Aligned!</h1>
+        <p id="winSub">Every galaxy radiates in 180° rotational symmetry.</p>
+        <div class="g-dialog-stats">
+            <div class="g-stat-box">
+                <span class="big" id="winDots">0</span>
+                <span class="lbl">Galaxies</span>
+            </div>
+            <div class="g-stat-box">
+                <span class="big" id="winGrid">5×5</span>
+                <span class="lbl">Grid</span>
+            </div>
+            <div class="g-stat-box">
+                <span class="big" id="winXp">+0</span>
+                <span class="lbl">XP</span>
+            </div>
+        </div>
+        <div class="g-dialog-actions">
+            <form method="dialog"><button type="submit" class="g-btn">Admire</button></form>
+            <button type="button" id="btnNextWin" class="g-btn primary" autofocus>Next Sky</button>
+        </div>
+    </dialog>
+
+    <script>
+        (() => {
+            const MODES = {
+                easy: { size: 5, xp: 40 },
+                medium: { size: 7, xp: 65 },
+                hard: { size: 9, xp: 90 },
+                large: { size: 10, xp: 110 }
+            };
+            const NEBULA = [
+                'rgba(0, 243, 255, 0.16)',
+                'rgba(168, 85, 247, 0.18)',
+                'rgba(0, 255, 157, 0.15)',
+                'rgba(255, 230, 0, 0.14)',
+                'rgba(255, 42, 224, 0.15)',
+                'rgba(56, 189, 248, 0.17)'
+            ];
+            const STATS_KEY = 'neuro_hub_galaxies_v1';
+            let stats = { solved: 0 };
+            try { const s = localStorage.getItem(STATS_KEY); if (s) stats = { ...stats, ...JSON.parse(s) }; } catch {}
+
+            const canvas = document.getElementById('boardCanvas');
+            const ctx = canvas.getContext('2d');
+            const shell = document.getElementById('boardShell');
+            const modeSelect = document.getElementById('modeSelect');
+            const validStat = document.getElementById('validStat');
+            const validVal = document.getElementById('validVal');
+            const solvedVal = document.getElementById('solvedVal');
+            const btnUndo = document.getElementById('btnUndo');
+            const btnHint = document.getElementById('btnHint');
+            const btnClear = document.getElementById('btnClear');
+            const btnNew = document.getElementById('btnNew');
+            const btnNewTop = document.getElementById('btnNewTop');
+            const btnHelp = document.getElementById('btnHelp');
+            const btnSound = document.getElementById('btnSound');
+            const soundIcon = document.getElementById('soundIcon');
+            const helpDialog = document.getElementById('helpDialog');
+            const winDialog = document.getElementById('winDialog');
+            const btnNextWin = document.getElementById('btnNextWin');
+            const liveAnnounce = document.getElementById('liveAnnounce');
+
+            [helpDialog, winDialog].forEach(d => window.attachDialogLightDismiss?.(d));
+
+            const announce = (msg) => {
+                liveAnnounce.textContent = '';
+                requestAnimationFrame(() => { liveAnnounce.textContent = msg; });
+            };
+
+            const playTone = (freq, dur = 0.08, type = 'sine', vol = 0.055, delay = 0) => {
+                if (!window.GameSettings?.get().sound) return;
+                const ac = window.NeuroAudio?.getContext();
+                if (!ac) return;
+                const t = ac.currentTime + delay;
+                const osc = ac.createOscillator();
+                const g = ac.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, t);
+                g.gain.setValueAtTime(0.0001, t);
+                g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+                g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+                osc.connect(g);
+                g.connect(ac.destination);
+                osc.start(t);
+                osc.stop(t + dur + 0.02);
+            };
+
+            let mode = 'easy';
+            let N = 5;
+            // Walls:
+            // hWalls[r * N + c]: horizontal wall between (r, c) and (r+1, c), for r in 0..N-2, c in 0..N-1
+            // vWalls[r * (N-1) + c]: vertical wall between (r, c) and (r, c+1), for r in 0..N-1, c in 0..N-2
+            let hWalls = new Uint8Array(0);
+            let vWalls = new Uint8Array(0);
+            let solutionH = new Uint8Array(0);
+            let solutionV = new Uint8Array(0);
+            let dots = [];          // [{ id, dr, dc, seeds: [[r,c], ...] }] in 2x integer coords
+            let regionId = [];      // N*N -> region index
+            let regionInfo = [];    // [{ cells, valid, dotIdx }]
+            let validDotSet = new Set();
+            let validRegions = 0;
+            let totalRegions = 0;
+            let solved = false;
+            let undoStack = [];
+            let flashEdge = null;   // { kind:'h'|'v', r, c, life }
+            let kbEdge = { kind: 'h', r: 0, c: 0 };
+            let usingKb = false;
+            let dragState = null;   // { pointerId, paintVal, visited: Set }
+            let W = 380, H = 380, pad = 16, cellSz = 60, dpr = 1, lastTs = 0, dirty = true;
+
+            const hIdx = (r, c) => r * N + c;
+            const vIdx = (r, c) => r * (N - 1) + c;
+
+            // Guaranteed-solvable symmetric growth generator using 2x integer coords
+            function generatePuzzle(size) {
+                N = size;
+                const owner = Array.from({ length: N }, () => new Int16Array(N).fill(-1));
+                const gals = [];
+
+                const inB = (r, c) => r >= 0 && r < N && c >= 0 && c < N;
+                const twinOf = (r, c, dr, dc) => [dr - 1 - r, dc - 1 - c];
+
+                const trySeedAt = (r, c) => {
+                    const opts = [];
+                    if (inB(r + 1, c + 1) && owner[r][c + 1] < 0 && owner[r + 1][c] < 0 && owner[r + 1][c + 1] < 0) {
+                        opts.push({ dr: 2 * r + 2, dc: 2 * c + 2, cells: [[r, c], [r, c + 1], [r + 1, c], [r + 1, c + 1]], w: 4 });
+                    }
+                    if (inB(r, c + 1) && owner[r][c + 1] < 0) {
+                        opts.push({ dr: 2 * r + 1, dc: 2 * c + 2, cells: [[r, c], [r, c + 1]], w: 4 });
+                    }
+                    if (inB(r + 1, c) && owner[r + 1][c] < 0) {
+                        opts.push({ dr: 2 * r + 2, dc: 2 * c + 1, cells: [[r, c], [r + 1, c]], w: 4 });
+                    }
+                    opts.push({ dr: 2 * r + 1, dc: 2 * c + 1, cells: [[r, c]], w: 2 });
+
+                    const totalW = opts.reduce((s, o) => s + o.w, 0);
+                    let pick = Math.random() * totalW;
+                    let chosen = opts[opts.length - 1];
+                    for (const o of opts) {
+                        pick -= o.w;
+                        if (pick <= 0) { chosen = o; break; }
+                    }
+                    const id = gals.length;
+                    const g = { id, dr: chosen.dr, dc: chosen.dc, cells: [], seeds: chosen.cells.map(p => [p[0], p[1]]), cap: 6 + Math.floor(Math.random() * 8) };
+                    for (const [cr, cc] of chosen.cells) {
+                        owner[cr][cc] = id;
+                        g.cells.push([cr, cc]);
+                    }
+                    gals.push(g);
+                };
+
+                const tryGrow = (g) => {
+                    if (g.cells.length >= g.cap) return false;
+                    const cands = [];
+                    const seen = new Set();
+                    for (const [cr, cc] of g.cells) {
+                        const nbrs = [[cr - 1, cc], [cr + 1, cc], [cr, cc - 1], [cr, cc + 1]];
+                        for (const [nr, nc] of nbrs) {
+                            if (!inB(nr, nc) || owner[nr][nc] >= 0) continue;
+                            const [tr, tc] = twinOf(nr, nc, g.dr, g.dc);
+                            if (!inB(tr, tc) || owner[tr][tc] >= 0) continue;
+                            if (tr === nr && tc === nc) continue;
+                            const k = `${nr},${nc}`;
+                            if (!seen.has(k)) { seen.add(k); cands.push([nr, nc, tr, tc]); }
+                        }
+                    }
+                    if (!cands.length) return false;
+                    const [nr, nc, tr, tc] = cands[Math.floor(Math.random() * cands.length)];
+                    owner[nr][nc] = g.id;
+                    owner[tr][tc] = g.id;
+                    g.cells.push([nr, nc], [tr, tc]);
+                    return true;
+                };
+
+                // Initial scattered seeds
+                const unassigned = () => {
+                    const list = [];
+                    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (owner[r][c] < 0) list.push([r, c]);
+                    return list;
+                };
+
+                const initSeeds = Math.max(3, Math.floor((N * N) / 7));
+                for (let i = 0; i < initSeeds; i++) {
+                    const rem = unassigned();
+                    if (!rem.length) break;
+                    const [r, c] = rem[Math.floor(Math.random() * rem.length)];
+                    trySeedAt(r, c);
+                }
+
+                // Grow round-robin, seeding new galaxies whenever leftover cells cannot grow
+                while (true) {
+                    let grew = false;
+                    const order = gals.map((_, i) => i).sort(() => Math.random() - 0.5);
+                    for (const gi of order) {
+                        if (tryGrow(gals[gi])) grew = true;
+                    }
+                    if (!grew) {
+                        const rem = unassigned();
+                        if (!rem.length) break;
+                        const [r, c] = rem[Math.floor(Math.random() * rem.length)];
+                        trySeedAt(r, c);
+                    }
+                }
+
+                // Merge adjacent 1-cell singletons into clean 2-cell galaxies
+                const alive = new Set(gals.map(g => g.id));
+                for (const g of gals) {
+                    if (!alive.has(g.id) || g.cells.length !== 1) continue;
+                    const [r, c] = g.cells[0];
+                    const nbrs = [[r, c + 1], [r + 1, c], [r, c - 1], [r - 1, c]];
+                    for (const [nr, nc] of nbrs) {
+                        if (!inB(nr, nc)) continue;
+                        const oid = owner[nr][nc];
+                        if (oid !== g.id && alive.has(oid) && gals[oid].cells.length === 1) {
+                            g.cells.push([nr, nc]);
+                            g.seeds = [[r, c], [nr, nc]];
+                            g.dr = r + nr + 1;
+                            g.dc = c + nc + 1;
+                            owner[nr][nc] = g.id;
+                            alive.delete(oid);
+                            break;
+                        }
+                    }
+                }
+
+                dots = [];
+                for (const g of gals) {
+                    if (!alive.has(g.id)) continue;
+                    dots.push({ id: dots.length, dr: g.dr, dc: g.dc, seeds: g.seeds });
+                }
+
+                // Record solution walls
+                solutionH = new Uint8Array((N - 1) * N);
+                solutionV = new Uint8Array(N * (N - 1));
+                for (let r = 0; r < N - 1; r++) {
+                    for (let c = 0; c < N; c++) {
+                        if (owner[r][c] !== owner[r + 1][c]) solutionH[hIdx(r, c)] = 1;
+                    }
+                }
+                for (let r = 0; r < N; r++) {
+                    for (let c = 0; c < N - 1; c++) {
+                        if (owner[r][c] !== owner[r][c + 1]) solutionV[vIdx(r, c)] = 1;
+                    }
+                }
+
+                hWalls = new Uint8Array((N - 1) * N);
+                vWalls = new Uint8Array(N * (N - 1));
+                undoStack = [];
+                solved = false;
+                flashEdge = null;
+                kbEdge = { kind: 'h', r: 0, c: 0 };
+                validateRegions();
+                if (winDialog.open) winDialog.close();
+                updateHUD();
+                dirty = true;
+            }
+
+            function validateRegions() {
+                regionId = new Int16Array(N * N).fill(-1);
+                regionInfo = [];
+                validDotSet = new Set();
+                let rid = 0;
+
+                for (let r = 0; r < N; r++) {
+                    for (let c = 0; c < N; c++) {
+                        const cellI = r * N + c;
+                        if (regionId[cellI] >= 0) continue;
+                        const cells = [];
+                        const cellSet = new Set();
+                        const stack = [[r, c]];
+                        regionId[cellI] = rid;
+                        while (stack.length) {
+                            const [cr, cc] = stack.pop();
+                            cells.push([cr, cc]);
+                            cellSet.add(`${cr},${cc}`);
+                            // Up
+                            if (cr > 0 && !hWalls[hIdx(cr - 1, cc)] && regionId[(cr - 1) * N + cc] < 0) {
+                                regionId[(cr - 1) * N + cc] = rid; stack.push([cr - 1, cc]);
+                            }
+                            // Down
+                            if (cr < N - 1 && !hWalls[hIdx(cr, cc)] && regionId[(cr + 1) * N + cc] < 0) {
+                                regionId[(cr + 1) * N + cc] = rid; stack.push([cr + 1, cc]);
+                            }
+                            // Left
+                            if (cc > 0 && !vWalls[vIdx(cr, cc - 1)] && regionId[cr * N + (cc - 1)] < 0) {
+                                regionId[cr * N + (cc - 1)] = rid; stack.push([cr, cc - 1]);
+                            }
+                            // Right
+                            if (cc < N - 1 && !vWalls[vIdx(cr, cc)] && regionId[cr * N + (cc + 1)] < 0) {
+                                regionId[cr * N + (cc + 1)] = rid; stack.push([cr, cc + 1]);
+                            }
+                        }
+
+                        // Find dots that touch this region
+                        let dotCount = 0;
+                        let matchedDot = null;
+                        let dotBisected = false;
+                        for (const d of dots) {
+                            let inCount = 0;
+                            for (const [sr, sc] of d.seeds) {
+                                if (regionId[sr * N + sc] === rid) inCount++;
+                            }
+                            if (inCount > 0) {
+                                dotCount++;
+                                matchedDot = d;
+                                if (inCount !== d.seeds.length) dotBisected = true;
+                            }
+                        }
+
+                        let valid = false;
+                        if (dotCount === 1 && !dotBisected && matchedDot) {
+                            valid = true;
+                            for (const [cr, cc] of cells) {
+                                const tr = matchedDot.dr - 1 - cr;
+                                const tc = matchedDot.dc - 1 - cc;
+                                if (!cellSet.has(`${tr},${tc}`)) { valid = false; break; }
+                            }
+                        }
+                        if (valid && matchedDot) validDotSet.add(matchedDot.id);
+                        regionInfo.push({ cells, valid, dotIdx: matchedDot ? matchedDot.id : -1 });
+                        rid++;
+                    }
+                }
+
+                totalRegions = regionInfo.length;
+                validRegions = regionInfo.filter(r => r.valid).length;
+                dirty = true;
+                updateHUD();
+
+                if (!solved && totalRegions > 0 && validRegions === totalRegions && validDotSet.size === dots.length) {
+                    solved = true;
+                    stats.solved++;
+                    try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch {}
+                    const xp = MODES[mode].xp;
+                    window.GlobalScore?.add(xp);
+                    window.GameSettings?.vibrate([25, 25, 45]);
+                    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.24, 'triangle', 0.075, i * 0.07));
+                    document.getElementById('winDots').textContent = dots.length;
+                    document.getElementById('winGrid').textContent = `${N}×${N}`;
+                    document.getElementById('winXp').textContent = `+${xp}`;
+                    updateHUD();
+                    announce(`All ${dots.length} galaxies aligned!`);
+                    setTimeout(() => { if (solved && !winDialog.open) winDialog.showModal(); }, 280);
+                }
+            }
+
+            function pushUndo() {
+                undoStack.push({ h: new Uint8Array(hWalls), v: new Uint8Array(vWalls) });
+                if (undoStack.length > 80) undoStack.shift();
+            }
+
+            function setEdge(kind, r, c, val) {
+                if (kind === 'h') {
+                    if (r < 0 || r >= N - 1 || c < 0 || c >= N) return false;
+                    const i = hIdx(r, c);
+                    if (hWalls[i] === val) return false;
+                    hWalls[i] = val;
+                } else {
+                    if (r < 0 || r >= N || c < 0 || c >= N - 1) return false;
+                    const i = vIdx(r, c);
+                    if (vWalls[i] === val) return false;
+                    vWalls[i] = val;
+                }
+                return true;
+            }
+
+            function getEdge(kind, r, c) {
+                return kind === 'h' ? hWalls[hIdx(r, c)] : vWalls[vIdx(r, c)];
+            }
+
+            function useHint() {
+                if (solved) return;
+                const diffs = [];
+                for (let r = 0; r < N - 1; r++) for (let c = 0; c < N; c++) {
+                    if (hWalls[hIdx(r, c)] !== solutionH[hIdx(r, c)]) diffs.push({ kind: 'h', r, c, val: solutionH[hIdx(r, c)] });
+                }
+                for (let r = 0; r < N; r++) for (let c = 0; c < N - 1; c++) {
+                    if (vWalls[vIdx(r, c)] !== solutionV[vIdx(r, c)]) diffs.push({ kind: 'v', r, c, val: solutionV[vIdx(r, c)] });
+                }
+                if (!diffs.length) return;
+                const pick = diffs[Math.floor(Math.random() * diffs.length)];
+                pushUndo();
+                setEdge(pick.kind, pick.r, pick.c, pick.val);
+                flashEdge = { kind: pick.kind, r: pick.r, c: pick.c, life: 1.0 };
+                playTone(640, 0.12, 'triangle', 0.06);
+                validateRegions();
+            }
+
+            function undoMove() {
+                if (!undoStack.length) return;
+                const prev = undoStack.pop();
+                hWalls = prev.h;
+                vWalls = prev.v;
+                solved = false;
+                validateRegions();
+                playTone(280, 0.06, 'sine', 0.04);
+            }
+
+            function clearWalls() {
+                if (!hWalls.some(Boolean) && !vWalls.some(Boolean)) return;
+                pushUndo();
+                hWalls.fill(0);
+                vWalls.fill(0);
+                solved = false;
+                validateRegions();
+                playTone(220, 0.07, 'sine', 0.04);
+            }
+
+            function updateHUD() {
+                validVal.textContent = `${validDotSet.size} / ${dots.length}`;
+                validStat.classList.toggle('ok', validDotSet.size === dots.length && dots.length > 0);
+                solvedVal.textContent = stats.solved;
+                btnUndo.disabled = undoStack.length === 0;
+                btnHint.disabled = solved;
+            }
+
+            function hitTestEdge(px, py) {
+                const gx = (px - pad) / cellSz;
+                const gy = (py - pad) / cellSz;
+                if (gx < -0.25 || gx > N + 0.25 || gy < -0.25 || gy > N + 0.25) return null;
+
+                const threshold = Math.max(0.22, 14 / Math.max(1, cellSz));
+                let best = null, bestDist = threshold;
+
+                // Horizontal internal edges (r = 0..N-2, y = r+1)
+                const cH = Math.max(0, Math.min(N - 1, Math.floor(gx)));
+                for (let r = 0; r < N - 1; r++) {
+                    const dy = Math.abs(gy - (r + 1));
+                    if (dy < bestDist && gx >= cH + 0.05 && gx <= cH + 0.95) {
+                        bestDist = dy;
+                        best = { kind: 'h', r, c: cH };
+                    }
+                }
+                // Vertical internal edges (c = 0..N-2, x = c+1)
+                const rV = Math.max(0, Math.min(N - 1, Math.floor(gy)));
+                for (let c = 0; c < N - 1; c++) {
+                    const dx = Math.abs(gx - (c + 1));
+                    if (dx < bestDist && gy >= rV + 0.05 && gy <= rV + 0.95) {
+                        bestDist = dx;
+                        best = { kind: 'v', r: rV, c };
+                    }
+                }
+                return best;
+            }
+
+            canvas.addEventListener('pointerdown', (e) => {
+                if (solved || (e.pointerType === 'mouse' && e.button !== 0)) return;
+                usingKb = false;
+                const rect = canvas.getBoundingClientRect();
+                const edge = hitTestEdge(e.clientX - rect.left, e.clientY - rect.top);
+                if (!edge) return;
+                e.preventDefault();
+                pushUndo();
+                const paintVal = getEdge(edge.kind, edge.r, edge.c) ? 0 : 1;
+                dragState = { pointerId: e.pointerId, paintVal, visited: new Set([`${edge.kind}:${edge.r},${edge.c}`]) };
+                try { canvas.setPointerCapture(e.pointerId); } catch {}
+                if (setEdge(edge.kind, edge.r, edge.c, paintVal)) {
+                    playTone(paintVal ? 440 : 280, 0.05, 'sine', 0.04);
+                    window.GameSettings?.vibrate(6);
+                    validateRegions();
+                }
+            });
+
+            canvas.addEventListener('pointermove', (e) => {
+                if (!dragState || e.pointerId !== dragState.pointerId) return;
+                const rect = canvas.getBoundingClientRect();
+                const edge = hitTestEdge(e.clientX - rect.left, e.clientY - rect.top);
+                if (!edge) return;
+                const ek = `${edge.kind}:${edge.r},${edge.c}`;
+                if (dragState.visited.has(ek)) return;
+                dragState.visited.add(ek);
+                if (setEdge(edge.kind, edge.r, edge.c, dragState.paintVal)) {
+                    playTone(dragState.paintVal ? 440 : 280, 0.04, 'sine', 0.03);
+                    validateRegions();
+                }
+            });
+
+            const endDrag = () => { dragState = null; };
+            canvas.addEventListener('pointerup', endDrag);
+            canvas.addEventListener('lostpointercapture', endDrag);
+            canvas.addEventListener('pointercancel', endDrag);
+
+            window.addEventListener('keydown', (e) => {
+                if (helpDialog.open || winDialog.open) return;
+                if (e.key === 'z' || e.key === 'Z') { e.preventDefault(); undoMove(); return; }
+                if (e.key === 'h' || e.key === 'H') { e.preventDefault(); useHint(); return; }
+                if (document.activeElement !== canvas) return;
+                if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) {
+                    e.preventDefault();
+                    usingKb = true;
+                    if (e.key === 'ArrowUp') { kbEdge.kind = 'h'; kbEdge.r = Math.max(0, kbEdge.r - 1); kbEdge.c = Math.min(N - 1, kbEdge.c); }
+                    if (e.key === 'ArrowDown') { kbEdge.kind = 'h'; kbEdge.r = Math.min(N - 2, kbEdge.r + 1); kbEdge.c = Math.min(N - 1, kbEdge.c); }
+                    if (e.key === 'ArrowLeft') { kbEdge.kind = 'v'; kbEdge.c = Math.max(0, kbEdge.c - 1); kbEdge.r = Math.min(N - 1, kbEdge.r); }
+                    if (e.key === 'ArrowRight') { kbEdge.kind = 'v'; kbEdge.c = Math.min(N - 2, kbEdge.c + 1); kbEdge.r = Math.min(N - 1, kbEdge.r); }
+                    dirty = true;
+                } else if (e.key === ' ' || e.key === 'Enter') {
+                    e.preventDefault();
+                    pushUndo();
+                    const nv = getEdge(kbEdge.kind, kbEdge.r, kbEdge.c) ? 0 : 1;
+                    setEdge(kbEdge.kind, kbEdge.r, kbEdge.c, nv);
+                    validateRegions();
+                }
+            });
+
+            function resize() {
+                const rect = shell.getBoundingClientRect();
+                W = Math.max(200, Math.floor(rect.width));
+                H = Math.max(200, Math.floor(rect.height));
+                dpr = Math.min(window.devicePixelRatio || 1, 2);
+                canvas.width = Math.round(W * dpr);
+                canvas.height = Math.round(H * dpr);
+                pad = Math.max(14, Math.floor(Math.min(W, H) * 0.045));
+                cellSz = (Math.min(W, H) - pad * 2) / N;
+                pad = (Math.min(W, H) - cellSz * N) / 2;
+                dirty = true;
+            }
+            window.addEventListener('resize', resize);
+
+            function draw(ts) {
+                if (document.hidden) { lastTs = 0; requestAnimationFrame(draw); return; }
+                if (!lastTs) lastTs = ts;
+                const dt = Math.min(2.5, Math.max(0.25, (ts - lastTs) / 16.667));
+                lastTs = ts;
+
+                if (flashEdge) {
+                    flashEdge.life -= 0.025 * dt;
+                    if (flashEdge.life <= 0) flashEdge = null;
+                    dirty = true;
+                }
+                if (!dirty) { requestAnimationFrame(draw); return; }
+                dirty = false;
+
+                ctx.save();
+                ctx.scale(dpr, dpr);
+                ctx.clearRect(0, 0, W, H);
+
+                const boardPx = cellSz * N;
+
+                // Region shading for valid symmetric galaxies
+                for (let r = 0; r < N; r++) {
+                    for (let c = 0; c < N; c++) {
+                        const rid = regionId[r * N + c];
+                        const info = regionInfo[rid];
+                        if (info && info.valid) {
+                            ctx.fillStyle = NEBULA[info.dotIdx % NEBULA.length];
+                            ctx.fillRect(pad + c * cellSz, pad + r * cellSz, cellSz, cellSz);
+                        }
+                    }
+                }
+
+                // Subtle grid lines
+                ctx.strokeStyle = 'rgba(168, 85, 247, 0.22)';
+                ctx.lineWidth = 1;
+                for (let i = 1; i < N; i++) {
+                    ctx.beginPath();
+                    ctx.moveTo(pad, pad + i * cellSz);
+                    ctx.lineTo(pad + boardPx, pad + i * cellSz);
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.moveTo(pad + i * cellSz, pad);
+                    ctx.lineTo(pad + i * cellSz, pad + boardPx);
+                    ctx.stroke();
+                }
+
+                // Player neon walls
+                ctx.lineCap = 'round';
+                const drawWall = (x1, y1, x2, y2, col) => {
+                    ctx.strokeStyle = col;
+                    ctx.globalAlpha = 0.28;
+                    ctx.lineWidth = 8;
+                    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+                    ctx.globalAlpha = 1;
+                    ctx.lineWidth = 3.6;
+                    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+                };
+                const wallColor = solved ? '#00ff9d' : '#00f3ff';
+                for (let r = 0; r < N - 1; r++) for (let c = 0; c < N; c++) {
+                    if (hWalls[hIdx(r, c)]) {
+                        drawWall(pad + c * cellSz, pad + (r + 1) * cellSz, pad + (c + 1) * cellSz, pad + (r + 1) * cellSz, wallColor);
+                    }
+                }
+                for (let r = 0; r < N; r++) for (let c = 0; c < N - 1; c++) {
+                    if (vWalls[vIdx(r, c)]) {
+                        drawWall(pad + (c + 1) * cellSz, pad + r * cellSz, pad + (c + 1) * cellSz, pad + (r + 1) * cellSz, wallColor);
+                    }
+                }
+
+                // Hint flash
+                if (flashEdge) {
+                    ctx.strokeStyle = `rgba(255, 230, 0, ${flashEdge.life})`;
+                    ctx.lineWidth = 6;
+                    ctx.beginPath();
+                    if (flashEdge.kind === 'h') {
+                        ctx.moveTo(pad + flashEdge.c * cellSz, pad + (flashEdge.r + 1) * cellSz);
+                        ctx.lineTo(pad + (flashEdge.c + 1) * cellSz, pad + (flashEdge.r + 1) * cellSz);
+                    } else {
+                        ctx.moveTo(pad + (flashEdge.c + 1) * cellSz, pad + flashEdge.r * cellSz);
+                        ctx.lineTo(pad + (flashEdge.c + 1) * cellSz, pad + (flashEdge.r + 1) * cellSz);
+                    }
+                    ctx.stroke();
+                }
+
+                // Outer frame
+                ctx.strokeStyle = solved ? '#00ff9d' : '#c084fc';
+                ctx.lineWidth = 3.2;
+                ctx.strokeRect(pad, pad, boardPx, boardPx);
+
+                // Galaxy star dots
+                const dotR = Math.max(4.5, Math.min(8, cellSz * 0.14));
+                for (const d of dots) {
+                    const cx = pad + (d.dc / 2) * cellSz;
+                    const cy = pad + (d.dr / 2) * cellSz;
+                    const ok = validDotSet.has(d.id);
+                    ctx.fillStyle = ok ? '#00ff9d' : '#ffe600';
+                    ctx.globalAlpha = 0.28;
+                    ctx.beginPath(); ctx.arc(cx, cy, dotR + 5, 0, Math.PI * 2); ctx.fill();
+                    ctx.globalAlpha = 1;
+
+                    ctx.fillStyle = ok ? '#00ff9d' : '#fff8d6';
+                    ctx.beginPath(); ctx.arc(cx, cy, dotR, 0, Math.PI * 2); ctx.fill();
+                    ctx.strokeStyle = ok ? '#033522' : '#5e4900';
+                    ctx.lineWidth = 1.6;
+                    ctx.stroke();
+                }
+
+                // Keyboard edge indicator
+                if (usingKb && !solved) {
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 3;
+                    ctx.setLineDash([4, 4]);
+                    ctx.beginPath();
+                    if (kbEdge.kind === 'h') {
+                        ctx.moveTo(pad + kbEdge.c * cellSz, pad + (kbEdge.r + 1) * cellSz);
+                        ctx.lineTo(pad + (kbEdge.c + 1) * cellSz, pad + (kbEdge.r + 1) * cellSz);
+                    } else {
+                        ctx.moveTo(pad + (kbEdge.c + 1) * cellSz, pad + kbEdge.r * cellSz);
+                        ctx.lineTo(pad + (kbEdge.c + 1) * cellSz, pad + (kbEdge.r + 1) * cellSz);
+                    }
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                }
+
+                ctx.restore();
+                requestAnimationFrame(draw);
+            }
+
+            btnUndo.addEventListener('click', undoMove);
+            btnHint.addEventListener('click', useHint);
+            btnClear.addEventListener('click', clearWalls);
+            btnNew.addEventListener('click', () => { generatePuzzle(MODES[mode].size); resize(); });
+            btnNewTop.addEventListener('click', () => { generatePuzzle(MODES[mode].size); resize(); });
+            btnNextWin.addEventListener('click', () => { winDialog.close(); generatePuzzle(MODES[mode].size); resize(); });
+            btnHelp.addEventListener('click', () => helpDialog.showModal());
+            modeSelect.addEventListener('change', () => { mode = modeSelect.value; generatePuzzle(MODES[mode].size); resize(); });
+
+            if (window.GameSettings) {
+                window.GameSettings.subscribe(s => {
+                    soundIcon.textContent = s.sound ? 'volume_up' : 'volume_off';
+                    btnSound.setAttribute('aria-pressed', String(s.sound));
+                });
+                btnSound.addEventListener('click', () => window.GameSettings.toggle('sound'));
+            }
+
+            window.__galaxiesDebug = () => ({
+                size: N,
+                dotCount: dots.length,
+                validRegions,
+                totalRegions,
+                solved,
+                solutionWallCount: solutionH.reduce((a, b) => a + b, 0) + solutionV.reduce((a, b) => a + b, 0),
+                applySolution() {
+                    hWalls = new Uint8Array(solutionH);
+                    vWalls = new Uint8Array(solutionV);
+                    validateRegions();
+                    return { validRegions, totalRegions, solved };
+                }
+            });
+
+            generatePuzzle(MODES[mode].size);
+            resize();
+            requestAnimationFrame(draw);
+        })();
+    </script>
+</body>
+
+</html>

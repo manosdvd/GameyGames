@@ -1,4 +1,4 @@
-const CACHE_NAME = 'neuro-hub-v12';
+const CACHE_NAME = 'neuro-hub-v13';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
@@ -35,7 +35,13 @@ const PRECACHE_ASSETS = [
   './orbpop/index.html',
   './prismdrop/index.html',
   './dontknowsquat/index.html',
-  './dontknowsquat/questions.js'
+  './dontknowsquat/questions.js',
+  './untangle/index.html',
+  './blackbox/index.html',
+  './ricochet/index.html',
+  './samegame/index.html',
+  './codebreaker/index.html',
+  './galaxies/index.html'
 ];
 
 self.addEventListener('install', event => {

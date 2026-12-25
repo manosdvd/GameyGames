@@ -907,6 +907,30 @@ window.DefinitionManager = {
     console.log('> Building You Don\'t Know Squat...');
     copyRecursiveWithLog(path.join(__dirname, 'dontknowsquat'), path.join(distDir, 'dontknowsquat'));
 
+    // 8t. Build Untangle (Static + Assets)
+    console.log('> Building Untangle...');
+    copyRecursiveWithLog(path.join(__dirname, 'untangle'), path.join(distDir, 'untangle'));
+
+    // 8u. Build Black Box (Static + Assets)
+    console.log('> Building Black Box...');
+    copyRecursiveWithLog(path.join(__dirname, 'blackbox'), path.join(distDir, 'blackbox'));
+
+    // 8v. Build Ricochet (Static + Assets)
+    console.log('> Building Ricochet...');
+    copyRecursiveWithLog(path.join(__dirname, 'ricochet'), path.join(distDir, 'ricochet'));
+
+    // 8w. Build SameGame (Static + Assets)
+    console.log('> Building SameGame...');
+    copyRecursiveWithLog(path.join(__dirname, 'samegame'), path.join(distDir, 'samegame'));
+
+    // 8x. Build Codebreaker (Static + Assets)
+    console.log('> Building Codebreaker...');
+    copyRecursiveWithLog(path.join(__dirname, 'codebreaker'), path.join(distDir, 'codebreaker'));
+
+    // 8y. Build Galaxies (Static + Assets)
+    console.log('> Building Galaxies...');
+    copyRecursiveWithLog(path.join(__dirname, 'galaxies'), path.join(distDir, 'galaxies'));
+
     // 9. Copy Shared Scripts/Assets
     console.log('> Copying Shared Assets...');
     copyRecursiveWithLog(path.join(__dirname, 'shared'), path.join(distDir, 'shared'));

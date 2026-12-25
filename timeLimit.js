@@ -113,6 +113,18 @@
         currentGame = 'prismdrop';
     } else if (path.includes('dontknowsquat')) {
         currentGame = 'dontknowsquat';
+    } else if (path.includes('untangle')) {
+        currentGame = 'untangle';
+    } else if (path.includes('blackbox')) {
+        currentGame = 'blackbox';
+    } else if (path.includes('ricochet')) {
+        currentGame = 'ricochet';
+    } else if (path.includes('samegame')) {
+        currentGame = 'samegame';
+    } else if (path.includes('codebreaker')) {
+        currentGame = 'codebreaker';
+    } else if (path.includes('galaxies')) {
+        currentGame = 'galaxies';
     }
 
     // Expose live usage snapshot for the Hub dashboard & Wellbeing dialog

@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta name="game-id" content="ricochet">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Ricochet | NEURO_HUB</title>
+    <link rel="icon" href="../icons/icon-192.png">
+    <script src="../shared/settings.js"></script>
+    <script src="../timeLimit.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;800;900&family=Roboto:wght@300;400;500;700&display=swap">
+    <link rel="stylesheet" href="../shared/theme.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0">
+    <style>
+        :root {
+            --r-bg: #03040e;
+            --r-panel: rgba(10, 14, 34, 0.9);
+            --r-border: rgba(0, 243, 255, 0.28);
+            --r-cyan: #00f3ff;
+            --r-magenta: #ff2ae0;
+            --r-gold: #ffe600;
+            --r-green: #00ff9d;
+            --r-muted: #9ab3cc;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            background: var(--r-bg);
+            color: #e6f6ff;
+            font-family: 'Roboto', system-ui, sans-serif;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background:
+                radial-gradient(circle at 20% 20%, rgba(0, 243, 255, 0.1) 0%, transparent 48%),
+                radial-gradient(circle at 80% 80%, rgba(255, 42, 224, 0.1) 0%, transparent 48%),
+                var(--r-bg);
+        }
+
+        header.r-header {
+            width: 100%;
+            max-width: 720px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 6px;
+            padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left));
+            flex-shrink: 0;
+        }
+        .r-left { display: flex; align-items: center; gap: 6px; }
+        .r-header .back-btn { padding: 6px 10px; font-size: 0.7rem; min-height: 36px; display: inline-flex; align-items: center; white-space: nowrap; }
+        .r-title {
+            margin: 0;
+            font-family: 'Orbitron', sans-serif;
+            font-size: clamp(0.84rem, 3.2vw, 1.05rem);
+            font-weight: 900;
+            letter-spacing: 1.4px;
+            color: var(--r-cyan);
+            text-shadow: 0 0 12px rgba(0, 243, 255, 0.35);
+        }
+        .r-actions { display: flex; align-items: center; gap: 4px; }
+        .r-icon-btn {
+            width: 36px; height: 36px; border-radius: 10px;
+            border: 1px solid var(--r-border); background: var(--r-panel);
+            color: var(--r-cyan); display: inline-flex; align-items: center; justify-content: center;
+            cursor: pointer; padding: 0;
+        }
+        .r-icon-btn:active { transform: scale(0.92); }
+        .r-icon-btn[aria-pressed="false"] { color: #7d91a8; border-color: rgba(255,255,255,0.18); }
+        .r-icon-btn .material-symbols-outlined { font-size: 1.15rem; }
+
+        .r-toolbar {
+            width: 100%; max-width: 720px;
+            display: flex; align-items: center; justify-content: space-between;
+            flex-wrap: wrap; gap: 6px;
+            padding: 0 max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left));
+            flex-shrink: 0;
+        }
+        .r-select {
+            background: var(--r-panel); color: #e6f6ff; border: 1px solid var(--r-border);
+            border-radius: 999px; padding: 6px 10px; font-family: 'Orbitron', sans-serif;
+            font-size: 0.66rem; font-weight: 700; cursor: pointer;
+        }
+        .r-hud { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .r-stat {
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 4px 9px; border-radius: 999px; background: var(--r-panel);
+            border: 1px solid rgba(255,255,255,0.14);
+            font-family: 'Orbitron', sans-serif; font-size: 0.66rem; font-weight: 700; color: var(--r-muted);
+        }
+        .r-stat strong { color: #fff; }
+        .r-stat.par strong { color: var(--r-gold); }
+
+        main.r-stage {
+            flex: 1;
+            width: 100%;
+            max-width: 720px;
+            min-height: 0;
+            padding: 0 max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left));
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .r-board-shell {
+            width: min(calc(100vw - 20px), calc(100dvh - 235px), 470px);
+            aspect-ratio: 1 / 1;
+            border-radius: 16px;
+            border: 1px solid rgba(0, 243, 255, 0.35);
+            background: rgba(5, 9, 24, 0.96);
+            box-shadow: 0 14px 40px rgba(0, 0, 0, 0.6), inset 0 0 32px rgba(0, 243, 255, 0.08);
+            overflow: hidden;
+            position: relative;
+        }
+
+        canvas#boardCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            touch-action: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        .r-puck-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .r-puck-bar[hidden] { display: none; }
+        .puck-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            min-height: 34px;
+            padding: 0 12px;
+            border-radius: 999px;
+            border: 1px solid rgba(255,255,255,0.2);
+            background: var(--r-panel);
+            color: #d6ecff;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 0.65rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .puck-chip.is-active[data-puck="0"] {
+            border-color: var(--r-cyan);
+            background: rgba(0, 243, 255, 0.16);
+            color: #fff;
+        }
+        .puck-chip.is-active[data-puck="1"] {
+            border-color: var(--r-magenta);
+            background: rgba(255, 42, 224, 0.16);
+            color: #fff;
+        }
+        .dot-swatch { width: 10px; height: 10px; border-radius: 50%; }
+
+        footer.r-controls {
+            width: 100%;
+            max-width: 720px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 6px max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+            flex-shrink: 0;
+        }
+
+        .r-dpad {
+            display: grid;
+            grid-template-columns: repeat(3, 44px);
+            grid-template-rows: repeat(2, 42px);
+            gap: 4px;
+        }
+        .d-btn {
+            border: 1px solid var(--r-border);
+            border-radius: 10px;
+            background: var(--r-panel);
+            color: var(--r-cyan);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            padding: 0;
+        }
+        .d-btn:active { transform: scale(0.92); background: rgba(0, 243, 255, 0.18); }
+        .d-up { grid-column: 2; grid-row: 1; }
+        .d-left { grid-column: 1; grid-row: 2; }
+        .d-down { grid-column: 2; grid-row: 2; }
+        .d-right { grid-column: 3; grid-row: 2; }
+
+        .r-btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            gap: 6px;
+        }
+        .r-btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+            min-height: 40px; padding: 0 11px; border-radius: 999px;
+            border: 1px solid var(--r-border); background: var(--r-panel);
+            color: #e6f6ff; font-family: 'Orbitron', sans-serif; font-size: 0.65rem;
+            font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; cursor: pointer;
+        }
+        .r-btn:active { transform: scale(0.95); }
+        .r-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .r-btn .material-symbols-outlined { font-size: 1rem; }
+        .r-btn.gold { border-color: rgba(255, 230, 0, 0.55); color: var(--r-gold); }
+        .r-btn.primary { background: var(--r-cyan); color: #02050c; border-color: var(--r-cyan); }
+
+        @media (pointer: coarse) {
+            .r-icon-btn, .r-btn, .r-select, .r-header .back-btn, .d-btn { min-height: 44px; min-width: 44px; }
+            .r-dpad { grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(2, 44px); }
+        }
+
+        @media (max-width: 360px) {
+            footer.r-controls { gap: 6px; }
+            .r-btn { padding: 0 8px; font-size: 0.58rem; }
+            .r-board-shell { width: min(calc(100vw - 16px), calc(100dvh - 255px)); }
+        }
+
+        dialog.r-dialog {
+            margin: auto;
+            width: min(92vw, 400px);
+            max-height: 85dvh;
+            overflow-y: auto;
+            background: rgba(8, 12, 30, 0.97);
+            color: #e6f6ff;
+            border: 1px solid rgba(0, 243, 255, 0.45);
+            border-radius: 18px;
+            padding: 18px 20px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.8), 0 0 28px rgba(0, 243, 255, 0.16);
+        }
+        dialog.r-dialog:modal { overscroll-behavior: contain; }
+        dialog.r-dialog::backdrop { background: rgba(2,4,12,0.72); overflow: hidden; overscroll-behavior: contain; }
+        .r-dialog h1 { margin: 0 0 10px; font-family: 'Orbitron', sans-serif; font-size: 1.06rem; color: var(--r-cyan); }
+        .r-dialog.win h1 { color: var(--r-green); }
+        .r-dialog p, .r-dialog li { font-size: 0.86rem; line-height: 1.5; color: #c9def0; }
+        .r-dialog ul { padding-left: 18px; margin: 8px 0 14px; }
+        .r-dialog-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 12px 0 16px; }
+        .r-stat-box { background: rgba(0,255,157,0.06); border: 1px solid rgba(0,255,157,0.22); border-radius: 12px; padding: 10px 6px; text-align: center; }
+        .r-stat-box .big { display: block; font-family: 'Orbitron', sans-serif; font-size: 1.12rem; font-weight: 900; color: var(--r-green); }
+        .r-stat-box .lbl { display: block; margin-top: 2px; font-size: 0.64rem; color: var(--r-muted); text-transform: uppercase; }
+        .r-dialog-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+    </style>
+</head>
+
+<body>
+    <div class="scanlines" aria-hidden="true"></div>
+
+    <header class="r-header">
+        <div class="r-left">
+            <a href="../index.html" class="back-btn">&larr; HUB</a>
+            <h1 class="r-title">RICOCHET</h1>
+        </div>
+        <div class="r-actions">
+            <button type="button" id="btnHelp" class="r-icon-btn" aria-label="How to play Ricochet">
+                <span class="material-symbols-outlined" aria-hidden="true">help</span>
+            </button>
+            <button type="button" id="btnSound" class="r-icon-btn" aria-label="Toggle sound" aria-pressed="true">
+                <span class="material-symbols-outlined" aria-hidden="true" id="soundIcon">volume_up</span>
+            </button>
+            <button type="button" id="btnNewTop" class="r-icon-btn" aria-label="New puzzle">
+                <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
+            </button>
+        </div>
+    </header>
+
+    <div class="r-toolbar">
+        <label for="modeSelect" class="visually-hidden">Mode</label>
+        <select id="modeSelect" class="r-select">
+            <option value="chill">Chill (7×7)</option>
+            <option value="classic" selected>Classic (9×9)</option>
+            <option value="hard">Hard (11×11)</option>
+            <option value="dual">Dual-Bot (9×9)</option>
+        </select>
+        <div class="r-hud">
+            <span class="r-stat par">MOVES <strong id="movesVal">0 / 0</strong></span>
+            <span class="r-stat">STREAK <strong id="streakVal">0</strong></span>
+            <span class="r-stat">LVL <strong id="lvlVal">1</strong></span>
+        </div>
+    </div>
+
+    <main class="r-stage">
+        <div class="r-puck-bar" id="puckBar" hidden>
+            <button type="button" class="puck-chip is-active" data-puck="0" id="chipPuck0">
+                <span class="dot-swatch" style="background:#00f3ff;box-shadow:0 0 8px #00f3ff;"></span>
+                <span>Target Puck</span>
+            </button>
+            <button type="button" class="puck-chip" data-puck="1" id="chipPuck1">
+                <span class="dot-swatch" style="background:#ff2ae0;box-shadow:0 0 8px #ff2ae0;"></span>
+                <span>Helper Puck</span>
+            </button>
+        </div>
+        <div class="r-board-shell" id="boardShell">
+            <canvas id="boardCanvas" aria-label="Ricochet ice slider board. Swipe or use arrow keys or the D-pad to slide the puck."></canvas>
+        </div>
+    </main>
+
+    <footer class="r-controls">
+        <div class="r-dpad" aria-label="Directional controls">
+            <button type="button" class="d-btn d-up" data-dir="0" aria-label="Slide up">
+                <span class="material-symbols-outlined" aria-hidden="true">keyboard_arrow_up</span>
+            </button>
+            <button type="button" class="d-btn d-left" data-dir="3" aria-label="Slide left">
+                <span class="material-symbols-outlined" aria-hidden="true">keyboard_arrow_left</span>
+            </button>
+            <button type="button" class="d-btn d-down" data-dir="2" aria-label="Slide down">
+                <span class="material-symbols-outlined" aria-hidden="true">keyboard_arrow_down</span>
+            </button>
+            <button type="button" class="d-btn d-right" data-dir="1" aria-label="Slide right">
+                <span class="material-symbols-outlined" aria-hidden="true">keyboard_arrow_right</span>
+            </button>
+        </div>
+        <div class="r-btn-group">
+            <button type="button" id="btnUndo" class="r-btn" disabled>
+                <span class="material-symbols-outlined" aria-hidden="true">undo</span>
+                <span>Undo</span>
+            </button>
+            <button type="button" id="btnHint" class="r-btn gold">
+                <span class="material-symbols-outlined" aria-hidden="true">tips_and_updates</span>
+                <span>Hint</span>
+            </button>
+            <button type="button" id="btnReset" class="r-btn">
+                <span class="material-symbols-outlined" aria-hidden="true">restart_alt</span>
+                <span>Reset</span>
+            </button>
+        </div>
+    </footer>
+
+    <div class="visually-hidden" id="liveAnnounce" aria-live="polite"></div>
+
+    <dialog id="helpDialog" class="r-dialog" closedby="any" aria-labelledby="helpTitle">
+        <h1 id="helpTitle">How to Play Ricochet</h1>
+        <p>Slide the glowing cyan puck across the frictionless grid. It keeps gliding until it slams into a bumper pillar, edge, or another puck!</p>
+        <ul>
+            <li><strong>Goal:</strong> Stop the cyan puck directly on the pulsing gold target tile.</li>
+            <li><strong>Dual-Bot mode:</strong> Use the magenta helper puck as a mobile bumper to create new stopping spots! Tap either puck or press <code>Tab</code> to switch.</li>
+            <li><strong>Controls:</strong> Swipe anywhere on the board, use the D-pad, or press Arrow / <code>WASD</code> keys. <code>Z</code> undoes, <code>R</code> resets, <code>H</code> shows a solver move.</li>
+        </ul>
+        <form method="dialog" class="r-dialog-actions">
+            <button type="submit" class="r-btn primary" autofocus>Slide!</button>
+        </form>
+    </dialog>
+
+    <dialog id="winDialog" class="r-dialog win" closedby="any" aria-labelledby="winTitle">
+        <h1 id="winTitle">Target Reached!</h1>
+        <p id="winSub">Smooth slide straight onto the node.</p>
+        <div class="r-dialog-stats">
+            <div class="r-stat-box">
+                <span class="big" id="winMoves">0</span>
+                <span class="lbl">Moves</span>
+            </div>
+            <div class="r-stat-box">
+                <span class="big" id="winPar">0</span>
+                <span class="lbl">Par</span>
+            </div>
+            <div class="r-stat-box">
+                <span class="big" id="winXp">+0</span>
+                <span class="lbl">XP</span>
+            </div>
+        </div>
+        <div class="r-dialog-actions">
+            <button type="button" id="btnReplayWin" class="r-btn">Replay</button>
+            <button type="button" id="btnNextWin" class="r-btn primary" autofocus>Next Board</button>
+        </div>
+    </dialog>
+
+    <script>
+        (() => {
+            const DIRS = [
+                { dr: -1, dc: 0, name: 'UP' },    // 0
+                { dr: 0, dc: 1, name: 'RIGHT' },  // 1
+                { dr: 1, dc: 0, name: 'DOWN' },   // 2
+                { dr: 0, dc: -1, name: 'LEFT' }   // 3
+            ];
+            const MODES = {
+                chill: { size: 7, wallRatio: 0.19, minPar: 4, maxPar: 6, dual: false },
+                classic: { size: 9, wallRatio: 0.2, minPar: 6, maxPar: 9, dual: false },
+                hard: { size: 11, wallRatio: 0.21, minPar: 8, maxPar: 12, dual: false },
+                dual: { size: 9, wallRatio: 0.19, minPar: 5, maxPar: 8, dual: true }
+            };
+
+            const STORAGE_KEY = 'neuro_hub_ricochet_v1';
+            let stats = { level: 1, streak: 0 };
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) stats = { ...stats, ...JSON.parse(raw) };
+            } catch {}
+            const saveStats = () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(stats)); } catch {} };
+
+            const canvas = document.getElementById('boardCanvas');
+            const ctx = canvas.getContext('2d');
+            const shell = document.getElementById('boardShell');
+            const modeSelect = document.getElementById('modeSelect');
+            const puckBar = document.getElementById('puckBar');
+            const chipPuck0 = document.getElementById('chipPuck0');
+            const chipPuck1 = document.getElementById('chipPuck1');
+            const movesVal = document.getElementById('movesVal');
+            const streakVal = document.getElementById('streakVal');
+            const lvlVal = document.getElementById('lvlVal');
+            const btnUndo = document.getElementById('btnUndo');
+            const btnHint = document.getElementById('btnHint');
+            const btnReset = document.getElementById('btnReset');
+            const btnHelp = document.getElementById('btnHelp');
+            const btnSound = document.getElementById('btnSound');
+            const soundIcon = document.getElementById('soundIcon');
+            const btnNewTop = document.getElementById('btnNewTop');
+            const helpDialog = document.getElementById('helpDialog');
+            const winDialog = document.getElementById('winDialog');
+            const btnReplayWin = document.getElementById('btnReplayWin');
+            const btnNextWin = document.getElementById('btnNextWin');
+            const liveAnnounce = document.getElementById('liveAnnounce');
+
+            [helpDialog, winDialog].forEach(d => window.attachDialogLightDismiss?.(d));
+
+            const isReducedMotion = () =>
+                Boolean(window.GameSettings?.get().reducedMotion) ||
+                Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+
+            const announce = (msg) => {
+                liveAnnounce.textContent = '';
+                requestAnimationFrame(() => { liveAnnounce.textContent = msg; });
+            };
+
+            const playTone = (freq, dur = 0.08, type = 'triangle', vol = 0.06, delay = 0) => {
+                if (!window.GameSettings?.get().sound) return;
+                const ac = window.NeuroAudio?.getContext();
+                if (!ac) return;
+                const t = ac.currentTime + delay;
+                const osc = ac.createOscillator();
+                const g = ac.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, t);
+                g.gain.setValueAtTime(0.0001, t);
+                g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+                g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+                osc.connect(g);
+                g.connect(ac.destination);
+                osc.start(t);
+                osc.stop(t + dur + 0.02);
+            };
+
+            // State
+            let mode = 'classic';
+            let N = 9;
+            let walls = new Uint8Array(81);
+            let startPucks = [];
+            let pucks = [];       // [{ r, c, vr, vc }]
+            let target = { r: 0, c: 0 };
+            let activePuck = 0;
+            let solutionMoves = [];
+            let par = 0;
+            let moves = 0;
+            let undoStack = [];
+            let solved = false;
+            let animating = null; // { puckIdx, fr, fc, tr, tc, t, dir }
+            let trails = [];      // { x, y, life, c }
+            let sparks = [];
+            let bumperFlashes = new Map();
+            let shakeTime = 0;
+            let hintArrow = null; // { puck, dir, life }
+            let W = 400, H = 400, dpr = 1, lastTs = 0;
+
+            const idx = (r, c, size = N) => r * size + c;
+
+            function slideFrom(cell, dir, wallArr, size, otherCell = -1) {
+                let r = Math.floor(cell / size);
+                let c = cell % size;
+                const { dr, dc } = DIRS[dir];
+                while (true) {
+                    const nr = r + dr, nc = c + dc;
+                    if (nr < 0 || nr >= size || nc < 0 || nc >= size) break;
+                    const ni = nr * size + nc;
+                    if (wallArr[ni] || ni === otherCell) break;
+                    r = nr; c = nc;
+                }
+                return r * size + c;
+            }
+
+            function solveSingleBFS(start, wallArr, size, minPar, maxPar) {
+                const total = size * size;
+                const dist = new Int16Array(total).fill(-1);
+                const parent = new Int32Array(total).fill(-1);
+                const pDir = new Int8Array(total).fill(-1);
+                const queue = new Int32Array(total);
+                let qh = 0, qt = 0;
+                dist[start] = 0;
+                queue[qt++] = start;
+
+                const candidates = [];
+                while (qh < qt) {
+                    const cur = queue[qh++];
+                    const d = dist[cur];
+                    if (d >= minPar && d <= maxPar) {
+                        const sr = Math.floor(start / size), sc = start % size;
+                        const cr = Math.floor(cur / size), cc = cur % size;
+                        if (Math.abs(sr - cr) + Math.abs(sc - cc) >= 2) candidates.push(cur);
+                    }
+                    if (d >= maxPar) continue;
+                    for (let dir = 0; dir < 4; dir++) {
+                        const nxt = slideFrom(cur, dir, wallArr, size, -1);
+                        if (nxt !== cur && dist[nxt] === -1) {
+                            dist[nxt] = d + 1;
+                            parent[nxt] = cur;
+                            pDir[nxt] = dir;
+                            queue[qt++] = nxt;
+                        }
+                    }
+                }
+                if (!candidates.length) return null;
+                const goal = candidates[Math.floor(Math.random() * candidates.length)];
+                const path = [];
+                let cur = goal;
+                while (cur !== start) {
+                    path.push({ puck: 0, dir: pDir[cur] });
+                    cur = parent[cur];
+                }
+                path.reverse();
+                return { goal, path };
+            }
+
+            function solveDualBFS(s0, s1, wallArr, size, minPar, maxPar, requireHelper) {
+                const total = size * size;
+                // First compute 1-puck optimal distances ignoring helper puck
+                const dist1 = new Int16Array(total).fill(999);
+                {
+                    const q = new Int32Array(total);
+                    let h = 0, t = 0;
+                    dist1[s0] = 0;
+                    q[t++] = s0;
+                    while (h < t) {
+                        const cur = q[h++];
+                        for (let dir = 0; dir < 4; dir++) {
+                            const nxt = slideFrom(cur, dir, wallArr, size, -1);
+                            if (nxt !== cur && dist1[nxt] === 999) {
+                                dist1[nxt] = dist1[cur] + 1;
+                                q[t++] = nxt;
+                            }
+                        }
+                    }
+                }
+
+                const states = total * total;
+                const dist = new Int16Array(states).fill(-1);
+                const parent = new Int32Array(states).fill(-1);
+                const pDir = new Int8Array(states).fill(-1);
+                const pPuck = new Int8Array(states).fill(-1);
+                const queue = new Int32Array(states);
+                let qh = 0, qt = 0;
+                const startKey = s0 * total + s1;
+                dist[startKey] = 0;
+                queue[qt++] = startKey;
+
+                const foundTargets = new Map(); // goalCell -> { key, d }
+                while (qh < qt) {
+                    const key = queue[qh++];
+                    const d = dist[key];
+                    const p0 = Math.floor(key / total);
+                    const p1 = key % total;
+
+                    if (d >= minPar && d <= maxPar && !foundTargets.has(p0)) {
+                        if (!requireHelper || d < dist1[p0]) {
+                            foundTargets.set(p0, { key, d });
+                        }
+                    }
+                    if (d >= maxPar) continue;
+
+                    for (let dir = 0; dir < 4; dir++) {
+                        // Slide puck 0
+                        const n0 = slideFrom(p0, dir, wallArr, size, p1);
+                        if (n0 !== p0) {
+                            const nk = n0 * total + p1;
+                            if (dist[nk] === -1) {
+                                dist[nk] = d + 1;
+                                parent[nk] = key;
+                                pDir[nk] = dir;
+                                pPuck[nk] = 0;
+                                queue[qt++] = nk;
+                            }
+                        }
+                        // Slide puck 1
+                        const n1 = slideFrom(p1, dir, wallArr, size, p0);
+                        if (n1 !== p1) {
+                            const nk = p0 * total + n1;
+                            if (dist[nk] === -1) {
+                                dist[nk] = d + 1;
+                                parent[nk] = key;
+                                pDir[nk] = dir;
+                                pPuck[nk] = 1;
+                                queue[qt++] = nk;
+                            }
+                        }
+                    }
+                }
+
+                if (!foundTargets.size) return null;
+                const entries = [...foundTargets.entries()];
+                const [goal, meta] = entries[Math.floor(Math.random() * entries.length)];
+                const path = [];
+                let cur = meta.key;
+                while (cur !== startKey) {
+                    path.push({ puck: pPuck[cur], dir: pDir[cur] });
+                    cur = parent[cur];
+                }
+                path.reverse();
+                return { goal, path };
+            }
+
+            function generateBoard() {
+                const cfg = MODES[mode];
+                N = cfg.size;
+                const total = N * N;
+                let best = null;
+
+                for (let attempt = 0; attempt < 120; attempt++) {
+                    const w = new Uint8Array(total);
+                    const wallCount = Math.round(total * cfg.wallRatio);
+                    let placed = 0;
+                    while (placed < wallCount) {
+                        const cell = Math.floor(Math.random() * total);
+                        if (!w[cell]) { w[cell] = 1; placed++; }
+                    }
+                    const s0 = Math.floor(Math.random() * total);
+                    if (w[s0]) continue;
+
+                    if (cfg.dual) {
+                        let s1 = Math.floor(Math.random() * total);
+                        if (w[s1] || s1 === s0) continue;
+                        const requireHelper = attempt < 85;
+                        const minP = attempt < 100 ? cfg.minPar : 3;
+                        const maxP = attempt < 100 ? cfg.maxPar : 10;
+                        const res = solveDualBFS(s0, s1, w, N, minP, maxP, requireHelper);
+                        if (res) {
+                            best = { w, p0: s0, p1: s1, res };
+                            break;
+                        }
+                    } else {
+                        const minP = attempt < 80 ? cfg.minPar : Math.max(3, cfg.minPar - 2);
+                        const maxP = attempt < 80 ? cfg.maxPar : cfg.maxPar + 3;
+                        const res = solveSingleBFS(s0, w, N, minP, maxP);
+                        if (res) {
+                            best = { w, p0: s0, p1: -1, res };
+                            break;
+                        }
+                    }
+                }
+
+                // Guaranteed fallback simple board
+                if (!best) {
+                    const w = new Uint8Array(total);
+                    w[idx(0, Math.floor(N / 2))] = 1;
+                    w[idx(N - 1, Math.floor(N / 2))] = 1;
+                    w[idx(Math.floor(N / 2), 0)] = 1;
+                    w[idx(Math.floor(N / 2), N - 1)] = 1;
+                    w[idx(2, 2)] = 1;
+                    w[idx(N - 3, N - 3)] = 1;
+                    const res = solveSingleBFS(0, w, N, 2, 10) || { goal: N - 1, path: [{ puck: 0, dir: 1 }] };
+                    best = { w, p0: 0, p1: cfg.dual ? idx(1, 0) : -1, res };
+                }
+
+                walls = best.w;
+                startPucks = [{ r: Math.floor(best.p0 / N), c: best.p0 % N }];
+                if (cfg.dual && best.p1 >= 0) {
+                    startPucks.push({ r: Math.floor(best.p1 / N), c: best.p1 % N });
+                }
+                target = { r: Math.floor(best.res.goal / N), c: best.res.goal % N };
+                solutionMoves = best.res.path;
+                par = solutionMoves.length;
+                resetCurrent();
+                puckBar.hidden = !cfg.dual;
+            }
+
+            function resetCurrent() {
+                pucks = startPucks.map(p => ({ r: p.r, c: p.c, vr: p.r, vc: p.c }));
+                activePuck = 0;
+                moves = 0;
+                undoStack = [];
+                solved = false;
+                animating = null;
+                hintArrow = null;
+                trails = [];
+                sparks = [];
+                if (winDialog.open) winDialog.close();
+                syncPuckChips();
+                updateHUD();
+            }
+
+            function syncPuckChips() {
+                chipPuck0.classList.toggle('is-active', activePuck === 0);
+                chipPuck1.classList.toggle('is-active', activePuck === 1);
+            }
+
+            function updateHUD() {
+                movesVal.textContent = `${moves} / ${par}`;
+                streakVal.textContent = stats.streak;
+                lvlVal.textContent = stats.level;
+                btnUndo.disabled = undoStack.length === 0 || solved;
+                btnHint.disabled = solved;
+            }
+
+            function checkWin() {
+                if (solved) return;
+                if (pucks[0].r === target.r && pucks[0].c === target.c) {
+                    solved = true;
+                    const perfect = moves <= par;
+                    const xp = perfect ? 60 : 35;
+                    stats.level++;
+                    stats.streak = perfect ? stats.streak + 1 : 0;
+                    saveStats();
+                    window.GlobalScore?.add(xp);
+                    window.GameSettings?.vibrate([25, 25, 45]);
+                    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.2, 'triangle', 0.08, i * 0.06));
+
+                    document.getElementById('winTitle').textContent = perfect ? '★ PAR PERFECT!' : 'Target Reached!';
+                    document.getElementById('winSub').textContent = perfect
+                        ? `Optimal ${moves}-move route solved cleanly.`
+                        : `Solved in ${moves} moves (Par: ${par}).`;
+                    document.getElementById('winMoves').textContent = moves;
+                    document.getElementById('winPar').textContent = par;
+                    document.getElementById('winXp').textContent = `+${xp}`;
+                    updateHUD();
+                    announce(`Solved in ${moves} moves!`);
+                    setTimeout(() => { if (solved && !winDialog.open) winDialog.showModal(); }, isReducedMotion() ? 50 : 280);
+                }
+            }
+
+            function spawnImpactSparks(r, c, dir, color) {
+                if (isReducedMotion()) return;
+                const cellSz = W / N;
+                const cx = (c + 0.5) * cellSz;
+                const cy = (r + 0.5) * cellSz;
+                const { dr, dc } = DIRS[dir];
+                const sx = cx + dc * cellSz * 0.42;
+                const sy = cy + dr * cellSz * 0.42;
+                for (let i = 0; i < 10; i++) {
+                    const ang = Math.atan2(-dr, -dc) + (Math.random() - 0.5) * 1.9;
+                    const spd = 1.5 + Math.random() * 3.5;
+                    sparks.push({ x: sx, y: sy, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: 1, c: color });
+                }
+                const wr = r + dr, wc = c + dc;
+                if (wr >= 0 && wr < N && wc >= 0 && wc < N) bumperFlashes.set(idx(wr, wc), 1.0);
+                shakeTime = 75;
+            }
+
+            function commitSlide(puckIdx, dir, instant = false) {
+                if (solved || animating) return false;
+                if (puckIdx < 0 || puckIdx >= pucks.length) return false;
+                const other = pucks.length > 1 ? idx(pucks[1 - puckIdx].r, pucks[1 - puckIdx].c) : -1;
+                const from = idx(pucks[puckIdx].r, pucks[puckIdx].c);
+                const to = slideFrom(from, dir, walls, N, other);
+                if (to === from) {
+                    playTone(170, 0.06, 'sine', 0.04);
+                    return false;
+                }
+                undoStack.push({ pucks: pucks.map(p => ({ r: p.r, c: p.c })), moves });
+                moves++;
+                hintArrow = null;
+                const tr = Math.floor(to / N), tc = to % N;
+                const fr = pucks[puckIdx].r, fc = pucks[puckIdx].c;
+                pucks[puckIdx].r = tr;
+                pucks[puckIdx].c = tc;
+
+                if (instant || isReducedMotion()) {
+                    pucks[puckIdx].vr = tr;
+                    pucks[puckIdx].vc = tc;
+                    playTone(300 + Math.min(moves, 10) * 32, 0.09, 'triangle', 0.06);
+                    updateHUD();
+                    checkWin();
+                } else {
+                    animating = { puckIdx, fr, fc, tr, tc, t: 0, dir };
+                    playTone(260 + Math.min(moves, 10) * 24, 0.06, 'sine', 0.04);
+                    updateHUD();
+                }
+                return true;
+            }
+
+            function undoMove() {
+                if (!undoStack.length || animating || solved) return;
+                const prev = undoStack.pop();
+                pucks = prev.pucks.map(p => ({ r: p.r, c: p.c, vr: p.r, vc: p.c }));
+                moves = prev.moves;
+                hintArrow = null;
+                updateHUD();
+                playTone(280, 0.06, 'sine', 0.04);
+            }
+
+            function useHint() {
+                if (solved || animating) return;
+                // Only guarantee exact next move from start if player matches solution prefix; otherwise run live hint from current state
+                const isStart = pucks.every((p, i) => p.r === startPucks[i].r && p.c === startPucks[i].c);
+                let step = null;
+                if (isStart && solutionMoves.length) {
+                    step = solutionMoves[0];
+                } else if (pucks.length === 1) {
+                    const res = solveSingleBFS(idx(pucks[0].r, pucks[0].c), walls, N, 1, 18);
+                    // Directly find shortest path to exact target
+                    const total = N * N;
+                    const dist = new Int16Array(total).fill(-1);
+                    const parArr = new Int32Array(total).fill(-1);
+                    const dArr = new Int8Array(total).fill(-1);
+                    const q = new Int32Array(total);
+                    let h = 0, t = 0;
+                    const s = idx(pucks[0].r, pucks[0].c);
+                    const g = idx(target.r, target.c);
+                    dist[s] = 0; q[t++] = s;
+                    while (h < t) {
+                        const c = q[h++];
+                        if (c === g) break;
+                        for (let d = 0; d < 4; d++) {
+                            const n = slideFrom(c, d, walls, N, -1);
+                            if (n !== c && dist[n] === -1) { dist[n] = dist[c] + 1; parArr[n] = c; dArr[n] = d; q[t++] = n; }
+                        }
+                    }
+                    if (dist[g] > 0) {
+                        let cur = g;
+                        while (parArr[cur] !== s && parArr[cur] !== -1) cur = parArr[cur];
+                        step = { puck: 0, dir: dArr[cur] };
+                    }
+                } else {
+                    step = solutionMoves[Math.min(moves, solutionMoves.length - 1)] || null;
+                }
+                if (!step) return;
+                activePuck = step.puck;
+                syncPuckChips();
+                hintArrow = { puck: step.puck, dir: step.dir, life: 1.0 };
+                playTone(680, 0.12, 'triangle', 0.06);
+                announce(`Hint: slide ${step.puck === 0 ? 'target' : 'helper'} puck ${DIRS[step.dir].name}`);
+            }
+
+            // Swipe Pointer Capture
+            let pDown = null;
+            canvas.addEventListener('pointerdown', (e) => {
+                if (solved || animating || (e.pointerType === 'mouse' && e.button !== 0)) return;
+                e.preventDefault();
+                const rect = canvas.getBoundingClientRect();
+                pDown = { id: e.pointerId, x: e.clientX, y: e.clientY, rx: e.clientX - rect.left, ry: e.clientY - rect.top };
+                try { canvas.setPointerCapture(e.pointerId); } catch {}
+            });
+
+            canvas.addEventListener('pointerup', (e) => {
+                if (!pDown || e.pointerId !== pDown.id) return;
+                const dx = e.clientX - pDown.x;
+                const dy = e.clientY - pDown.y;
+                const dist = Math.hypot(dx, dy);
+                if (dist >= 20) {
+                    const dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0);
+                    commitSlide(activePuck, dir);
+                } else if (pucks.length > 1) {
+                    const cellSz = W / N;
+                    const cr = Math.floor(pDown.ry / cellSz);
+                    const cc = Math.floor(pDown.rx / cellSz);
+                    const hit = pucks.findIndex(p => p.r === cr && p.c === cc);
+                    if (hit >= 0) {
+                        activePuck = hit;
+                        syncPuckChips();
+                        playTone(520, 0.05, 'sine', 0.04);
+                    }
+                }
+                pDown = null;
+            });
+            canvas.addEventListener('pointercancel', () => { pDown = null; });
+
+            // Keyboard
+            window.addEventListener('keydown', (e) => {
+                if (helpDialog.open || winDialog.open) return;
+                const k = e.key;
+                if (k === 'ArrowUp' || k === 'w' || k === 'W') { e.preventDefault(); commitSlide(activePuck, 0); }
+                else if (k === 'ArrowRight' || k === 'd' || k === 'D') { e.preventDefault(); commitSlide(activePuck, 1); }
+                else if (k === 'ArrowDown' || k === 's' || k === 'S') { e.preventDefault(); commitSlide(activePuck, 2); }
+                else if (k === 'ArrowLeft' || k === 'a' || k === 'A') { e.preventDefault(); commitSlide(activePuck, 3); }
+                else if (k === 'Tab' && pucks.length > 1) {
+                    e.preventDefault();
+                    activePuck = 1 - activePuck;
+                    syncPuckChips();
+                } else if (k === 'z' || k === 'Z') undoMove();
+                else if (k === 'r' || k === 'R') resetCurrent();
+                else if (k === 'h' || k === 'H') useHint();
+            });
+
+            document.querySelectorAll('.d-btn').forEach(btn => {
+                btn.addEventListener('click', () => commitSlide(activePuck, Number(btn.dataset.dir)));
+            });
+            chipPuck0.addEventListener('click', () => { activePuck = 0; syncPuckChips(); });
+            chipPuck1.addEventListener('click', () => { activePuck = 1; syncPuckChips(); });
+            btnUndo.addEventListener('click', undoMove);
+            btnHint.addEventListener('click', useHint);
+            btnReset.addEventListener('click', resetCurrent);
+            btnNewTop.addEventListener('click', generateBoard);
+            btnHelp.addEventListener('click', () => helpDialog.showModal());
+            btnReplayWin.addEventListener('click', resetCurrent);
+            btnNextWin.addEventListener('click', () => { winDialog.close(); generateBoard(); });
+            modeSelect.addEventListener('change', () => { mode = modeSelect.value; generateBoard(); });
+
+            if (window.GameSettings) {
+                window.GameSettings.subscribe(s => {
+                    soundIcon.textContent = s.sound ? 'volume_up' : 'volume_off';
+                    btnSound.setAttribute('aria-pressed', String(s.sound));
+                });
+                btnSound.addEventListener('click', () => window.GameSettings.toggle('sound'));
+            }
+
+            function resize() {
+                const rect = shell.getBoundingClientRect();
+                W = Math.max(180, Math.floor(rect.width));
+                H = Math.max(180, Math.floor(rect.height));
+                dpr = Math.min(window.devicePixelRatio || 1, 2);
+                canvas.width = Math.round(W * dpr);
+                canvas.height = Math.round(H * dpr);
+            }
+            window.addEventListener('resize', resize);
+
+            function render(ts) {
+                if (document.hidden) {
+                    lastTs = 0;
+                    requestAnimationFrame(render);
+                    return;
+                }
+                if (!lastTs) lastTs = ts;
+                const ms = Math.min(40, Math.max(4, ts - lastTs));
+                const dt = ms / 16.667;
+                lastTs = ts;
+
+                const cellSz = W / N;
+                if (animating) {
+                    const distCells = Math.max(1, Math.abs(animating.tr - animating.fr) + Math.abs(animating.tc - animating.fc));
+                    animating.t = Math.min(1, animating.t + (0.28 / Math.sqrt(distCells)) * dt);
+                    const ease = 1 - Math.pow(1 - animating.t, 2.2);
+                    const pk = pucks[animating.puckIdx];
+                    pk.vr = animating.fr + (animating.tr - animating.fr) * ease;
+                    pk.vc = animating.fc + (animating.tc - animating.fc) * ease;
+                    trails.push({
+                        x: (pk.vc + 0.5) * cellSz,
+                        y: (pk.vr + 0.5) * cellSz,
+                        life: 0.75,
+                        c: animating.puckIdx === 0 ? '#00f3ff' : '#ff2ae0'
+                    });
+                    if (animating.t >= 1) {
+                        pk.vr = animating.tr;
+                        pk.vc = animating.tc;
+                        const finished = animating;
+                        animating = null;
+                        spawnImpactSparks(finished.tr, finished.tc, finished.dir, finished.puckIdx === 0 ? '#00f3ff' : '#ff2ae0');
+                        playTone(320 + Math.min(moves, 10) * 28, 0.09, 'triangle', 0.06);
+                        window.GameSettings?.vibrate(10);
+                        checkWin();
+                    }
+                }
+
+                ctx.save();
+                ctx.scale(dpr, dpr);
+                if (shakeTime > 0 && !isReducedMotion()) {
+                    shakeTime = Math.max(0, shakeTime - ms);
+                    ctx.translate((Math.random() - 0.5) * 4, (Math.random() - 0.5) * 4);
+                }
+
+                ctx.fillStyle = '#050918';
+                ctx.fillRect(0, 0, W, H);
+
+                // Grid tiles
+                for (let r = 0; r < N; r++) {
+                    for (let c = 0; c < N; c++) {
+                        const x = c * cellSz, y = r * cellSz;
+                        ctx.fillStyle = (r + c) % 2 === 0 ? 'rgba(14, 24, 52, 0.45)' : 'rgba(10, 18, 40, 0.45)';
+                        ctx.fillRect(x + 1, y + 1, cellSz - 2, cellSz - 2);
+                        const wi = idx(r, c);
+                        if (walls[wi]) {
+                            const fl = bumperFlashes.get(wi) || 0;
+                            if (fl > 0) {
+                                const nf = Math.max(0, fl - 0.06 * dt);
+                                if (nf === 0) bumperFlashes.delete(wi);
+                                else bumperFlashes.set(wi, nf);
+                            }
+                            ctx.fillStyle = fl > 0 ? `rgba(0, 243, 255, ${0.45 + fl * 0.5})` : '#1a274f';
+                            ctx.beginPath();
+                            ctx.roundRect(x + 3, y + 3, cellSz - 6, cellSz - 6, 6);
+                            ctx.fill();
+                            ctx.strokeStyle = fl > 0 ? '#ffffff' : 'rgba(0, 243, 255, 0.42)';
+                            ctx.lineWidth = 1.5;
+                            ctx.stroke();
+                        }
+                    }
+                }
+
+                // Target node
+                {
+                    const tx = (target.c + 0.5) * cellSz;
+                    const ty = (target.r + 0.5) * cellSz;
+                    const pulse = 0.5 + 0.5 * Math.sin(ts * 0.005);
+                    ctx.strokeStyle = `rgba(255, 230, 0, ${0.35 + pulse * 0.45})`;
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.arc(tx, ty, cellSz * (0.31 + pulse * 0.08), 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.fillStyle = 'rgba(255, 230, 0, 0.25)';
+                    ctx.beginPath();
+                    ctx.arc(tx, ty, cellSz * 0.24, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.fillStyle = '#ffe600';
+                    ctx.beginPath();
+                    ctx.arc(tx, ty, cellSz * 0.1, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                // Trails
+                for (let i = trails.length - 1; i >= 0; i--) {
+                    const tr = trails[i];
+                    tr.life -= 0.055 * dt;
+                    if (tr.life <= 0) { trails.splice(i, 1); continue; }
+                    ctx.globalAlpha = tr.life * 0.42;
+                    ctx.fillStyle = tr.c;
+                    ctx.beginPath();
+                    ctx.arc(tr.x, tr.y, cellSz * 0.24 * tr.life, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.globalAlpha = 1;
+
+                // Pucks
+                pucks.forEach((pk, pi) => {
+                    const px = (pk.vc + 0.5) * cellSz;
+                    const py = (pk.vr + 0.5) * cellSz;
+                    const rad = cellSz * 0.34;
+                    const col = pi === 0 ? '#00f3ff' : '#ff2ae0';
+                    const isAct = pi === activePuck && pucks.length > 1;
+
+                    ctx.globalAlpha = 0.26;
+                    ctx.fillStyle = col;
+                    ctx.beginPath();
+                    ctx.arc(px, py, rad + 6, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.globalAlpha = 1;
+
+                    ctx.fillStyle = col;
+                    ctx.beginPath();
+                    ctx.arc(px, py, rad, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+                    ctx.beginPath();
+                    ctx.arc(px - rad * 0.25, py - rad * 0.25, rad * 0.24, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    if (isAct) {
+                        ctx.strokeStyle = '#ffffff';
+                        ctx.lineWidth = 2.2;
+                        ctx.beginPath();
+                        ctx.arc(px, py, rad + 4, 0, Math.PI * 2);
+                        ctx.stroke();
+                    }
+                });
+
+                // Hint direction arrow
+                if (hintArrow && hintArrow.life > 0) {
+                    const pk = pucks[hintArrow.puck];
+                    if (pk) {
+                        const { dr, dc } = DIRS[hintArrow.dir];
+                        const sx = (pk.vc + 0.5) * cellSz;
+                        const sy = (pk.vr + 0.5) * cellSz;
+                        const ex = sx + dc * cellSz * 0.85;
+                        const ey = sy + dr * cellSz * 0.85;
+                        ctx.strokeStyle = '#ffe600';
+                        ctx.lineWidth = 4;
+                        ctx.lineCap = 'round';
+                        ctx.beginPath();
+                        ctx.moveTo(sx, sy);
+                        ctx.lineTo(ex, ey);
+                        ctx.stroke();
+                        const ang = Math.atan2(dr, dc);
+                        ctx.beginPath();
+                        ctx.moveTo(ex, ey);
+                        ctx.lineTo(ex - Math.cos(ang - 0.6) * 10, ey - Math.sin(ang - 0.6) * 10);
+                        ctx.moveTo(ex, ey);
+                        ctx.lineTo(ex - Math.cos(ang + 0.6) * 10, ey - Math.sin(ang + 0.6) * 10);
+                        ctx.stroke();
+                    }
+                }
+
+                // Sparks
+                for (let i = sparks.length - 1; i >= 0; i--) {
+                    const sp = sparks[i];
+                    sp.x += sp.vx * dt;
+                    sp.y += sp.vy * dt;
+                    sp.life -= 0.055 * dt;
+                    if (sp.life <= 0) { sparks.splice(i, 1); continue; }
+                    ctx.globalAlpha = sp.life;
+                    ctx.fillStyle = sp.c;
+                    ctx.beginPath();
+                    ctx.arc(sp.x, sp.y, 2.5 * sp.life, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.globalAlpha = 1;
+                ctx.restore();
+                requestAnimationFrame(render);
+            }
+
+            window.__ricochetDebug = () => ({
+                mode,
+                size: N,
+                par,
+                moves,
+                solved,
+                pucks: pucks.map(p => ({ r: p.r, c: p.c })),
+                target: { ...target },
+                solutionMoves: solutionMoves.map(m => ({ ...m })),
+                stepDir: (puckIdx, dir) => commitSlide(puckIdx, dir, true)
+            });
+
+            resize();
+            generateBoard();
+            requestAnimationFrame(render);
+        })();
+    </script>
+</body>
+
+</html>

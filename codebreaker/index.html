@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta name="game-id" content="codebreaker">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Codebreaker | NEURO_HUB</title>
+    <link rel="icon" href="../icons/icon-192.png">
+    <script src="../shared/settings.js"></script>
+    <script src="../timeLimit.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700;800;900&family=Roboto:wght@300;400;500;700&display=swap">
+    <link rel="stylesheet" href="../shared/theme.css">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0">
+    <style>
+        :root {
+            --cb-bg: #03040e;
+            --cb-panel: rgba(10, 14, 34, 0.92);
+            --cb-border: rgba(0, 243, 255, 0.28);
+            --cb-cyan: #00f3ff;
+            --cb-green: #00ff9d;
+            --cb-gold: #ffe600;
+            --cb-red: #ff3b6b;
+            --cb-muted: #9ab3cc;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        html, body {
+            margin: 0; padding: 0; width: 100%; height: 100dvh; overflow: hidden;
+            background: var(--cb-bg); color: #e6f6ff; font-family: 'Roboto', system-ui, sans-serif;
+            -webkit-user-select: none; user-select: none;
+        }
+
+        body {
+            display: flex; flex-direction: column; align-items: center;
+            background:
+                radial-gradient(circle at 18% 15%, rgba(0, 243, 255, 0.1) 0%, transparent 46%),
+                radial-gradient(circle at 82% 85%, rgba(255, 42, 224, 0.08) 0%, transparent 46%),
+                var(--cb-bg);
+        }
+
+        header.cb-header {
+            width: 100%; max-width: 600px; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+            padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left));
+            flex-shrink: 0;
+        }
+        .cb-left { display: flex; align-items: center; gap: 6px; }
+        .cb-header .back-btn { padding: 6px 10px; font-size: 0.7rem; min-height: 36px; display: inline-flex; align-items: center; white-space: nowrap; }
+        .cb-title {
+            margin: 0; font-family: 'Orbitron', sans-serif; font-size: clamp(0.82rem, 3.1vw, 1.02rem);
+            font-weight: 900; letter-spacing: 1.3px; color: var(--cb-cyan);
+            text-shadow: 0 0 12px rgba(0, 243, 255, 0.35);
+        }
+        .cb-actions { display: flex; align-items: center; gap: 4px; }
+        .cb-icon-btn {
+            width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--cb-border);
+            background: var(--cb-panel); color: var(--cb-cyan); display: inline-flex; align-items: center; justify-content: center;
+            cursor: pointer; padding: 0;
+        }
+        .cb-icon-btn:active { transform: scale(0.92); }
+        .cb-icon-btn[aria-pressed="false"] { color: #7d91a8; border-color: rgba(255,255,255,0.18); }
+        .cb-icon-btn .material-symbols-outlined { font-size: 1.15rem; }
+
+        .cb-toolbar {
+            width: 100%; max-width: 600px; display: flex; align-items: center; justify-content: space-between;
+            flex-wrap: wrap; gap: 6px;
+            padding: 0 max(10px, env(safe-area-inset-right)) 6px max(10px, env(safe-area-inset-left));
+            flex-shrink: 0;
+        }
+        .cb-select {
+            background: var(--cb-panel); color: #e6f6ff; border: 1px solid var(--cb-border);
+            border-radius: 999px; padding: 6px 10px; font-family: 'Orbitron', sans-serif;
+            font-size: 0.64rem; font-weight: 700; cursor: pointer;
+        }
+        .cb-hud { display: flex; align-items: center; gap: 6px; }
+        .cb-stat {
+            display: inline-flex; align-items: center; gap: 4px; padding: 4px 9px; border-radius: 999px;
+            background: var(--cb-panel); border: 1px solid rgba(255,255,255,0.14);
+            font-family: 'Orbitron', sans-serif; font-size: 0.64rem; font-weight: 700; color: var(--cb-muted);
+        }
+        .cb-stat strong { color: #fff; }
+
+        .cb-vault {
+            width: calc(100% - 20px); max-width: 560px;
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+            padding: 8px 14px; margin-bottom: 6px;
+            border-radius: 14px;
+            background: rgba(14, 20, 44, 0.92);
+            border: 1px solid rgba(255, 230, 0, 0.32);
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.5);
+            flex-shrink: 0;
+        }
+        .cb-vault-lbl {
+            font-family: 'Orbitron', sans-serif; font-size: 0.62rem; font-weight: 800;
+            letter-spacing: 1px; color: var(--cb-gold); margin-right: auto;
+        }
+        .cb-secret-slot {
+            width: 34px; height: 34px; border-radius: 10px;
+            border: 1px solid rgba(255, 230, 0, 0.4);
+            background: rgba(0, 0, 0, 0.55);
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 0.95rem;
+            color: var(--cb-gold);
+            transition: transform 0.25s ease, background-color 0.25s ease;
+        }
+        .cb-secret-slot.revealed {
+            color: #02050c;
+            border-color: rgba(255,255,255,0.75);
+            transform: scale(1.06);
+        }
+
+        main.cb-board-scroll {
+            flex: 1;
+            width: 100%;
+            max-width: 600px;
+            min-height: 0;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            padding: 2px max(10px, env(safe-area-inset-right)) 8px max(10px, env(safe-area-inset-left));
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .cb-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 10px;
+            border-radius: 12px;
+            background: rgba(10, 14, 34, 0.65);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            transition: border-color 0.15s, background-color 0.15s;
+        }
+        .cb-row.is-active {
+            background: rgba(14, 24, 54, 0.95);
+            border-color: rgba(0, 243, 255, 0.65);
+            box-shadow: 0 0 14px rgba(0, 243, 255, 0.18);
+        }
+        .cb-row.is-empty { opacity: 0.35; }
+        .cb-row-num {
+            width: 22px; font-family: 'Orbitron', sans-serif; font-size: 0.68rem;
+            font-weight: 700; color: var(--cb-muted); text-align: center; flex-shrink: 0;
+        }
+        .cb-slots {
+            display: flex; align-items: center; gap: 6px; flex: 1; justify-content: center;
+        }
+        .cb-slot {
+            width: clamp(36px, 10.5vw, 46px);
+            height: clamp(36px, 10.5vw, 46px);
+            border-radius: 12px;
+            border: 2px solid rgba(255, 255, 255, 0.16);
+            background: rgba(4, 7, 18, 0.9);
+            color: #02050c;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.05rem; font-weight: 900;
+            padding: 0; cursor: pointer;
+            position: relative;
+        }
+        .cb-slot.is-cursor {
+            border-color: #ffffff;
+            box-shadow: 0 0 0 2px rgba(0, 243, 255, 0.55);
+        }
+        .cb-slot.filled { border-color: rgba(255,255,255,0.65); }
+
+        .cb-pins {
+            display: grid;
+            grid-template-columns: repeat(2, 12px);
+            gap: 4px;
+            align-content: center;
+            justify-content: center;
+            min-width: 32px;
+            flex-shrink: 0;
+        }
+        .cb-pins.cols-3 { grid-template-columns: repeat(3, 10px); min-width: 42px; }
+        .cb-pin {
+            width: 11px; height: 11px; border-radius: 50%;
+            border: 1px solid rgba(255,255,255,0.22);
+            background: rgba(0,0,0,0.45);
+        }
+        .cb-pin.exact {
+            background: var(--cb-green);
+            border-color: #b8ffe3;
+            box-shadow: 0 0 7px rgba(0, 255, 157, 0.75);
+        }
+        .cb-pin.misplaced {
+            background: var(--cb-gold);
+            border-color: #fff6b3;
+            box-shadow: 0 0 7px rgba(255, 230, 0, 0.7);
+        }
+
+        .cb-legend {
+            font-size: 0.65rem;
+            color: var(--cb-muted);
+            text-align: center;
+            padding: 2px 10px;
+            flex-shrink: 0;
+        }
+        .lg-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin: 0 3px 0 8px; vertical-align: middle; }
+
+        footer.cb-dock {
+            width: 100%; max-width: 600px;
+            background: rgba(7, 10, 26, 0.96);
+            border-top: 1px solid rgba(0, 243, 255, 0.25);
+            padding: 8px max(8px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
+            display: flex; flex-direction: column; gap: 7px;
+            flex-shrink: 0;
+        }
+
+        .cb-palette {
+            display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px;
+        }
+        .cb-chip {
+            width: 44px; height: 44px; border-radius: 12px;
+            border: 2px solid rgba(255, 255, 255, 0.55);
+            color: #02050c; font-weight: 900; font-size: 1.05rem;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            cursor: pointer; position: relative; padding: 0; line-height: 1;
+            transition: transform 0.1s, opacity 0.15s;
+        }
+        .cb-chip:active { transform: scale(0.91); }
+        .cb-chip .num {
+            font-family: 'Orbitron', sans-serif; font-size: 0.5rem; font-weight: 900;
+            position: absolute; bottom: 2px; right: 4px; opacity: 0.78;
+        }
+        .cb-chip.eliminated {
+            opacity: 0.28;
+            filter: grayscale(0.6);
+        }
+        .cb-chip.eliminated::after {
+            content: '';
+            position: absolute;
+            width: 78%; height: 2.5px;
+            background: #ff3b6b;
+            transform: rotate(-42deg);
+            border-radius: 2px;
+        }
+
+        .cb-action-row {
+            display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap;
+        }
+        .cb-btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+            min-height: 40px; padding: 0 12px; border-radius: 999px;
+            border: 1px solid var(--cb-border); background: var(--cb-panel);
+            color: #e6f6ff; font-family: 'Orbitron', sans-serif; font-size: 0.65rem;
+            font-weight: 700; letter-spacing: 0.7px; text-transform: uppercase; cursor: pointer;
+        }
+        .cb-btn:active { transform: scale(0.95); }
+        .cb-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .cb-btn.note-on { border-color: var(--cb-red); color: #ffb3c7; background: rgba(255,59,107,0.16); }
+        .cb-btn.submit { background: var(--cb-green); color: #020806; border-color: var(--cb-green); padding: 0 18px; }
+
+        @media (pointer: coarse) {
+            .cb-icon-btn, .cb-btn, .cb-select, .cb-header .back-btn { min-height: 44px; min-width: 44px; }
+        }
+        @media (max-width: 360px) {
+            .cb-chip { width: 38px; height: 38px; }
+            .cb-slot { width: 34px; height: 34px; }
+            .cb-row { gap: 5px; padding: 5px 7px; }
+        }
+
+        dialog.cb-dialog {
+            margin: auto; width: min(92vw, 400px); max-height: 85dvh; overflow-y: auto;
+            background: rgba(8, 12, 30, 0.97); color: #e6f6ff;
+            border: 1px solid rgba(0, 243, 255, 0.45); border-radius: 18px; padding: 18px 20px;
+            box-shadow: 0 24px 60px rgba(0,0,0,0.8);
+        }
+        dialog.cb-dialog:modal { overscroll-behavior: contain; }
+        dialog.cb-dialog::backdrop { background: rgba(2,4,12,0.72); overflow: hidden; overscroll-behavior: contain; }
+        .cb-dialog h1 { margin: 0 0 10px; font-family: 'Orbitron', sans-serif; font-size: 1.06rem; color: var(--cb-cyan); }
+        .cb-dialog.win h1 { color: var(--cb-green); }
+        .cb-dialog.lose h1 { color: var(--cb-red); }
+        .cb-dialog p, .cb-dialog li { font-size: 0.86rem; line-height: 1.5; color: #c9def0; }
+        .cb-dialog ul { padding-left: 18px; margin: 8px 0 14px; }
+        .cb-dialog-actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; margin-top: 12px; }
+    </style>
+</head>
+
+<body>
+    <div class="scanlines" aria-hidden="true"></div>
+
+    <header class="cb-header">
+        <div class="cb-left">
+            <a href="../index.html" class="back-btn">&larr; HUB</a>
+            <h1 class="cb-title">CODEBREAKER</h1>
+        </div>
+        <div class="cb-actions">
+            <button type="button" id="btnHelp" class="cb-icon-btn" aria-label="How to play Codebreaker">
+                <span class="material-symbols-outlined" aria-hidden="true">help</span>
+            </button>
+            <button type="button" id="btnSound" class="cb-icon-btn" aria-label="Toggle sound" aria-pressed="true">
+                <span class="material-symbols-outlined" aria-hidden="true" id="soundIcon">volume_up</span>
+            </button>
+            <button type="button" id="btnNewTop" class="cb-icon-btn" aria-label="New code">
+                <span class="material-symbols-outlined" aria-hidden="true">refresh</span>
+            </button>
+        </div>
+    </header>
+
+    <div class="cb-toolbar">
+        <label for="modeSelect" class="visually-hidden">Difficulty</label>
+        <select id="modeSelect" class="cb-select">
+            <option value="classic">Classic (4 · 6 Unique)</option>
+            <option value="standard" selected>Standard (4 · 6 Dupes)</option>
+            <option value="master">Master (5 · 8 Dupes)</option>
+        </select>
+        <div class="cb-hud">
+            <span class="cb-stat">TRY <strong id="tryVal">1 / 10</strong></span>
+            <span class="cb-stat">STREAK <strong id="streakVal">0</strong></span>
+        </div>
+    </div>
+
+    <div class="cb-vault" aria-label="Hidden secret code">
+        <span class="cb-vault-lbl" id="vaultLbl">VAULT LOCKED</span>
+        <div id="vaultSlots" style="display:flex;gap:6px;"></div>
+    </div>
+
+    <div class="cb-legend">
+        <span class="lg-dot" style="background:var(--cb-green);"></span>Exact spot
+        <span class="lg-dot" style="background:var(--cb-gold);"></span>Wrong spot
+    </div>
+
+    <main class="cb-board-scroll" id="boardScroll" aria-label="Guess history"></main>
+
+    <footer class="cb-dock">
+        <div class="cb-palette" id="palette" role="group" aria-label="Color palette"></div>
+        <div class="cb-action-row">
+            <button type="button" id="btnNote" class="cb-btn" aria-pressed="false">
+                <span class="material-symbols-outlined" aria-hidden="true">edit_off</span>
+                <span>Note</span>
+            </button>
+            <button type="button" id="btnBack" class="cb-btn" aria-label="Backspace">
+                <span class="material-symbols-outlined" aria-hidden="true">backspace</span>
+            </button>
+            <button type="button" id="btnClear" class="cb-btn">Clear</button>
+            <button type="button" id="btnSubmit" class="cb-btn submit" disabled>Submit</button>
+        </div>
+    </footer>
+
+    <div class="visually-hidden" id="liveAnnounce" aria-live="polite"></div>
+
+    <dialog id="helpDialog" class="cb-dialog" closedby="any" aria-labelledby="helpTitle">
+        <h1 id="helpTitle">How to Play Codebreaker</h1>
+        <p>Crack the hidden neon symbol sequence inside the vault before running out of attempts.</p>
+        <ul>
+            <li><strong>Green pin:</strong> right color/symbol in the <em>exact</em> slot.</li>
+            <li><strong>Gold pin:</strong> right color/symbol in the <em>wrong</em> slot (duplicate-safe).</li>
+            <li><strong>Scratchpad:</strong> Toggle <strong>Note</strong> (or right-click / long-press any chip) to cross out eliminated colors.</li>
+            <li><strong>Keyboard:</strong> Press <code>1–8</code> to pick colors, Left/Right to pick a slot, <code>Backspace</code> to erase, <code>Enter</code> to submit.</li>
+        </ul>
+        <form method="dialog" class="cb-dialog-actions">
+            <button type="submit" class="cb-btn submit" autofocus>Crack It</button>
+        </form>
+    </dialog>
+
+    <dialog id="endDialog" class="cb-dialog" closedby="any" aria-labelledby="endTitle">
+        <h1 id="endTitle">Vault Cracked!</h1>
+        <p id="endSub">Sequence matched.</p>
+        <div id="endSecret" style="display:flex;gap:8px;justify-content:center;margin:14px 0;"></div>
+        <div class="cb-dialog-actions">
+            <form method="dialog"><button type="submit" class="cb-btn">Review</button></form>
+            <button type="button" id="btnNewEnd" class="cb-btn submit" autofocus>New Code</button>
+        </div>
+    </dialog>
+
+    <script>
+        (() => {
+            const COLORS = [
+                { bg: '#00f3ff', glyph: '●', name: 'Cyan' },
+                { bg: '#ff2ae0', glyph: '▲', name: 'Magenta' },
+                { bg: '#ffe600', glyph: '■', name: 'Gold' },
+                { bg: '#00ff9d', glyph: '◆', name: 'Emerald' },
+                { bg: '#a78bfa', glyph: '★', name: 'Violet' },
+                { bg: '#ff7a18', glyph: '✚', name: 'Amber' },
+                { bg: '#fb7185', glyph: '⬟', name: 'Rose' },
+                { bg: '#38bdf8', glyph: '⬡', name: 'Sky' }
+            ];
+            const MODES = {
+                classic: { slots: 4, colors: 6, allowDupes: false, maxAttempts: 10, xp: 45 },
+                standard: { slots: 4, colors: 6, allowDupes: true, maxAttempts: 10, xp: 65 },
+                master: { slots: 5, colors: 8, allowDupes: true, maxAttempts: 12, xp: 100 }
+            };
+            const STREAK_KEY = 'neuro_hub_codebreaker_streak_v1';
+            let streak = 0;
+            try { streak = parseInt(localStorage.getItem(STREAK_KEY) || '0', 10) || 0; } catch {}
+
+            const modeSelect = document.getElementById('modeSelect');
+            const tryVal = document.getElementById('tryVal');
+            const streakVal = document.getElementById('streakVal');
+            const vaultLbl = document.getElementById('vaultLbl');
+            const vaultSlots = document.getElementById('vaultSlots');
+            const boardScroll = document.getElementById('boardScroll');
+            const paletteEl = document.getElementById('palette');
+            const btnNote = document.getElementById('btnNote');
+            const btnBack = document.getElementById('btnBack');
+            const btnClear = document.getElementById('btnClear');
+            const btnSubmit = document.getElementById('btnSubmit');
+            const btnHelp = document.getElementById('btnHelp');
+            const btnSound = document.getElementById('btnSound');
+            const soundIcon = document.getElementById('soundIcon');
+            const btnNewTop = document.getElementById('btnNewTop');
+            const helpDialog = document.getElementById('helpDialog');
+            const endDialog = document.getElementById('endDialog');
+            const btnNewEnd = document.getElementById('btnNewEnd');
+            const liveAnnounce = document.getElementById('liveAnnounce');
+
+            [helpDialog, endDialog].forEach(d => window.attachDialogLightDismiss?.(d));
+
+            const announce = (msg) => {
+                liveAnnounce.textContent = '';
+                requestAnimationFrame(() => { liveAnnounce.textContent = msg; });
+            };
+
+            const playTone = (freq, dur = 0.08, type = 'sine', vol = 0.06, delay = 0) => {
+                if (!window.GameSettings?.get().sound) return;
+                const ac = window.NeuroAudio?.getContext();
+                if (!ac) return;
+                const t = ac.currentTime + delay;
+                const osc = ac.createOscillator();
+                const g = ac.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, t);
+                g.gain.setValueAtTime(0.0001, t);
+                g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+                g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+                osc.connect(g);
+                g.connect(ac.destination);
+                osc.start(t);
+                osc.stop(t + dur + 0.02);
+            };
+
+            let mode = 'standard';
+            let cfg = MODES[mode];
+            let secret = [];
+            let history = []; // [{ guess, exact, misplaced }]
+            let current = [];
+            let cursor = 0;
+            let eliminated = new Set();
+            let noteMode = false;
+            let status = 'playing'; // 'playing' | 'won' | 'lost'
+
+            // Exact 2-pass Mastermind evaluation (duplicate-safe)
+            function evaluateGuess(guess, target) {
+                let exact = 0;
+                const counts = Object.create(null);
+                const rem = [];
+                for (let i = 0; i < target.length; i++) {
+                    if (guess[i] === target[i]) {
+                        exact++;
+                    } else {
+                        counts[target[i]] = (counts[target[i]] || 0) + 1;
+                        rem.push(guess[i]);
+                    }
+                }
+                let misplaced = 0;
+                for (const g of rem) {
+                    if (counts[g] > 0) {
+                        misplaced++;
+                        counts[g]--;
+                    }
+                }
+                return { exact, misplaced };
+            }
+
+            function generateSecret() {
+                const pool = Array.from({ length: cfg.colors }, (_, i) => i);
+                if (!cfg.allowDupes) {
+                    for (let i = pool.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        [pool[i], pool[j]] = [pool[j], pool[i]];
+                    }
+                    return pool.slice(0, cfg.slots);
+                }
+                return Array.from({ length: cfg.slots }, () => Math.floor(Math.random() * cfg.colors));
+            }
+
+            function startNewGame() {
+                cfg = MODES[mode];
+                secret = generateSecret();
+                history = [];
+                current = new Array(cfg.slots).fill(null);
+                cursor = 0;
+                eliminated = new Set();
+                status = 'playing';
+                if (endDialog.open) endDialog.close();
+                renderAll();
+            }
+
+            function renderVault() {
+                vaultLbl.textContent = status === 'playing' ? 'VAULT LOCKED' : status === 'won' ? 'VAULT CRACKED' : 'VAULT SEALED';
+                vaultSlots.innerHTML = '';
+                for (let i = 0; i < cfg.slots; i++) {
+                    const div = document.createElement('div');
+                    div.className = 'cb-secret-slot' + (status !== 'playing' ? ' revealed' : '');
+                    if (status !== 'playing') {
+                        const c = COLORS[secret[i]];
+                        div.style.background = c.bg;
+                        div.textContent = c.glyph;
+                        div.setAttribute('aria-label', c.name);
+                    } else {
+                        div.textContent = '?';
+                    }
+                    vaultSlots.appendChild(div);
+                }
+            }
+
+            function renderPalette() {
+                paletteEl.innerHTML = '';
+                for (let i = 0; i < cfg.colors; i++) {
+                    const c = COLORS[i];
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'cb-chip' + (eliminated.has(i) ? ' eliminated' : '');
+                    btn.style.background = c.bg;
+                    btn.innerHTML = `<span>${c.glyph}</span><span class="num">${i + 1}</span>`;
+                    btn.setAttribute('aria-label', `${c.name} (${i + 1})${eliminated.has(i) ? ', eliminated' : ''}`);
+                    btn.dataset.color = String(i);
+                    let pressTimer = null;
+                    let longPressed = false;
+                    btn.addEventListener('pointerdown', () => {
+                        longPressed = false;
+                        pressTimer = setTimeout(() => {
+                            longPressed = true;
+                            toggleEliminated(i);
+                        }, 420);
+                    });
+                    const clearPress = () => { if (pressTimer) { clearTimeout(pressTimer); pressTimer = null; } };
+                    btn.addEventListener('pointerup', clearPress);
+                    btn.addEventListener('pointerleave', clearPress);
+                    btn.addEventListener('pointercancel', clearPress);
+                    btn.addEventListener('click', () => {
+                        if (longPressed) return;
+                        if (noteMode) toggleEliminated(i);
+                        else pickColor(i);
+                    });
+                    btn.addEventListener('contextmenu', (e) => {
+                        e.preventDefault();
+                        toggleEliminated(i);
+                    });
+                    paletteEl.appendChild(btn);
+                }
+            }
+
+            function toggleEliminated(colorIdx) {
+                if (eliminated.has(colorIdx)) eliminated.delete(colorIdx);
+                else eliminated.add(colorIdx);
+                playTone(260, 0.04, 'sine', 0.03);
+                renderPalette();
+            }
+
+            function pickColor(colorIdx) {
+                if (status !== 'playing') return;
+                if (colorIdx < 0 || colorIdx >= cfg.colors) return;
+                current[cursor] = colorIdx;
+                // Advance cursor to next empty slot if available
+                const nextEmpty = current.findIndex((v, idx) => idx > cursor && v === null);
+                if (nextEmpty >= 0) cursor = nextEmpty;
+                else {
+                    const anyEmpty = current.indexOf(null);
+                    if (anyEmpty >= 0) cursor = anyEmpty;
+                    else cursor = Math.min(cfg.slots - 1, cursor + 1);
+                }
+                playTone(360 + colorIdx * 36, 0.06, 'triangle', 0.05);
+                window.GameSettings?.vibrate(8);
+                renderBoard();
+                updateControls();
+            }
+
+            function backspace() {
+                if (status !== 'playing') return;
+                if (current[cursor] !== null) {
+                    current[cursor] = null;
+                } else if (cursor > 0) {
+                    cursor--;
+                    current[cursor] = null;
+                }
+                playTone(220, 0.05, 'sine', 0.04);
+                renderBoard();
+                updateControls();
+            }
+
+            function clearRow() {
+                if (status !== 'playing') return;
+                current = new Array(cfg.slots).fill(null);
+                cursor = 0;
+                playTone(200, 0.05, 'sine', 0.04);
+                renderBoard();
+                updateControls();
+            }
+
+            function submitGuess() {
+                if (status !== 'playing' || current.some(v => v === null)) return;
+                const guess = [...current];
+                const res = evaluateGuess(guess, secret);
+                history.push({ guess, exact: res.exact, misplaced: res.misplaced });
+                announce(`Attempt ${history.length}: ${res.exact} exact, ${res.misplaced} wrong spot.`);
+
+                if (res.exact === cfg.slots) {
+                    status = 'won';
+                    streak++;
+                    try { localStorage.setItem(STREAK_KEY, String(streak)); } catch {}
+                    window.GlobalScore?.add(cfg.xp);
+                    window.GameSettings?.vibrate([25, 25, 50]);
+                    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.22, 'triangle', 0.08, i * 0.065));
+                    openEndDialog(true);
+                } else if (history.length >= cfg.maxAttempts) {
+                    status = 'lost';
+                    streak = 0;
+                    try { localStorage.setItem(STREAK_KEY, '0'); } catch {}
+                    playTone(200, 0.28, 'sawtooth', 0.06);
+                    openEndDialog(false);
+                } else {
+                    current = new Array(cfg.slots).fill(null);
+                    cursor = 0;
+                    playTone(res.exact > 0 ? 520 : 320, 0.1, 'triangle', 0.06);
+                }
+                renderAll();
+            }
+
+            function openEndDialog(won) {
+                endDialog.classList.toggle('win', won);
+                endDialog.classList.toggle('lose', !won);
+                document.getElementById('endTitle').textContent = won ? 'Vault Cracked!' : 'Out of Attempts';
+                document.getElementById('endSub').textContent = won
+                    ? `Solved in ${history.length} of ${cfg.maxAttempts} tries! (+${cfg.xp} XP)`
+                    : 'Here is the hidden sequence:';
+                const endSecret = document.getElementById('endSecret');
+                endSecret.innerHTML = '';
+                secret.forEach(s => {
+                    const c = COLORS[s];
+                    const d = document.createElement('div');
+                    d.className = 'cb-secret-slot revealed';
+                    d.style.background = c.bg;
+                    d.textContent = c.glyph;
+                    endSecret.appendChild(d);
+                });
+                setTimeout(() => { if (!endDialog.open) endDialog.showModal(); }, 220);
+            }
+
+            function renderBoard() {
+                boardScroll.innerHTML = '';
+                let activeRowEl = null;
+                for (let r = 0; r < cfg.maxAttempts; r++) {
+                    const row = document.createElement('div');
+                    const isPast = r < history.length;
+                    const isActive = status === 'playing' && r === history.length;
+                    row.className = 'cb-row' + (isActive ? ' is-active' : '') + (!isPast && !isActive ? ' is-empty' : '');
+
+                    const num = document.createElement('span');
+                    num.className = 'cb-row-num';
+                    num.textContent = String(r + 1);
+                    row.appendChild(num);
+
+                    const slotsDiv = document.createElement('div');
+                    slotsDiv.className = 'cb-slots';
+                    for (let s = 0; s < cfg.slots; s++) {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'cb-slot';
+                        const val = isPast ? history[r].guess[s] : (isActive ? current[s] : null);
+                        if (val !== null) {
+                            btn.style.background = COLORS[val].bg;
+                            btn.textContent = COLORS[val].glyph;
+                            btn.classList.add('filled');
+                        }
+                        if (isActive && s === cursor) btn.classList.add('is-cursor');
+                        if (isActive) {
+                            btn.addEventListener('click', () => { cursor = s; renderBoard(); });
+                        } else {
+                            btn.disabled = true;
+                        }
+                        slotsDiv.appendChild(btn);
+                    }
+                    row.appendChild(slotsDiv);
+
+                    const pins = document.createElement('div');
+                    pins.className = 'cb-pins' + (cfg.slots > 4 ? ' cols-3' : '');
+                    const ex = isPast ? history[r].exact : 0;
+                    const mp = isPast ? history[r].misplaced : 0;
+                    for (let p = 0; p < cfg.slots; p++) {
+                        const pin = document.createElement('span');
+                        pin.className = 'cb-pin' + (p < ex ? ' exact' : (p < ex + mp ? ' misplaced' : ''));
+                        pins.appendChild(pin);
+                    }
+                    row.appendChild(pins);
+
+                    boardScroll.appendChild(row);
+                    if (isActive) activeRowEl = row;
+                }
+                if (activeRowEl) {
+                    activeRowEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                }
+            }
+
+            function updateControls() {
+                tryVal.textContent = `${Math.min(history.length + (status === 'playing' ? 1 : 0), cfg.maxAttempts)} / ${cfg.maxAttempts}`;
+                streakVal.textContent = streak;
+                btnSubmit.disabled = status !== 'playing' || current.some(v => v === null);
+                btnBack.disabled = status !== 'playing';
+                btnClear.disabled = status !== 'playing';
+                btnNote.classList.toggle('note-on', noteMode);
+                btnNote.setAttribute('aria-pressed', String(noteMode));
+            }
+
+            function renderAll() {
+                renderVault();
+                renderPalette();
+                renderBoard();
+                updateControls();
+            }
+
+            window.addEventListener('keydown', (e) => {
+                if (helpDialog.open || endDialog.open) return;
+                if (e.key >= '1' && e.key <= String(cfg.colors)) {
+                    pickColor(Number(e.key) - 1);
+                } else if (e.key === 'ArrowLeft') {
+                    e.preventDefault();
+                    cursor = Math.max(0, cursor - 1);
+                    renderBoard();
+                } else if (e.key === 'ArrowRight') {
+                    e.preventDefault();
+                    cursor = Math.min(cfg.slots - 1, cursor + 1);
+                    renderBoard();
+                } else if (e.key === 'Backspace') {
+                    e.preventDefault();
+                    backspace();
+                } else if (e.key === 'Enter') {
+                    if (!btnSubmit.disabled) { e.preventDefault(); submitGuess(); }
+                }
+            });
+
+            btnNote.addEventListener('click', () => { noteMode = !noteMode; updateControls(); });
+            btnBack.addEventListener('click', backspace);
+            btnClear.addEventListener('click', clearRow);
+            btnSubmit.addEventListener('click', submitGuess);
+            btnNewTop.addEventListener('click', startNewGame);
+            btnNewEnd.addEventListener('click', startNewGame);
+            btnHelp.addEventListener('click', () => helpDialog.showModal());
+            modeSelect.addEventListener('change', () => { mode = modeSelect.value; startNewGame(); });
+
+            if (window.GameSettings) {
+                window.GameSettings.subscribe(s => {
+                    soundIcon.textContent = s.sound ? 'volume_up' : 'volume_off';
+                    btnSound.setAttribute('aria-pressed', String(s.sound));
+                });
+                btnSound.addEventListener('click', () => window.GameSettings.toggle('sound'));
+            }
+
+            window.__codebreakerDebug = () => ({
+                mode,
+                slots: cfg.slots,
+                colors: cfg.colors,
+                allowDupes: cfg.allowDupes,
+                secret: [...secret],
+                attempts: history.length,
+                maxAttempts: cfg.maxAttempts,
+                status,
+                evaluateGuess
+            });
+
+            startNewGame();
+        })();
+    </script>
+</body>
+
+</html>
