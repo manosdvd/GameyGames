@@ -561,6 +561,7 @@
             let crossings = 0;
             let moves = 0;
             let solved = false;
+            let puzzleRewarded = false;
             let undoStack = [];
             let draggingId = -1;
             let selectedId = -1;
@@ -840,6 +841,7 @@
 
             function startNewPuzzle() {
                 solved = false;
+                puzzleRewarded = false;
                 moves = 0;
                 undoStack = [];
                 selectedId = -1;
@@ -871,6 +873,7 @@
 
             function undoMove() {
                 if (!undoStack.length || solved) return;
+                hintAnim = null;
                 nodes = undoStack.pop();
                 btnUndo.disabled = undoStack.length === 0;
                 recomputeCrossings();
@@ -942,12 +945,15 @@
                 const key = mode === 'campaign' ? `c${stats.campaignLevel}` : mode;
                 const prevBest = stats.bestMoves[key];
                 const best = prevBest === undefined ? moves : Math.min(prevBest, moves);
-                stats.bestMoves[key] = best;
-                stats.solved++;
-                const xp = MODES[mode].xp;
-                if (mode === 'campaign') stats.campaignLevel++;
-                saveStats();
-                window.GlobalScore?.add(xp);
+                const xp = puzzleRewarded ? 0 : MODES[mode].xp;
+                if (!puzzleRewarded) {
+                    puzzleRewarded = true;
+                    stats.bestMoves[key] = best;
+                    stats.solved++;
+                    if (mode === 'campaign') stats.campaignLevel++;
+                    saveStats();
+                    window.GlobalScore?.add(xp);
+                }
 
                 document.getElementById('winMoves').textContent = moves;
                 document.getElementById('winBest').textContent = best;
@@ -1002,9 +1008,8 @@
                 selectedId = idx;
                 dragPointerId = e.pointerId;
                 const sp = toScreen(nodes[idx]);
-                const touchLift = e.pointerType === 'touch' ? -22 : 0;
                 dragOffsetX = sp.x - sx;
-                dragOffsetY = (sp.y - sy) + (e.pointerType === 'touch' ? touchLift * 0 : 0);
+                dragOffsetY = sp.y - sy;
                 if (e.pointerType === 'touch') {
                     // Lift node slightly above finger on initial grab
                     dragOffsetY = Math.min(-18, dragOffsetY);
@@ -1049,6 +1054,7 @@
             // Keyboard support
             window.addEventListener('keydown', (e) => {
                 if (helpDialog.open || winDialog.open) return;
+                if (e.target && typeof e.target.closest === 'function' && e.target.closest('select, input, textarea')) return;
                 const k = e.key;
                 if (k === 'z' || k === 'Z') {
                     e.preventDefault();

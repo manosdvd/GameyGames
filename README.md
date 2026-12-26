@@ -217,8 +217,10 @@ Running `npm run build` executes a unified Node.js build that outputs a deployab
 1. Compiles `master_dictionary.json` (**304,339 words**) into:
    - `shared/dictionary.js` (fast offline lookup database)
    - `shared/dictionary_meta.json` (metadata)
+   - `shared/dictionary_compact.json` (intermediate full definitions; excluded from `dist/`)
    - `shared/dictionary_rarity.json` (compact mobile rarity map)
    - `shared/dict/*.json` (26 alphabetical dictionary chunks)
+   - `shared/spelling_bee_words.json` (23,687 filtered modern English words)
    - `cryptograms/src/data/quoteDifficulties.json`
 2. Copies root hub assets (`index.html`, `style.css`, `main.js`, `timeLimit.js`, `sw.js`, `manifest.json`, `icons/`).
 3. Installs dependencies (if needed) and runs Vite production builds for `cryptograms/` and `anxiety3/`.
@@ -227,11 +229,12 @@ Running `npm run build` executes a unified Node.js build that outputs a deployab
 
 ### PWA & Offline Play
 - `manifest.json` and `icons/` (`192×192`, `512×512`) enable home-screen installation across desktop and mobile.
-- `sw.js` (`neuro-hub-v13`) precaches the core hub shell and static game pages (deliberately excluding the multi-megabyte `shared/dictionary.js` from install-time precaching for fast registration), using network-first HTML with timeout, cache-first heavy data, and SWR for other assets.
+- `sw.js` (`neuro-hub-v14`) precaches the core hub shell and static game pages (deliberately excluding the multi-megabyte `shared/dictionary.js` from install-time precaching for fast registration), using network-first HTML with timeout, cache-first heavy data, and SWR for other assets.
 
-### Netlify Deployment & TTS Proxy
-- `netlify.toml` runs `npm run build`, publishes `dist/`, and rewrites `/api/tts` → `/.netlify/functions/tts`.
+### Netlify Deployment & Serverless Functions
+- `netlify.toml` runs `npm run build`, publishes `dist/`, rewrites `/api/tts` → `/.netlify/functions/tts`, and rewrites `/api/crossword-news` → `/.netlify/functions/crossword-news`.
 - `netlify/functions/tts.mjs` proxies Google Translate TTS audio server-side to avoid mobile browser CORS issues for Spelling Bee.
+- `netlify/functions/crossword-news.mjs` fetches keyless RSS news headlines and Wikipedia trending topics server-side for live Crossword clues.
 
 ### Electron Desktop App
 - `electron-main.js` serves `dist/` through a secure custom `app://hub/` protocol (`webSecurity: true`, `contextIsolation: true`, `nodeIntegration: false`).
@@ -252,10 +255,10 @@ GameyGames/
 ├── sw.js, manifest.json, icons/     # PWA manifest, service worker & app icons
 ├── build.js                         # Unified dictionary, Vite & static asset build pipeline
 ├── electron-main.js                 # Electron desktop shell + local TTS cache
-├── netlify.toml, netlify/functions/ # Netlify build config & /api/tts serverless proxy
+├── netlify.toml, netlify/functions/ # Netlify build config, /api/tts & /api/crossword-news proxies
 ├── anxiety3/                        # Vite/React/TS: Anxiety, Dyslexia & Discalculia
 ├── cryptograms/                     # Vite/React: Cryptograms cipher decoder
-└── <game>/                          # 14 standalone HTML5/CSS/JS game directories
+└── <game>/                          # 27 standalone HTML5/CSS/JS game directories
 ```
 
 ---

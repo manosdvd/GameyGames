@@ -394,7 +394,7 @@
         </div>
 
         <div class="op-actions">
-            <button type="button" class="op-icon-btn" id="btnSound" aria-label="Toggle sound" title="Sound">
+            <button type="button" class="op-icon-btn" id="btnSound" aria-label="Toggle sound" aria-pressed="true" title="Sound">
                 <span class="material-symbols-outlined" id="iconSound" aria-hidden="true">volume_up</span>
             </button>
             <button type="button" class="op-icon-btn" id="btnRestart" aria-label="Restart game" title="Restart">
@@ -523,6 +523,7 @@
             const hudBest = document.getElementById('hudBest');
             const chargeFill = document.getElementById('chargeFill');
             const shotPipsEl = document.getElementById('shotPips');
+            const btnSound = document.getElementById('btnSound');
             const iconSound = document.getElementById('iconSound');
 
             const overlayStart = document.getElementById('overlayStart');
@@ -597,6 +598,7 @@
             function syncSoundIcon() {
                 const on = !window.GameSettings || GameSettings.get().sound;
                 iconSound.textContent = on ? 'volume_up' : 'volume_off';
+                btnSound.setAttribute('aria-pressed', String(Boolean(on)));
             }
 
             function isOddRow(r) {
@@ -1714,10 +1716,9 @@
 
             document.getElementById('btnSwap').addEventListener('click', swapOrbs);
 
-            document.getElementById('btnSound').addEventListener('click', () => {
+            btnSound.addEventListener('click', () => {
                 if (window.GameSettings) {
-                    GameSettings.set({ sound: !GameSettings.get().sound });
-                    syncSoundIcon();
+                    GameSettings.toggle('sound');
                 }
             });
 

@@ -501,6 +501,7 @@
             let moves = 0;
             let undoStack = [];
             let solved = false;
+            let puzzleRewarded = false;
             let deadEnd = false;
             let verifiedSolvable = false;
             let animating = null;
@@ -807,6 +808,7 @@
                 par = solutionMoves.length;
                 verifiedSolvable = verifySolution(startPucks.map(p => idx(p.r, p.c)), idx(target.r, target.c), walls, N, solutionMoves);
                 puckBar.hidden = !cfg.dual;
+                puzzleRewarded = false;
                 resetCurrent();
             }
 
@@ -865,11 +867,14 @@
                     solved = true;
                     deadEnd = false;
                     const perfect = moves <= par;
-                    const xp = perfect ? 60 : 35;
-                    stats.level++;
-                    stats.streak = perfect ? stats.streak + 1 : 0;
-                    saveStats();
-                    window.GlobalScore?.add(xp);
+                    const xp = puzzleRewarded ? 0 : (perfect ? 60 : 35);
+                    if (!puzzleRewarded) {
+                        puzzleRewarded = true;
+                        stats.level++;
+                        stats.streak = perfect ? stats.streak + 1 : 0;
+                        saveStats();
+                        window.GlobalScore?.add(xp);
+                    }
                     window.GameSettings?.vibrate([25, 25, 45]);
                     [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.2, 'triangle', 0.08, i * 0.06));
 

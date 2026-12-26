@@ -369,6 +369,7 @@
             let multiDotRegions = 0;
             let asymRegions = 0;
             let solved = false;
+            let puzzleRewarded = false;
             let undoStack = [];
             let flashEdge = null;       // { kind:'h'|'v', r, c, life }
             let blockedDot = null;      // { id, life }
@@ -665,6 +666,7 @@
                 vWalls = new Uint8Array(N * (N - 1));
                 undoStack = [];
                 solved = false;
+                puzzleRewarded = false;
                 flashEdge = null;
                 blockedDot = null;
                 hoverEdge = null;
@@ -717,10 +719,13 @@
                 if (!solved && res.isSolved) {
                     solved = true;
                     guideOverride = null;
-                    stats.solved++;
-                    try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch {}
-                    const xp = MODES[mode].xp;
-                    window.GlobalScore?.add(xp);
+                    const xp = puzzleRewarded ? 0 : MODES[mode].xp;
+                    if (!puzzleRewarded) {
+                        puzzleRewarded = true;
+                        stats.solved++;
+                        try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch {}
+                        window.GlobalScore?.add(xp);
+                    }
                     window.GameSettings?.vibrate([25, 25, 45]);
                     [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.24, 'triangle', 0.075, i * 0.07));
                     document.getElementById('winDots').textContent = dots.length;
