@@ -350,10 +350,24 @@
         .gem-inner {
             inline-size: 100%;
             block-size: 100%;
-            border-radius: 18%;
-            box-shadow: inset 0 2px 8px rgba(255, 255, 255, 0.42), 0 3px 6px rgba(0, 0, 0, 0.48);
+            border-radius: 22%;
+            box-shadow: inset 0 2px 8px rgba(255, 255, 255, 0.28), 0 3px 6px rgba(0, 0, 0, 0.48);
             transition: filter 0.12s, transform 0.12s;
             position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1.5px solid rgba(255, 255, 255, 0.22);
+        }
+
+        .gem-emoji {
+            font-size: clamp(1.1rem, 7.2cqi, 2.55rem);
+            line-height: 1;
+            display: block;
+            pointer-events: none;
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.65));
+            font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
+            transition: transform 0.12s;
         }
 
         .gem.selected {
@@ -361,9 +375,10 @@
         }
 
         .gem.selected .gem-inner {
-            filter: brightness(1.38);
-            transform: scale(1.13);
-            box-shadow: 0 0 16px #fff, inset 0 0 10px #fff;
+            filter: brightness(1.3);
+            transform: scale(1.12);
+            box-shadow: 0 0 16px #fff, inset 0 0 10px rgba(255, 255, 255, 0.7);
+            border-color: #ffffff;
         }
 
         .gem.match .gem-inner {
@@ -385,42 +400,54 @@
             100% { filter: brightness(1); transform: scale(1); }
         }
 
-        /* 7 Distinct Gem Colors & Shapes */
+        /* 7 Distinct Emoji Gem Backings (Color-Coded Glass Tiles) */
         .g0 .gem-inner, .swatch-g0 {
-            background: radial-gradient(circle at 30% 30%, #ff5964, #9b0018);
-            border-radius: 20%;
+            background: radial-gradient(circle at 30% 25%, rgba(255, 89, 100, 0.42), rgba(115, 10, 26, 0.82));
+            border-color: rgba(255, 110, 120, 0.62);
         }
 
         .g1 .gem-inner, .swatch-g1 {
-            background: radial-gradient(circle at 30% 30%, #4dff88, #007f33);
-            border-radius: 38% 14% 38% 14%;
+            background: radial-gradient(circle at 30% 25%, rgba(77, 255, 136, 0.36), rgba(8, 84, 40, 0.82));
+            border-color: rgba(88, 255, 148, 0.58);
         }
 
         .g2 .gem-inner, .swatch-g2 {
-            background: radial-gradient(circle at 30% 30%, #4dc3ff, #003ea8);
-            border-radius: 16%;
+            background: radial-gradient(circle at 30% 25%, rgba(77, 195, 255, 0.4), rgba(8, 48, 124, 0.84));
+            border-color: rgba(96, 206, 255, 0.62);
         }
 
         .g3 .gem-inner, .swatch-g3 {
-            background: radial-gradient(circle at 30% 30%, #ffee55, #a87f00);
-            border-radius: 50% 50% 22% 22%;
+            background: radial-gradient(circle at 30% 25%, rgba(255, 238, 85, 0.38), rgba(116, 86, 6, 0.82));
+            border-color: rgba(255, 238, 96, 0.62);
         }
 
         .g4 .gem-inner, .swatch-g4 {
-            background: radial-gradient(circle at 30% 30%, #ff55ff, #880099);
-            border-radius: 50%;
+            background: radial-gradient(circle at 30% 25%, rgba(255, 85, 255, 0.38), rgba(92, 12, 118, 0.84));
+            border-color: rgba(232, 118, 255, 0.62);
         }
 
         .g5 .gem-inner, .swatch-g5 {
-            background: radial-gradient(circle at 30% 30%, #ffa34d, #994400);
-            clip-path: polygon(50% 3%, 97% 50%, 50% 97%, 3% 50%);
-            border-radius: 0;
+            background: radial-gradient(circle at 30% 25%, rgba(255, 163, 77, 0.42), rgba(120, 48, 8, 0.84));
+            border-color: rgba(255, 174, 88, 0.62);
         }
 
         .g6 .gem-inner, .swatch-g6 {
-            background: radial-gradient(circle at 30% 30%, #ffffff, #7e8ba3);
-            clip-path: polygon(50% 2%, 96% 26%, 96% 74%, 50% 98%, 4% 74%, 4% 26%);
-            border-radius: 0;
+            background: radial-gradient(circle at 30% 25%, rgba(235, 244, 255, 0.38), rgba(68, 78, 102, 0.84));
+            border-color: rgba(226, 238, 255, 0.66);
+        }
+
+        .goal-swatch {
+            inline-size: 22px;
+            block-size: 22px;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.92rem;
+            line-height: 1;
+            flex: 0 0 auto;
+            font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
         }
 
         /* Special Non-Color Items: Firewall Crates & Data Core Relics */
@@ -564,103 +591,101 @@
             pointer-events: none;
             z-index: 6;
             font-weight: 900;
-            font-size: clamp(0.85rem, 4.1cqi, 1.45rem);
+            font-size: clamp(0.95rem, 5.2cqi, 1.85rem);
             text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
         }
 
-        /* --- Power-Up Visuals --- */
+        /* --- Power-Up Visuals (emoji remains readable with crisp corner power badge + neon aura) --- */
         .gem.power-line-h .gem-inner,
         .gem.power-line-v .gem-inner {
-            box-shadow: 0 0 15px #fff, inset 0 0 12px #fff;
+            box-shadow: 0 0 15px #fff, inset 0 0 12px rgba(255, 255, 255, 0.75);
+            border: 2px solid #ffffff;
+        }
+        .gem.power-line-h::after,
+        .gem.power-line-v::after,
+        .gem.power-seeker::after,
+        .gem.power-bomb::after,
+        .gem.power-cross::after,
+        .gem.power-mega-bomb::after {
+            position: absolute;
+            inset-block-start: 3%;
+            inset-inline-start: 3%;
+            min-inline-size: 1.25em;
+            padding: 1px 3px;
+            border-radius: 6px;
+            background: rgba(4, 8, 22, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.85);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1.05;
+            font-weight: 900;
+            font-size: clamp(0.58rem, 2.7cqi, 0.95rem);
+            z-index: 7;
+            pointer-events: none;
         }
         .gem.power-line-h::after {
             content: '↔';
-            position: absolute;
-            inset-block-start: 50%;
-            inset-inline-start: 50%;
-            transform: translate(-50%, -50%);
-            color: #fff;
-            font-weight: 900;
-            font-size: clamp(0.95rem, 4.4cqi, 1.55rem);
-            text-shadow: 0 0 6px #000;
-            z-index: 6;
-            pointer-events: none;
+            color: #ffffff;
+            text-shadow: 0 0 6px #00f3ff;
         }
         .gem.power-line-v::after {
             content: '↕';
-            position: absolute;
-            inset-block-start: 50%;
-            inset-inline-start: 50%;
-            transform: translate(-50%, -50%);
-            color: #fff;
-            font-weight: 900;
-            font-size: clamp(0.95rem, 4.4cqi, 1.55rem);
-            text-shadow: 0 0 6px #000;
-            z-index: 6;
-            pointer-events: none;
+            color: #ffffff;
+            text-shadow: 0 0 6px #00f3ff;
         }
 
         .gem.power-seeker .gem-inner {
-            box-shadow: 0 0 16px #00f3ff, inset 0 0 12px #ffffff;
+            box-shadow: 0 0 16px #00f3ff, inset 0 0 12px rgba(255, 255, 255, 0.75);
+            border: 2px solid #00f3ff;
         }
         .gem.power-seeker::after {
             content: '✦';
-            position: absolute;
-            inset-block-start: 50%;
-            inset-inline-start: 50%;
-            transform: translate(-50%, -50%);
-            color: #e8ffff;
-            font-size: clamp(1rem, 4.5cqi, 1.6rem);
-            text-shadow: 0 0 8px #00f3ff, 0 0 4px #000;
-            z-index: 6;
-            pointer-events: none;
+            color: #7df9ff;
+            border-color: #00f3ff;
+            text-shadow: 0 0 6px #00f3ff;
         }
 
         .gem.power-bomb .gem-inner {
-            box-shadow: 0 0 20px #ff3333, inset 0 0 14px #ff3333;
+            box-shadow: 0 0 20px #ff3333, inset 0 0 14px rgba(255, 51, 51, 0.65);
+            border: 2px solid #ff4d4d;
             @media (prefers-reduced-motion: no-preference) {
                 animation: pulse-bomb 0.9s infinite;
             }
         }
         @keyframes pulse-bomb {
             0%, 100% { transform: scale(1); }
-            50% { transform: scale(1.11); }
+            50% { transform: scale(1.1); }
         }
         .gem.power-bomb::after {
             content: '💣';
-            position: absolute;
-            inset-block-start: 50%;
-            inset-inline-start: 50%;
-            transform: translate(-50%, -50%);
-            font-size: clamp(0.9rem, 4cqi, 1.45rem);
-            z-index: 6;
-            pointer-events: none;
+            border-color: #ff4d4d;
         }
 
         .gem.power-cross .gem-inner {
-            box-shadow: 0 0 20px #ffe600, inset 0 0 15px #ffe600;
+            box-shadow: 0 0 20px #ffe600, inset 0 0 15px rgba(255, 230, 0, 0.65);
+            border: 2px solid #ffe600;
         }
         .gem.power-cross::after {
             content: '✛';
-            position: absolute;
-            inset-block-start: 50%;
-            inset-inline-start: 50%;
-            transform: translate(-50%, -50%);
             color: #fff6a0;
-            font-size: clamp(1.05rem, 4.8cqi, 1.75rem);
-            text-shadow: 0 0 7px #000;
-            z-index: 6;
-            pointer-events: none;
+            border-color: #ffe600;
+            text-shadow: 0 0 6px #ffe600;
         }
 
         .gem.power-color .gem-inner {
             background: conic-gradient(#ff2a55, #ffe600, #00ff88, #00f3ff, #5b5bff, #ff00de, #ff2a55) !important;
             border-radius: 50% !important;
+            border-color: #ffffff !important;
             box-shadow: inset 0 0 10px rgba(255, 255, 255, 0.9), 0 0 20px #fff;
             clip-path: none !important;
             @media (prefers-reduced-motion: no-preference) {
                 animation: spin-colors 2.4s linear infinite;
             }
+        }
+        .gem.power-color .gem-emoji,
+        .gem.power-prism .gem-emoji {
+            display: none;
         }
         @keyframes spin-colors {
             100% { transform: rotate(360deg); }
@@ -669,6 +694,7 @@
         .gem.power-prism .gem-inner {
             background: radial-gradient(circle at center, #ffffff 0%, #00f3ff 42%, #9d00ff 85%) !important;
             border-radius: 28% !important;
+            border-color: #ffffff !important;
             clip-path: none !important;
             box-shadow: 0 0 22px #00f3ff, inset 0 0 12px #fff;
         }
@@ -685,26 +711,21 @@
         }
 
         .gem.power-mega-bomb .gem-inner {
-            box-shadow: 0 0 28px #ff00ff, inset 0 0 22px #ff00ff;
+            box-shadow: 0 0 28px #ff00ff, inset 0 0 22px rgba(255, 0, 255, 0.65);
+            border: 2px solid #ff4dff;
             @media (prefers-reduced-motion: no-preference) {
                 animation: pulse-mega 0.65s infinite;
             }
         }
         @keyframes pulse-mega {
             0%, 100% { transform: scale(1); }
-            50% { transform: scale(1.18); }
+            50% { transform: scale(1.15); }
         }
         .gem.power-mega-bomb::after {
             content: '☢';
-            position: absolute;
-            inset-block-start: 50%;
-            inset-inline-start: 50%;
-            transform: translate(-50%, -50%);
             color: #fff;
-            font-size: clamp(1.05rem, 4.8cqi, 1.8rem);
-            z-index: 6;
-            pointer-events: none;
-            text-shadow: 0 0 10px #ff00ff;
+            border-color: #ff4dff;
+            text-shadow: 0 0 8px #ff00ff;
         }
 
         /* --- Saga Tactical Boosters Bar --- */
@@ -1518,7 +1539,8 @@
 
         // --- Constants ---
         const ROWS = 8, COLS = 8, MAX_GEM_TYPES = 7;
-        const COLOR_NAMES = ['Ruby', 'Emerald', 'Sapphire', 'Topaz', 'Amethyst', 'Amber', 'Quartz'];
+        const GEM_EMOJIS = ['🍓', '🍀', '💧', '⭐', '🍇', '🔥', '👻'];
+        const COLOR_NAMES = ['Strawberry', 'Clover', 'Droplet', 'Star', 'Grapes', 'Flame', 'Ghost'];
         const PARTICLE_COLORS = ['#ff4d5a', '#4dff88', '#4dc3ff', '#ffee55', '#ff55ff', '#ffa34d', '#ffffff'];
 
         // --- FX & Animation Pacing Profiles (works in both Classic Rush & Cyber Saga) ---
@@ -2567,7 +2589,8 @@
                 return;
             }
 
-            classes.push(`g${Math.max(0, cell.type)}`);
+            const gemIdx = Math.max(0, cell.type);
+            classes.push(`g${gemIdx}`);
             if (cell.power) {
                 classes.push(`power-${cell.power.replace(/_/g, '-').toLowerCase()}`);
             }
@@ -2576,8 +2599,10 @@
             else if (cell.isArmored && cell.hitsLeft === 1) classes.push('armor-cracked');
 
             el.className = classes.join(' ');
+            el.setAttribute('aria-label', COLOR_NAMES[gemIdx] || 'Gem');
 
-            let overlays = '<div class="gem-inner"></div>';
+            const emoji = GEM_EMOJIS[gemIdx] || '⭐';
+            let overlays = `<div class="gem-inner"><span class="gem-emoji" aria-hidden="true">${emoji}</span></div>`;
             if (cell.locked > 0) {
                 overlays += '<div class="gem-cage" aria-hidden="true"></div>';
             }
@@ -2632,7 +2657,8 @@
                 let swatchHtml = '';
                 let label = '';
                 if (g.type === 'COLOR') {
-                    swatchHtml = `<span class="goal-swatch swatch-g${g.color}" aria-hidden="true"></span>`;
+                    const gEmoji = GEM_EMOJIS[g.color] || '⭐';
+                    swatchHtml = `<span class="goal-swatch swatch-g${g.color}" aria-hidden="true">${gEmoji}</span>`;
                     label = COLOR_NAMES[g.color];
                 } else if (g.type === 'FROST') {
                     swatchHtml = '<span class="goal-swatch" style="background:#3bd6ff;color:#042038;" aria-hidden="true">❄</span>';
