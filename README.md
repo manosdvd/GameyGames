@@ -58,7 +58,7 @@ Header quick-toggles persist across all 31 games (and sync across tabs via `stor
 | :--- | :---: | :--- |
 | **Word & Language** | 7 | Crossword, Cryptograms, Dyslexia, Lexicon Drop, Spelling Bee, Wordle, You Don't Know Squat |
 | **Logic & Spatial** | 9 | Arrow Flow, Black Box, Discalculia, GeoSnap, HexEnergy, Lights Out, Pixel Decode, Synapse Flow, Untangle |
-| **Arcade** | 9 | Cluster Purge, Gem Rush, Neon Breaker, Orb Pop, Prism Drop, Ricochet, Signal Merge, Star Vector, Tetraflow |
+| **Arcade** | 9 | ClusterPuck, Gem Rush, Neon Breaker, Orb Pop, Prism Drop, Ricochet, Signal Merge, Star Vector, Tetraflow |
 | **Calm & Focus** | 6 | Anxiety, Codebreaker, Galaxies, Memory Pulse, Minesweeper Zen, SameGame |
 
 ### Word & Language (7)
@@ -144,9 +144,10 @@ Header quick-toggles persist across all 31 games (and sync across tabs via `stor
 
 ### Arcade (9)
 
-17. **Cluster Purge** (`clusterpurge/`)
-    - Physics-driven marble-popping arcade game powered by Matter.js with escalating level recipe targets and refill charges.
-    - Large clusters spawn chain-reaction power-ups: **Bomb** (5+ cluster), **Laser** (7+ cluster), and **Rainbow** (9+ cluster), paired with synthesized audio, haptics, and particle FX.
+17. **ClusterPuck** (`clusterpurge/`)
+    - Physics-driven tap-to-blast puzzle game powered by Matter.js, modeled on *Angry Birds Blast* with auto-refilling chambers, move limits, 1–3★ star ratings, and celebratory leftover-move fireworks finales.
+    - **Live Booster Preview & Forge**: Clusters of **5–6** forge a directional **Rocket (`🚀`)**, **7–8** forge a **Bomb (`💣`)**, and **9+** forge a color-locked **Laser Gun (`⚡`)**—previewed directly on qualifying pucks before tapping.
+    - **Adjacent Booster Combos & Obstacles**: Tap touching boosters (highlighted with pulsing energy tethers) to trigger **Cross Blast**, **3-Lane Mega Cross**, **5×5 Supernova**, **Rocket/Bomb Barrage**, or **Total Board Wipe**, while clearing multi-objective stages featuring **Crates**, **Armored Glitch Bots**, **Ice-Locked Pucks**, and **Egg/Core Drops**, backed by tactical **Slingshot Zap**, **Magnet Shuffle**, and **Bomb Drop** tools.
 
 18. **Gem Rush** (`bejewelled/`)
     - Dual-mode Match-3 featuring **Classic Rush** (endless arcade high-score chase) and **Cyber Saga** (procedurally generated campaign with sculpted boards, move limits, 1–3 star ratings, Rush Finale bonus cascades, and rechargeable tactical boosters: Pulse Hammer, Cross Laser, and Quantum Shuffle).

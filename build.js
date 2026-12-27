@@ -847,8 +847,8 @@ window.DefinitionManager = {
     console.log('> Building Synapse Flow...');
     copyRecursiveWithLog(path.join(__dirname, 'synapseflow'), path.join(distDir, 'synapseflow'));
 
-    // 8d. Build Cluster Purge (Static + Assets)
-    console.log('> Building Cluster Purge...');
+    // 8d. Build ClusterPuck (Static + Assets)
+    console.log('> Building ClusterPuck...');
     copyRecursiveWithLog(path.join(__dirname, 'clusterpurge'), path.join(distDir, 'clusterpurge'));
 
     // 8e. Build Signal Merge (Static + Assets)
