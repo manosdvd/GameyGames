@@ -396,6 +396,7 @@
             let cursor = { r: 0, c: 0 };
             let usingKeyboard = false;
             let gameEnded = false;
+            let boardRewardedXp = 0;
             let W = 360, H = 360, dpr = 1, lastTs = 0;
             let boardX = 0, boardY = 0, cellSz = 32;
 
@@ -662,6 +663,7 @@
                 undoStack = [];
                 particles = [];
                 gameEnded = false;
+                boardRewardedXp = 0;
                 cursor = { r: Math.floor(R / 2), c: Math.floor(C / 2) };
                 countMetrics();
                 if (endDialog.open) endDialog.close();
@@ -795,8 +797,12 @@
                     bestScores[mode] = score;
                     try { localStorage.setItem(BEST_KEY, JSON.stringify(bestScores)); } catch {}
                 }
-                const xp = perfect ? 100 : Math.min(80, Math.max(15, Math.floor(score / 25)));
-                window.GlobalScore?.add(xp);
+                const earnedXp = perfect ? 100 : Math.min(80, Math.max(15, Math.floor(score / 25)));
+                const xp = Math.max(0, earnedXp - boardRewardedXp);
+                if (xp > 0) {
+                    boardRewardedXp += xp;
+                    window.GlobalScore?.add(xp);
+                }
                 document.getElementById('endTitle').textContent = perfect ? '★ Perfect Clear!' : 'No Matches Left';
                 document.getElementById('endSub').textContent = perfect
                     ? 'Every tile cleared — +1,000 perfection bonus awarded!'
