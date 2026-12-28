@@ -1301,6 +1301,7 @@
             let comboLinks = []; // [[b1, b2], ...]
             let lastScanMs = 0;
             let settleCheckTimer = null;
+            let levelRunId = 0;
 
             const getDynamicBodies = () => Composite.allBodies(world).filter(b => !b.isStatic && !b.isRemoving);
 
@@ -1689,9 +1690,11 @@
                 }
 
                 if (chainedBoosters.length) {
+                    const runId = levelRunId;
                     activeChains += chainedBoosters.length;
                     chainedBoosters.forEach((cb, idx) => {
                         setTimeout(() => {
+                            if (runId !== levelRunId) return;
                             activeChains--;
                             detonateBooster(cb, true);
                             refillChamber(false);
@@ -1760,9 +1763,11 @@
                         spawned.push(nb);
                     }
                     addScore(500);
+                    const runId = levelRunId;
                     activeChains += spawned.length;
                     spawned.forEach((sb, idx) => {
                         setTimeout(() => {
+                            if (runId !== levelRunId) return;
                             activeChains--;
                             detonateBooster(sb, true);
                             refillChamber(false);
@@ -1822,9 +1827,11 @@
                 }
 
                 if (chainedBoosters.length) {
+                    const runId = levelRunId;
                     activeChains += chainedBoosters.length;
                     chainedBoosters.forEach((cb, idx) => {
                         setTimeout(() => {
+                            if (runId !== levelRunId) return;
                             activeChains--;
                             detonateBooster(cb, true);
                             refillChamber(false);
@@ -2017,6 +2024,7 @@
             // --- Angry Birds Blast Leftover-Moves Fireworks Finale! ---
             async function runBlastBonusFinale() {
                 if (state !== 'PLAYING') return;
+                const runId = levelRunId;
                 state = 'FINALE';
                 slingshotArmed = false;
                 updateHUD();
@@ -2026,6 +2034,7 @@
                     showComboBanner(`🎉 BLAST BONUS ×${bonusMoves}!`);
                     const fireworks = Math.min(bonusMoves, 8);
                     for (let i = 0; i < fireworks; i++) {
+                        if (runId !== levelRunId) return;
                         movesLeft = Math.max(0, movesLeft - 1);
                         movesVal.textContent = movesLeft;
                         addScore(300);
@@ -2039,9 +2048,11 @@
                             const nb = createBoosterBody(px, py, bt, pick.colorIdx);
                             Composite.add(world, nb);
                             await new Promise(r => setTimeout(r, 110));
+                            if (runId !== levelRunId) return;
                             detonateBooster(nb, true);
                         }
                         await new Promise(r => setTimeout(r, 140));
+                        if (runId !== levelRunId) return;
                     }
                     if (movesLeft > 0) {
                         addScore(movesLeft * 300);
@@ -2049,10 +2060,12 @@
                         movesVal.textContent = '0';
                     }
                     await new Promise(r => setTimeout(r, 320));
+                    if (runId !== levelRunId) return;
                 } else if (bonusMoves > 0) {
                     addScore(bonusMoves * 300);
                     movesLeft = 0;
                 }
+                if (runId !== levelRunId) return;
                 finishLevel(true, bonusMoves);
             }
 
@@ -2129,6 +2142,7 @@
 
             // --- Level Initialization ---
             function startLevel(lvl) {
+                levelRunId++;
                 clearTimeout(settleCheckTimer);
                 activeChains = 0;
                 currentLevel = Math.max(1, lvl);
