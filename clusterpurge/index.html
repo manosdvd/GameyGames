@@ -1508,7 +1508,7 @@
                 cntSlingshot.textContent = tools.slingshot;
                 cntShuffle.textContent = tools.shuffle;
                 cntBombDrop.textContent = tools.bombDrop;
-                const locked = state !== 'PLAYING';
+                const locked = state !== 'PLAYING' || movesLeft <= 0;
                 btnSlingshot.disabled = locked || tools.slingshot <= 0;
                 btnShuffle.disabled = locked || tools.shuffle <= 0;
                 btnBombDrop.disabled = locked || tools.bombDrop <= 0;
@@ -1846,7 +1846,7 @@
 
             // --- Player Tap Handling ---
             function handleWorldTap(wx, wy) {
-                if (state !== 'PLAYING') return;
+                if (state !== 'PLAYING' || movesLeft <= 0) return;
                 const bodies = getDynamicBodies();
                 let clicked = Query.point(bodies, { x: wx, y: wy })[0];
                 // Forgiving mobile hit radius fallback
@@ -2107,13 +2107,12 @@
             // --- Tactical Power Tools ---
             function performSwirlShuffle(costTool = true) {
                 if (state !== 'PLAYING') return;
-                if (costTool) {
-                    if (tools.shuffle <= 0) return;
-                    tools.shuffle--;
-                }
-                playSound('forge');
+                if (costTool && (movesLeft <= 0 || tools.shuffle <= 0)) return;
                 const bodies = getDynamicBodies();
                 const freePucks = bodies.filter(b => b.kind === 'puck' && !b.iced);
+                if (freePucks.length === 0) return;
+                if (costTool) tools.shuffle--;
+                playSound('forge');
                 for (let i = 0; i < freePucks.length; i++) {
                     const b = freePucks[i];
                     b.colorIdx = pickWeightedColor();
@@ -2127,11 +2126,14 @@
                     freePucks[2].colorIdx = c;
                 }
                 updateHUD();
-                setTimeout(scanBoardClustersAndLinks, 380);
+                const runId = levelRunId;
+                setTimeout(() => {
+                    if (runId === levelRunId && state === 'PLAYING') scanBoardClustersAndLinks();
+                }, 380);
             }
 
             function performBombDrop() {
-                if (state !== 'PLAYING' || tools.bombDrop <= 0) return;
+                if (state !== 'PLAYING' || movesLeft <= 0 || tools.bombDrop <= 0) return;
                 tools.bombDrop--;
                 playSound('forge');
                 const b = createBoosterBody(W * 0.5 + (Math.random() - 0.5) * 120, -35, 'bomb', 0);
@@ -2144,6 +2146,14 @@
             function startLevel(lvl) {
                 levelRunId++;
                 clearTimeout(settleCheckTimer);
+                clearTimeout(bannerTimer);
+                comboBanner.classList.remove('show');
+                if (fxRafId) { cancelAnimationFrame(fxRafId); fxRafId = 0; }
+                fxParts = [];
+                fxBeams = [];
+                fxRings = [];
+                lastFxTs = 0;
+                fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
                 activeChains = 0;
                 currentLevel = Math.max(1, lvl);
                 cfg = getLevelConfig(currentLevel);
@@ -2181,7 +2191,10 @@
                 refillChamber(true);
                 refreshLayout();
                 updateHUD();
-                setTimeout(scanBoardClustersAndLinks, 500);
+                const runId = levelRunId;
+                setTimeout(() => {
+                    if (runId === levelRunId && state === 'PLAYING') scanBoardClustersAndLinks();
+                }, 500);
             }
 
             function openLevelPicker() {
@@ -2391,7 +2404,7 @@
 
             // --- Wire UI Controls ---
             btnSlingshot.addEventListener('click', () => {
-                if (state !== 'PLAYING' || tools.slingshot <= 0) return;
+                if (state !== 'PLAYING' || movesLeft <= 0 || tools.slingshot <= 0) return;
                 slingshotArmed = !slingshotArmed;
                 updateHUD();
             });
