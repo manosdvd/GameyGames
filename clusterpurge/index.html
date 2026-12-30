@@ -154,6 +154,14 @@
             from { box-shadow: 0 0 4px rgba(255, 59, 107, 0.3); }
             to { box-shadow: 0 0 14px rgba(255, 59, 107, 0.85); }
         }
+        body.reduce-motion .cp-moves-box.low {
+            animation: none;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .cp-moves-box.low {
+                animation: none;
+            }
+        }
         .cp-moves-lbl {
             font-family: 'Orbitron', sans-serif;
             font-size: 0.52rem;
@@ -1269,8 +1277,10 @@
             ]);
 
             function refreshLayout() {
-                fxCanvas.width = window.innerWidth;
-                fxCanvas.height = window.innerHeight;
+                const nextW = window.innerWidth;
+                const nextH = window.innerHeight;
+                if (fxCanvas.width !== nextW) fxCanvas.width = nextW;
+                if (fxCanvas.height !== nextH) fxCanvas.height = nextH;
                 const r = render.canvas.getBoundingClientRect();
                 if (r.width > 0) cachedCanvasRect = { left: r.left, top: r.top, width: r.width, height: r.height };
             }
@@ -2118,12 +2128,13 @@
                     b.colorIdx = pickWeightedColor();
                     Body.setVelocity(b, { x: (Math.random() - 0.5) * 14, y: -6 - Math.random() * 8 });
                 }
-                // Guarantee at least one 3+ matching cluster right in the middle
-                if (freePucks.length >= 3) {
+                // Guarantee at least one matching cluster (pair when 2 free pucks remain, triple for 3+)
+                if (freePucks.length >= 2) {
                     const c = pickWeightedColor();
-                    freePucks[0].colorIdx = c;
-                    freePucks[1].colorIdx = c;
-                    freePucks[2].colorIdx = c;
+                    const guaranteeCount = Math.min(3, freePucks.length);
+                    for (let i = 0; i < guaranteeCount; i++) {
+                        freePucks[i].colorIdx = c;
+                    }
                 }
                 updateHUD();
                 const runId = levelRunId;
