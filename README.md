@@ -230,7 +230,7 @@ Running `npm run build` executes a unified Node.js build that outputs a deployab
 
 ### PWA & Offline Play
 - `manifest.json` and `icons/` (`192×192`, `512×512`) enable home-screen installation across desktop and mobile.
-- `sw.js` (`neuro-hub-v14`) precaches the core hub shell and static game pages (deliberately excluding the multi-megabyte `shared/dictionary.js` from install-time precaching for fast registration), using network-first HTML with timeout, cache-first heavy data, and SWR for other assets.
+- `sw.js` (`neuro-hub-v17`) precaches the core hub shell and static game pages (deliberately excluding the multi-megabyte `shared/dictionary.js` from install-time precaching for fast registration), using network-first HTML with timeout, cache-first heavy data, and SWR for other assets.
 
 ### Netlify Deployment & Serverless Functions
 - `netlify.toml` runs `npm run build`, publishes `dist/`, rewrites `/api/tts` → `/.netlify/functions/tts`, and rewrites `/api/crossword-news` → `/.netlify/functions/crossword-news`.

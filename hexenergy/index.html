@@ -345,7 +345,7 @@
             <span id="level-lbl">Level 1</span>
             <span id="status-lbl" class="hud-value">0% Lit</span>
         </div>
-        <button class="icon-btn" id="btnSoundToggle" aria-label="Toggle Sound">
+        <button class="icon-btn" id="btnSoundToggle" aria-label="Toggle Sound" aria-pressed="true">
             <span class="material-symbols-outlined" id="soundIcon">volume_up</span>
         </button>
     </header>
@@ -413,6 +413,8 @@
         let endNodes = [];
         let isInputLocked = false;
         let flowAnimationId = 0;
+        let victoryTimer = null;
+        let hasWon = false;
         let currentSeedCode = "";
 
         // Stats & Undo
@@ -645,6 +647,9 @@
                 seedInput.value = currentSeedCode;
 
                 seedRNG(sVal);
+                flowAnimationId++;
+                if (victoryTimer) { clearTimeout(victoryTimer); victoryTimer = null; }
+                hasWon = false;
                 generateLevel();
 
                 victoryEl.classList.remove('visible');
@@ -1078,9 +1083,10 @@
         }
 
         function victorySequence() {
+            if (hasWon) return;
+            hasWon = true;
             if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
             isInputLocked = true;
-            clearInterval(timerInterval);
             audio.playVictory();
 
             statusEl.innerText = "100% Synced";
@@ -1096,7 +1102,10 @@
 
             if (window.GameSettings?.get().haptics && navigator.vibrate) navigator.vibrate([50, 50, 50, 50, 200]);
             endNodes.forEach(sink => spawnParticles(sink));
-            setTimeout(() => victoryEl.classList.add('visible'), 800);
+            victoryTimer = setTimeout(() => {
+                victoryTimer = null;
+                if (hasWon) victoryEl.classList.add('visible');
+            }, 800);
         }
 
         function nextLevel() {
@@ -1151,11 +1160,22 @@
             bgDrops = new Array(columns).fill(0).map(() => Math.random() * (bgCanvas.height / 20));
         }
 
+        const isReducedMotion = () =>
+            Boolean(window.GameSettings?.get().reducedMotion) ||
+            Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+
+        let bgRafId = 0;
         let bgLastTs = 0;
+        function ensureBgLoop() {
+            if (!bgRafId && !document.hidden && !isReducedMotion()) {
+                bgRafId = requestAnimationFrame(drawBg);
+            }
+        }
         function drawBg(ts) {
-            if (document.hidden) { requestAnimationFrame(drawBg); return; }
+            bgRafId = 0;
+            if (document.hidden || isReducedMotion()) { return; }
             // Fixed ~60 Hz step: identical look at 60 Hz, half the work on 120 Hz phones.
-            if (ts !== undefined && ts - bgLastTs < 15) { requestAnimationFrame(drawBg); return; }
+            if (ts !== undefined && ts - bgLastTs < 15) { bgRafId = requestAnimationFrame(drawBg); return; }
             bgLastTs = ts || 0;
             bgCtx.fillStyle = 'rgba(5, 5, 5, 0.05)';
             bgCtx.fillRect(0, 0, bgCanvas.width, bgCanvas.height);
@@ -1176,8 +1196,15 @@
                 }
                 bgDrops[i]++;
             }
-            requestAnimationFrame(drawBg);
+            bgRafId = requestAnimationFrame(drawBg);
         }
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) {
+                if (bgRafId) { cancelAnimationFrame(bgRafId); bgRafId = 0; }
+            } else {
+                ensureBgLoop();
+            }
+        });
 
         function toggleSettingsOverlay() {
             const overlay = document.getElementById('start-overlay') || createOverlay();
@@ -1223,23 +1250,36 @@
 
         const btnSoundToggle = document.getElementById('btnSoundToggle');
         const soundIconEl = document.getElementById('soundIcon');
-        function updateSoundButtonDisplay() {
+        function updateSoundButtonDisplay(s) {
             if (!btnSoundToggle || !soundIconEl) return;
-            const enabled = window.GameSettings ? window.GameSettings.get().sound : true;
+            const settings = s || (window.GameSettings ? window.GameSettings.get() : { sound: true });
+            const enabled = Boolean(settings.sound);
             soundIconEl.innerText = enabled ? 'volume_up' : 'volume_off';
             btnSoundToggle.style.color = enabled ? 'var(--cyber-cyan)' : '#666';
+            btnSoundToggle.setAttribute('aria-pressed', String(enabled));
         }
         if (btnSoundToggle) {
             btnSoundToggle.addEventListener('click', () => {
                 if (window.GameSettings) window.GameSettings.toggle('sound');
-                updateSoundButtonDisplay();
             });
         }
-        updateSoundButtonDisplay();
+        if (window.GameSettings) {
+            window.GameSettings.subscribe((s) => {
+                updateSoundButtonDisplay(s);
+                if (isReducedMotion()) {
+                    if (bgRafId) { cancelAnimationFrame(bgRafId); bgRafId = 0; }
+                    bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
+                } else if (bgDrops.length > 0) {
+                    ensureBgLoop();
+                }
+            });
+        } else {
+            updateSoundButtonDisplay();
+        }
 
         window.onload = () => {
             initBg();
-            drawBg();
+            ensureBgLoop();
             newPuzzle(); // Init
 
             let resizeTimeout;

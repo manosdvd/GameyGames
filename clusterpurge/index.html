@@ -154,6 +154,14 @@
             from { box-shadow: 0 0 4px rgba(255, 59, 107, 0.3); }
             to { box-shadow: 0 0 14px rgba(255, 59, 107, 0.85); }
         }
+        body.reduce-motion .cp-moves-box.low {
+            animation: none;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .cp-moves-box.low {
+                animation: none;
+            }
+        }
         .cp-moves-lbl {
             font-family: 'Orbitron', sans-serif;
             font-size: 0.52rem;
@@ -1269,8 +1277,10 @@
             ]);
 
             function refreshLayout() {
-                fxCanvas.width = window.innerWidth;
-                fxCanvas.height = window.innerHeight;
+                const nextW = window.innerWidth;
+                const nextH = window.innerHeight;
+                if (fxCanvas.width !== nextW) fxCanvas.width = nextW;
+                if (fxCanvas.height !== nextH) fxCanvas.height = nextH;
                 const r = render.canvas.getBoundingClientRect();
                 if (r.width > 0) cachedCanvasRect = { left: r.left, top: r.top, width: r.width, height: r.height };
             }
@@ -1301,6 +1311,7 @@
             let comboLinks = []; // [[b1, b2], ...]
             let lastScanMs = 0;
             let settleCheckTimer = null;
+            let levelRunId = 0;
 
             const getDynamicBodies = () => Composite.allBodies(world).filter(b => !b.isStatic && !b.isRemoving);
 
@@ -1507,7 +1518,7 @@
                 cntSlingshot.textContent = tools.slingshot;
                 cntShuffle.textContent = tools.shuffle;
                 cntBombDrop.textContent = tools.bombDrop;
-                const locked = state !== 'PLAYING';
+                const locked = state !== 'PLAYING' || movesLeft <= 0;
                 btnSlingshot.disabled = locked || tools.slingshot <= 0;
                 btnShuffle.disabled = locked || tools.shuffle <= 0;
                 btnBombDrop.disabled = locked || tools.bombDrop <= 0;
@@ -1689,9 +1700,11 @@
                 }
 
                 if (chainedBoosters.length) {
+                    const runId = levelRunId;
                     activeChains += chainedBoosters.length;
                     chainedBoosters.forEach((cb, idx) => {
                         setTimeout(() => {
+                            if (runId !== levelRunId) return;
                             activeChains--;
                             detonateBooster(cb, true);
                             refillChamber(false);
@@ -1760,9 +1773,11 @@
                         spawned.push(nb);
                     }
                     addScore(500);
+                    const runId = levelRunId;
                     activeChains += spawned.length;
                     spawned.forEach((sb, idx) => {
                         setTimeout(() => {
+                            if (runId !== levelRunId) return;
                             activeChains--;
                             detonateBooster(sb, true);
                             refillChamber(false);
@@ -1822,9 +1837,11 @@
                 }
 
                 if (chainedBoosters.length) {
+                    const runId = levelRunId;
                     activeChains += chainedBoosters.length;
                     chainedBoosters.forEach((cb, idx) => {
                         setTimeout(() => {
+                            if (runId !== levelRunId) return;
                             activeChains--;
                             detonateBooster(cb, true);
                             refillChamber(false);
@@ -1839,7 +1856,7 @@
 
             // --- Player Tap Handling ---
             function handleWorldTap(wx, wy) {
-                if (state !== 'PLAYING') return;
+                if (state !== 'PLAYING' || movesLeft <= 0) return;
                 const bodies = getDynamicBodies();
                 let clicked = Query.point(bodies, { x: wx, y: wy })[0];
                 // Forgiving mobile hit radius fallback
@@ -2017,6 +2034,7 @@
             // --- Angry Birds Blast Leftover-Moves Fireworks Finale! ---
             async function runBlastBonusFinale() {
                 if (state !== 'PLAYING') return;
+                const runId = levelRunId;
                 state = 'FINALE';
                 slingshotArmed = false;
                 updateHUD();
@@ -2026,6 +2044,7 @@
                     showComboBanner(`🎉 BLAST BONUS ×${bonusMoves}!`);
                     const fireworks = Math.min(bonusMoves, 8);
                     for (let i = 0; i < fireworks; i++) {
+                        if (runId !== levelRunId) return;
                         movesLeft = Math.max(0, movesLeft - 1);
                         movesVal.textContent = movesLeft;
                         addScore(300);
@@ -2039,9 +2058,11 @@
                             const nb = createBoosterBody(px, py, bt, pick.colorIdx);
                             Composite.add(world, nb);
                             await new Promise(r => setTimeout(r, 110));
+                            if (runId !== levelRunId) return;
                             detonateBooster(nb, true);
                         }
                         await new Promise(r => setTimeout(r, 140));
+                        if (runId !== levelRunId) return;
                     }
                     if (movesLeft > 0) {
                         addScore(movesLeft * 300);
@@ -2049,10 +2070,12 @@
                         movesVal.textContent = '0';
                     }
                     await new Promise(r => setTimeout(r, 320));
+                    if (runId !== levelRunId) return;
                 } else if (bonusMoves > 0) {
                     addScore(bonusMoves * 300);
                     movesLeft = 0;
                 }
+                if (runId !== levelRunId) return;
                 finishLevel(true, bonusMoves);
             }
 
@@ -2094,31 +2117,34 @@
             // --- Tactical Power Tools ---
             function performSwirlShuffle(costTool = true) {
                 if (state !== 'PLAYING') return;
-                if (costTool) {
-                    if (tools.shuffle <= 0) return;
-                    tools.shuffle--;
-                }
-                playSound('forge');
+                if (costTool && (movesLeft <= 0 || tools.shuffle <= 0)) return;
                 const bodies = getDynamicBodies();
                 const freePucks = bodies.filter(b => b.kind === 'puck' && !b.iced);
+                if (freePucks.length === 0) return;
+                if (costTool) tools.shuffle--;
+                playSound('forge');
                 for (let i = 0; i < freePucks.length; i++) {
                     const b = freePucks[i];
                     b.colorIdx = pickWeightedColor();
                     Body.setVelocity(b, { x: (Math.random() - 0.5) * 14, y: -6 - Math.random() * 8 });
                 }
-                // Guarantee at least one 3+ matching cluster right in the middle
-                if (freePucks.length >= 3) {
+                // Guarantee at least one matching cluster (pair when 2 free pucks remain, triple for 3+)
+                if (freePucks.length >= 2) {
                     const c = pickWeightedColor();
-                    freePucks[0].colorIdx = c;
-                    freePucks[1].colorIdx = c;
-                    freePucks[2].colorIdx = c;
+                    const guaranteeCount = Math.min(3, freePucks.length);
+                    for (let i = 0; i < guaranteeCount; i++) {
+                        freePucks[i].colorIdx = c;
+                    }
                 }
                 updateHUD();
-                setTimeout(scanBoardClustersAndLinks, 380);
+                const runId = levelRunId;
+                setTimeout(() => {
+                    if (runId === levelRunId && state === 'PLAYING') scanBoardClustersAndLinks();
+                }, 380);
             }
 
             function performBombDrop() {
-                if (state !== 'PLAYING' || tools.bombDrop <= 0) return;
+                if (state !== 'PLAYING' || movesLeft <= 0 || tools.bombDrop <= 0) return;
                 tools.bombDrop--;
                 playSound('forge');
                 const b = createBoosterBody(W * 0.5 + (Math.random() - 0.5) * 120, -35, 'bomb', 0);
@@ -2129,7 +2155,16 @@
 
             // --- Level Initialization ---
             function startLevel(lvl) {
+                levelRunId++;
                 clearTimeout(settleCheckTimer);
+                clearTimeout(bannerTimer);
+                comboBanner.classList.remove('show');
+                if (fxRafId) { cancelAnimationFrame(fxRafId); fxRafId = 0; }
+                fxParts = [];
+                fxBeams = [];
+                fxRings = [];
+                lastFxTs = 0;
+                fxCtx.clearRect(0, 0, fxCanvas.width, fxCanvas.height);
                 activeChains = 0;
                 currentLevel = Math.max(1, lvl);
                 cfg = getLevelConfig(currentLevel);
@@ -2167,7 +2202,10 @@
                 refillChamber(true);
                 refreshLayout();
                 updateHUD();
-                setTimeout(scanBoardClustersAndLinks, 500);
+                const runId = levelRunId;
+                setTimeout(() => {
+                    if (runId === levelRunId && state === 'PLAYING') scanBoardClustersAndLinks();
+                }, 500);
             }
 
             function openLevelPicker() {
@@ -2377,7 +2415,7 @@
 
             // --- Wire UI Controls ---
             btnSlingshot.addEventListener('click', () => {
-                if (state !== 'PLAYING' || tools.slingshot <= 0) return;
+                if (state !== 'PLAYING' || movesLeft <= 0 || tools.slingshot <= 0) return;
                 slingshotArmed = !slingshotArmed;
                 updateHUD();
             });

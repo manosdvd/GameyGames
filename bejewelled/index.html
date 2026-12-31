@@ -228,18 +228,6 @@
             color: #00ff88;
         }
 
-        .goal-swatch {
-            inline-size: 18px;
-            block-size: 18px;
-            border-radius: 4px;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 0.75rem;
-            line-height: 1;
-            flex: 0 0 auto;
-        }
-
         .saga-tip {
             text-align: center;
             font-size: 0.72rem;
@@ -727,6 +715,11 @@
             color: #fff;
             border-color: #ff4dff;
             text-shadow: 0 0 8px #ff00ff;
+        }
+        body.reduce-motion .gem.power-bomb .gem-inner,
+        body.reduce-motion .gem.power-color .gem-inner,
+        body.reduce-motion .gem.power-mega-bomb .gem-inner {
+            animation: none;
         }
 
         /* --- Saga Tactical Boosters Bar --- */
@@ -2685,7 +2678,7 @@
                     swatchHtml = '<span class="goal-swatch" style="background:#3bd6ff;color:#042038;" aria-hidden="true">❄</span>';
                     label = 'Frost';
                 } else if (g.type === 'ARMOR') {
-                    swatchHtml = '<span class="goal-swatch" style="background:#07243b;border:1.5px solid #00f3ff;color:#00f3ff;" aria-hidden="true">×2</span>';
+                    swatchHtml = '<span class="goal-swatch" style="background:#07243b;border:1.5px solid #00f3ff;color:#00f3ff;font-size:0.65rem;font-family:\'Orbitron\',sans-serif;font-weight:800;text-shadow:none;" aria-hidden="true">×2</span>';
                     label = 'Shields';
                 } else if (g.type === 'LOCK') {
                     swatchHtml = '<span class="goal-swatch" style="background:#1c3d52;border:1px solid #b8f4ff;color:#fff;" aria-hidden="true">🔒</span>';
