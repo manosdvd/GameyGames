@@ -364,7 +364,7 @@
             <span>PROTOCOL</span>
             <span class="hud-value">GEOSNAP</span>
         </div>
-        <button class="icon-btn" id="btnSoundToggle" aria-label="Toggle Sound" style="pointer-events: auto;">
+        <button class="icon-btn" id="btnSoundToggle" aria-label="Toggle Sound" aria-pressed="true" style="pointer-events: auto;">
             <span class="material-symbols-outlined" id="soundIcon">volume_up</span>
         </button>
     </header>
@@ -694,20 +694,23 @@
         }
 
         // Shared settings binder
-        function updateSoundIconDisplay() {
-            if (window.GameSettings) {
-                const sOn = window.GameSettings.get().sound;
-                soundIcon.innerText = sOn ? 'volume_up' : 'volume_off';
-                btnSoundToggle.style.color = sOn ? 'var(--cyber-cyan)' : '#666';
-            }
+        function updateSoundIconDisplay(s) {
+            const settings = s || (window.GameSettings ? window.GameSettings.get() : { sound: true });
+            const sOn = Boolean(settings.sound);
+            soundIcon.innerText = sOn ? 'volume_up' : 'volume_off';
+            btnSoundToggle.style.color = sOn ? 'var(--cyber-cyan)' : '#666';
+            btnSoundToggle.setAttribute('aria-pressed', String(sOn));
         }
         btnSoundToggle.addEventListener('click', () => {
             if (window.GameSettings) {
                 window.GameSettings.toggle('sound');
-                updateSoundIconDisplay();
             }
         });
-        updateSoundIconDisplay();
+        if (window.GameSettings) {
+            window.GameSettings.subscribe(updateSoundIconDisplay);
+        } else {
+            updateSoundIconDisplay();
+        }
 
         // --- Convex Polygon Slicing Core ---
 

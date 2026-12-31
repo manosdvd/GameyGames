@@ -315,7 +315,7 @@
             <span>PROTOCOL</span>
             <span class="hud-value">SLIDE_MATRIX</span>
         </div>
-        <button class="icon-btn" id="btnSoundToggle" aria-label="Toggle Sound" style="pointer-events: auto;">
+        <button class="icon-btn" id="btnSoundToggle" aria-label="Toggle Sound" aria-pressed="true" style="pointer-events: auto;">
             <span class="material-symbols-outlined" id="soundIcon">volume_up</span>
         </button>
     </header>
@@ -371,6 +371,7 @@
         let N = 4;
         let tiles = []; // 1D array representing grid. Value 0 is empty.
         let moves = 0;
+        let hasWon = false;
         
         const boardEl = document.getElementById('game-board');
         const moveCountEl = document.getElementById('moveCount');
@@ -439,20 +440,23 @@
             }
         }
 
-        function updateSoundButtonDisplay() {
-            if (window.GameSettings) {
-                const soundEnabled = window.GameSettings.get().sound;
-                soundIconEl.innerText = soundEnabled ? 'volume_up' : 'volume_off';
-                btnSoundToggle.style.color = soundEnabled ? 'var(--cyber-cyan)' : '#666';
-            }
+        function updateSoundButtonDisplay(s) {
+            const settings = s || (window.GameSettings ? window.GameSettings.get() : { sound: true });
+            const soundEnabled = Boolean(settings.sound);
+            soundIconEl.innerText = soundEnabled ? 'volume_up' : 'volume_off';
+            btnSoundToggle.style.color = soundEnabled ? 'var(--cyber-cyan)' : '#666';
+            btnSoundToggle.setAttribute('aria-pressed', String(soundEnabled));
         }
         btnSoundToggle.addEventListener('click', () => {
             if (window.GameSettings) {
                 window.GameSettings.toggle('sound');
-                updateSoundButtonDisplay();
             }
         });
-        updateSoundButtonDisplay();
+        if (window.GameSettings) {
+            window.GameSettings.subscribe(updateSoundButtonDisplay);
+        } else {
+            updateSoundButtonDisplay();
+        }
 
         // --- Game Logic ---
         function isSolvable(arr, gridN) {
@@ -486,6 +490,7 @@
             N = parseInt(sizeSelectEl.value, 10);
             document.documentElement.style.setProperty('--grid-size', N);
             winOverlayEl.classList.remove('show');
+            hasWon = false;
             moves = 0;
             moveCountEl.innerText = moves;
             
@@ -526,6 +531,7 @@
         }
 
         function handleTileClick(idx) {
+            if (hasWon) return;
             const emptyIdx = tiles.indexOf(0);
             const path = getSlidePath(idx, emptyIdx);
             
@@ -623,6 +629,7 @@
         }
 
         function checkWin() {
+            if (hasWon) return;
             let win = true;
             for (let i = 0; i < N * N - 1; i++) {
                 if (tiles[i] !== i + 1) {
@@ -631,6 +638,7 @@
                 }
             }
             if (win) {
+                hasWon = true;
                 if (window.GlobalScore) window.GlobalScore.add(N === 3 ? 75 : N === 5 ? 300 : 150);
                 playSound('win');
                 winStatsTextEl.innerText = `SEQUENCE RESTORED IN ${moves} MOVES`;
@@ -641,7 +649,10 @@
         sizeSelectEl.addEventListener('change', initGame);
         document.addEventListener("keydown", (e) => {
             if (e.ctrlKey || e.metaKey || e.altKey) return;
-            if (winOverlayEl && winOverlayEl.classList.contains("show")) return;
+            if (hasWon || (winOverlayEl && winOverlayEl.classList.contains("show"))) return;
+            if (e.target && e.target.closest && e.target.closest('select, input, textarea')) return;
+            const emptyIdx = tiles.indexOf(0);
+            if (emptyIdx === -1) return;
             const er = Math.floor(emptyIdx / N), ec = emptyIdx % N;
             let tr = er, tc = ec;
             if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") tr = er + 1;

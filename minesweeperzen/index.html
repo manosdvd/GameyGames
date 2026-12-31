@@ -285,7 +285,7 @@
             <span>PROTOCOL</span>
             <span class="hud-value">MINEFIELD</span>
         </div>
-        <button class="icon-btn" id="btnSoundToggle" aria-label="Toggle Sound" style="pointer-events: auto;">
+        <button class="icon-btn" id="btnSoundToggle" aria-label="Toggle Sound" aria-pressed="true" style="pointer-events: auto;">
             <span class="material-symbols-outlined" id="soundIcon">volume_up</span>
         </button>
     </header>
@@ -432,20 +432,23 @@
 
         const btnSoundToggle = document.getElementById('btnSoundToggle');
         const soundIconEl = document.getElementById('soundIcon');
-        function updateSoundButtonDisplay() {
-            if (window.GameSettings) {
-                const soundEnabled = window.GameSettings.get().sound;
-                soundIconEl.innerText = soundEnabled ? 'volume_up' : 'volume_off';
-                btnSoundToggle.style.color = soundEnabled ? 'var(--cyber-cyan)' : '#666';
-            }
+        function updateSoundButtonDisplay(s) {
+            const settings = s || (window.GameSettings ? window.GameSettings.get() : { sound: true });
+            const soundEnabled = Boolean(settings.sound);
+            soundIconEl.innerText = soundEnabled ? 'volume_up' : 'volume_off';
+            btnSoundToggle.style.color = soundEnabled ? 'var(--cyber-cyan)' : '#666';
+            btnSoundToggle.setAttribute('aria-pressed', String(soundEnabled));
         }
         btnSoundToggle.addEventListener('click', () => {
             if (window.GameSettings) {
                 window.GameSettings.toggle('sound');
-                updateSoundButtonDisplay();
             }
         });
-        updateSoundButtonDisplay();
+        if (window.GameSettings) {
+            window.GameSettings.subscribe(updateSoundButtonDisplay);
+        } else {
+            updateSoundButtonDisplay();
+        }
 
         btnToggleMode.addEventListener('click', () => {
             inputMode = inputMode === 'sweep' ? 'flag' : 'sweep';
