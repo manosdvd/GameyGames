@@ -318,6 +318,7 @@
         let playerStep = 0;
         let round = 0;
         let completedRounds = 0;
+        let rewardedRounds = 0;
         let best = 0;
         try { best = parseInt(localStorage.getItem('memoryPulseBest') || '0', 10) || 0; } catch (e) {}
         let isPlaying = false;
@@ -423,6 +424,7 @@
             sequence = [];
             round = 0;
             completedRounds = 0;
+            rewardedRounds = 0;
             scoreCountEl.innerText = '1';
             btnNew.innerText = 'RESTART';
             isPlaying = true;
@@ -484,6 +486,7 @@
                     playerCanClick = false;
                     // Celebrate milestones cleanly without clashing with every round's tones
                     if (completedRounds % 5 === 0) {
+                        rewardedRounds = completedRounds;
                         window.GlobalScore?.add(75);
                         schedule(nextLevel, 1200);
                     } else {
@@ -511,7 +514,7 @@
             window.GameSettings?.vibrate([70, 40, 100]);
 
             // Award XP for completed rounds that weren't already rewarded at a milestone
-            const earned = completedRounds * 15;
+            const earned = Math.max(0, completedRounds - rewardedRounds) * 15;
             if (earned > 0 && window.GlobalScore) {
                 window.GlobalScore.add(earned);
             }
