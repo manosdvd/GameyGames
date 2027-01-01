@@ -519,6 +519,8 @@
         let pointerStartPos = { x: 0, y: 0 };
         let totalMoves = 0;
         let isSolved = false;
+        let puzzleRewarded = false;
+        let gameRunId = 0;
         
         // Timer
         let secondsElapsed = 0;
@@ -952,9 +954,12 @@
         // Main game generator
         function startNewGame() {
             stopTimer();
+            if (winOverlayTimeout) { clearTimeout(winOverlayTimeout); winOverlayTimeout = null; }
+            gameRunId++;
             secondsElapsed = 0;
             totalMoves = 0;
             isSolved = false;
+            puzzleRewarded = false;
             updateHUD();
             winOverlay.classList.remove("show");
             
@@ -1197,19 +1202,28 @@
                 else if (difficulty === "hard") xp = 350;
                 else if (difficulty === "expert") xp = 500;
                 
-                if (window.GlobalScore) window.GlobalScore.add(xp);
+                const xpAwarded = puzzleRewarded ? 0 : xp;
+                if (!puzzleRewarded) {
+                    puzzleRewarded = true;
+                    if (window.GlobalScore) window.GlobalScore.add(xp);
+                }
                 
+                const runId = gameRunId;
+                if (winOverlayTimeout) clearTimeout(winOverlayTimeout);
                 winOverlayTimeout = setTimeout(() => {
+                    winOverlayTimeout = null;
+                    if (runId !== gameRunId || !isSolved) return;
                     winStatsText.innerHTML = `
                         MAP SHAPE: ${baseBoardShape.toUpperCase()}<br>
                         TIME ELAPSED: ${formatTime(secondsElapsed)}<br>
                         MOVES LOGGED: ${totalMoves}<br>
-                        SYNAPSE XP AWARDED: +${xp} XP
+                        SYNAPSE XP AWARDED: +${xpAwarded} XP
                     `;
                     winOverlay.classList.add("show");
                     
                     for (let burst = 0; burst < 5; burst++) {
                         setTimeout(() => {
+                            if (runId !== gameRunId || !isSolved) return;
                             const px = window.innerWidth * (0.2 + Math.random() * 0.6);
                             const py = window.innerHeight * (0.3 + Math.random() * 0.4);
                             spawnParticles(px, py, burst % 2 === 0 ? '#00f3ff' : '#ff00ff', 30);
@@ -1251,12 +1265,10 @@
         });
         diffSelect.addEventListener("change", startNewGame);
         
-        btnNew.addEventListener("click", () => {
-            if (winOverlayTimeout) { clearTimeout(winOverlayTimeout); winOverlayTimeout = null; }
-            startNewGame();
-        });
+        btnNew.addEventListener("click", startNewGame);
         btnReset.addEventListener("click", () => {
             if (winOverlayTimeout) { clearTimeout(winOverlayTimeout); winOverlayTimeout = null; }
+            gameRunId++;
             isSolved = false;
             totalMoves = 0;
             secondsElapsed = 0;
@@ -1270,10 +1282,7 @@
             spawnParticles(rect.left + rect.width / 2, rect.top + rect.height / 2, '#ff00ff', 20);
         });
         
-        btnWinRestart.addEventListener("click", () => {
-            if (winOverlayTimeout) { clearTimeout(winOverlayTimeout); winOverlayTimeout = null; }
-            startNewGame();
-        });
+        btnWinRestart.addEventListener("click", startNewGame);
 
         window.addEventListener("load", () => {
             startNewGame();

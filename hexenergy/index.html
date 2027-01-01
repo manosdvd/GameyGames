@@ -416,6 +416,7 @@
         let victoryTimer = null;
         let hasWon = false;
         let currentSeedCode = "";
+        const rewardedSeeds = new Set();
 
         // Stats & Undo
         let moves = 0;
@@ -1092,7 +1093,8 @@
             statusEl.innerText = "100% Synced";
             statusEl.style.color = "#fff";
 
-            if (window.GlobalScore) {
+            if (window.GlobalScore && (!currentSeedCode || !rewardedSeeds.has(currentSeedCode))) {
+                if (currentSeedCode) rewardedSeeds.add(currentSeedCode);
                 window.GlobalScore.add(GRID_W * GRID_H * 5);
             }
 

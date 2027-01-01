@@ -430,8 +430,11 @@
         let moves = 0;
         let par = 0;
         let isAutoSolving = false;
+        let hasWon = false;
+        let puzzleRewarded = false;
         let solveTimer = null;
         let solveSequence = [];
+        let winBurstTimers = [];
 
         const boardEl = document.getElementById('game-board');
         const moveCountEl = document.getElementById('moveCount');
@@ -760,12 +763,19 @@
 
         // --- Core Game Functions ---
 
+        function clearWinEffects() {
+            winBurstTimers.forEach(t => clearTimeout(t));
+            winBurstTimers = [];
+            winOverlayEl.classList.remove('show');
+        }
+
         function initGame() {
             N = parseInt(sizeSelectEl.value, 10);
             gridSizeDisplayEl.innerText = `${N}x${N}`; // formats 3x3, 5x5, 7x7
             
             stopAutoSolve();
             clearHints();
+            clearWinEffects();
             
             boardEl.style.gridTemplateColumns = `repeat(${N}, 1fr)`;
             generateSolvableBoard();
@@ -810,6 +820,8 @@
 
             initialBoardState = [...boardState];
             moves = 0;
+            hasWon = false;
+            puzzleRewarded = false;
             updateHUD();
             renderBoard();
         }
@@ -857,7 +869,7 @@
         }
 
         function onCellPress(idx) {
-            if (isAutoSolving) return;
+            if (isAutoSolving || hasWon) return;
             
             clearHints();
             toggleCellAndNeighborsInteractive(idx);
@@ -915,19 +927,26 @@
         }
 
         function triggerWinState(wasAutoSolved = false) {
+            if (hasWon) return;
+            hasWon = true;
             playSound('win');
             window.GameSettings?.vibrate([40, 30, 50]);
             
             const cx = window.innerWidth / 2;
             const cy = window.innerHeight / 2;
+            winBurstTimers.forEach(t => clearTimeout(t));
+            winBurstTimers = [];
             for (let i = 0; i < 4; i++) {
-                setTimeout(() => {
+                const t = setTimeout(() => {
+                    if (!hasWon) return;
                     spawnParticles(cx + (Math.random() - 0.5) * 100, cy + (Math.random() - 0.5) * 100, '#00f3ff', 20);
                     spawnParticles(cx + (Math.random() - 0.5) * 100, cy + (Math.random() - 0.5) * 100, '#ff00ff', 20);
                 }, i * 150);
+                winBurstTimers.push(t);
             }
 
-            if (window.GlobalScore && !wasAutoSolved && !isAutoSolving) {
+            if (window.GlobalScore && !wasAutoSolved && !isAutoSolving && !puzzleRewarded) {
+                puzzleRewarded = true;
                 window.GlobalScore.add(50 * N);
             }
 
@@ -938,7 +957,7 @@
         }
 
         function closeWinOverlay() {
-            winOverlayEl.classList.remove('show');
+            clearWinEffects();
             initGame();
         }
 
@@ -952,6 +971,8 @@
         function handleReset() {
             if (isAutoSolving) return;
             clearHints();
+            clearWinEffects();
+            hasWon = false;
             boardState = [...initialBoardState];
             moves = 0;
             updateHUD();
@@ -960,7 +981,7 @@
         }
 
         function handleHint() {
-            if (isAutoSolving) return;
+            if (isAutoSolving || hasWon) return;
             clearHints();
             
             const solution = solveLightsOut(boardState, N);
@@ -1002,6 +1023,7 @@
                 stopAutoSolve();
                 return;
             }
+            if (hasWon) return;
             
             clearHints();
             const solution = solveLightsOut(boardState, N);
