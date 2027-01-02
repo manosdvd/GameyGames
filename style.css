@@ -553,6 +553,8 @@ body {
 .bg-ricochet { background: linear-gradient(135deg, #00465e 0%, #4d005c 100%); }
 .bg-samegame { background: linear-gradient(135deg, #004d34 0%, #2a005c 100%); }
 .bg-codebreaker { background: repeating-linear-gradient(45deg, #08122b, #08122b 8px, #141e42 8px, #141e42 16px); }
+.bg-tidebell { background: radial-gradient(circle, #257363, #092038 85%); }
+.bg-emberhop { background: radial-gradient(circle, #11677c, #081431 85%); }
 .bg-galaxies { background: radial-gradient(circle, #43186e 0%, #040418 82%); }
 
 .card-content {

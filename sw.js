@@ -1,4 +1,4 @@
-const CACHE_NAME = 'neuro-hub-v18';
+const CACHE_NAME = 'neuro-hub-v20';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
@@ -41,7 +41,18 @@ const PRECACHE_ASSETS = [
   './ricochet/index.html',
   './samegame/index.html',
   './codebreaker/index.html',
-  './galaxies/index.html'
+  './galaxies/index.html',
+  './emberhop/index.html',
+  './emberhop/fox.svg',
+  './emberhop/style.css',
+  './emberhop/art.js',
+  './emberhop/game.js',
+  './tidebell/index.html',
+  './tidebell/bell.svg',
+  './tidebell/style.css',
+  './tidebell/world.js',
+  './tidebell/art.js',
+  './tidebell/game.js'
 ];
 
 self.addEventListener('install', event => {

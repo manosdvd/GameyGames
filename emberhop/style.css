@@ -1,0 +1,196 @@
+* { box-sizing: border-box; }
+[hidden], #pause[aria-label=Pause] .resume-icon, #pause[aria-label=Resume] .pause-icon { display: none; }
+button:disabled { opacity: .55; cursor: default; }
+body {
+    background: radial-gradient(ellipse at 50% 45%, #1c304e, transparent 75%), #0c1425;
+    display: grid;
+    place-items: center;
+    padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+             max(12px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    font: 600 15px system-ui, sans-serif;
+    color: #f4f7ff;
+    user-select: none;
+    -webkit-user-select: none;
+}
+main { width: min(100%, 1160px, (100dvh - 170px) * 480 / 252); min-width: 0; }
+header, footer, nav, h1, a, button, .keys, .keys span, .options {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+header, footer { justify-content: space-between; position: relative; }
+header { margin-bottom: 18px; }
+h1 {
+    margin: 0;
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    gap: 10px;
+    pointer-events: none;
+}
+h1 img { width: 46px; }
+canvas, img { image-rendering: pixelated; }
+#logo { width: 210px; }
+nav, .options { gap: 10px; }
+button, a {
+    background: #1a2840;
+    border: 1px solid #394961;
+    border-radius: 12px;
+    height: 44px;
+    padding: 0 16px;
+    gap: 8px;
+    color: inherit;
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: 0 3px #070f1e;
+}
+nav button { width: 44px; padding: 0; }
+svg { width: 21px; height: 21px; }
+svg:not([fill]) { stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+[aria-pressed=true] .off, [aria-pressed=false] .on { display: none; }
+@media (hover: hover) {
+    button:hover, a:hover { border-color: #96b7dc; background-color: #293d5a; }
+}
+button:not([data-key]):active, button.held, a:active { transform: translateY(2px); box-shadow: none; }
+.stage {
+    position: relative;
+    border-radius: 18px;
+    box-shadow: 0 0 0 2px #445675, 0 0 0 7px #19263c, 0 18px 60px #050d1d77;
+    overflow: hidden;
+    background: #61ccff;
+}
+#world { display: block; width: 100%; touch-action: none; }
+#world:focus-visible { outline-offset: -3px; }
+footer { margin-top: 20px; color: #c2cfe2; }
+.keys { gap: clamp(12px, 2.5vw, 36px); }
+.keys span { gap: 5px; }
+kbd {
+    font: bold 14px ui-monospace, monospace;
+    border: 1px solid #45536c;
+    border-bottom-width: 3px;
+    background: #202e46;
+    border-radius: 7px;
+    padding: 4px 8px;
+    min-width: 30px;
+    text-align: center;
+    color: white;
+}
+kbd:last-of-type { margin-right: 4px; }
+#help { background: none; border: 0; box-shadow: none; padding: 0 2px; }
+#help:hover { color: white; }
+#panel:not([hidden]) {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: #07132980;
+    overflow-y: auto;
+}
+article {
+    width: min(92%, 410px);
+    border: 2px solid #576985;
+    border-radius: 20px;
+    padding: 26px;
+    text-align: center;
+    background: #101b30;
+}
+h2 { font: 900 24px system-ui, sans-serif; margin: 0; }
+p { font-weight: 500; line-height: 1.6; color: #cedbf1; white-space: pre-line; }
+#primary, .pad button[data-key=jump] {
+    color: #2a1b20;
+    background: #ffb747;
+    border-color: #ffe29c;
+    box-shadow: 0 4px #bb5923;
+    font-weight: 800;
+}
+.pad { display: none; }
+@media (any-pointer: coarse), (max-width: 715px) {
+    .keys { display: none; }
+    footer { flex-direction: column; gap: 6px; margin-top: 16px; }
+    main { width: min(100%, 1160px, (100dvh - 230px) * 480 / 252); }
+    .pad {
+        display: flex;
+        width: 100%;
+        gap: 8px;
+        touch-action: none;
+        -webkit-touch-callout: none;
+    }
+    .pad button {
+        width: clamp(56px, 22%, 96px);
+        height: clamp(60px, 9dvh, 80px);
+        touch-action: none;
+        border-radius: 16px;
+    }
+    .pad svg { width: 30px; height: 30px; flex-shrink: 0; }
+    .pad button[data-key=jump] {
+        margin-left: auto;
+        width: min(34%, 144px);
+        font-size: 18px;
+    }
+    .pad button.held { filter: brightness(1.35); box-shadow: none; }
+    .pad button.held:not([data-key=jump]) { background: #354b72; }
+}
+@media (max-width: 715px) {
+    main { width: 100%; }
+    header { margin-bottom: 14px; }
+    header a span { display: none; }
+    header a { padding: 0; width: 44px; }
+    nav { gap: 4px; }
+    h1 { position: static; transform: none; gap: 5px; }
+    h1 img { width: 7vw; }
+    #logo { width: clamp(88px, 100vw - 270px, 175px); }
+}
+@media (max-width: 359px) {
+    h1 img { display: none; }
+}
+@media (max-width: 715px), (max-height: 540px) {
+    article { padding: 12px; font-size: 13px; }
+    h2 { font-size: 18px; }
+    p { margin: 10px 0; line-height: 1.4; }
+    .options button { padding-inline: 12px; }
+}
+/* On short screens, put the help icon beside the header controls and
+   keep both thumbs below the playable surface, inside the safe area. */
+@media (max-height: 540px) and (orientation: landscape) {
+    body {
+        --top: max(5px, env(safe-area-inset-top));
+        --bottom: calc(20px + env(safe-area-inset-bottom));
+        padding-block: var(--top) var(--bottom);
+    }
+    main {
+        position: relative;
+        width: min(100%, (100dvh - var(--top) - var(--bottom) - 54px) * 480 / 252);
+    }
+    header { margin-bottom: 10px; }
+    header a { flex: none; width: 44px; padding: 0; }
+    header a span, footer .keys { display: none; }
+    nav { gap: 4px; }
+    h1 { position: static; transform: none; margin: 0 50px 0 6px; gap: 5px; min-width: 0; }
+    #logo { width: clamp(80px, 23vw, 146px); min-width: 0; }
+    h1 img { width: 30px; }
+    footer { margin: 0; position: static; }
+    #help {
+        position: absolute;
+        top: 0;
+        right: 144px;
+        width: 44px;
+        gap: 0;
+        font-size: 0;
+    }
+    .pad {
+        position: fixed;
+        left: max(12px, env(safe-area-inset-left));
+        right: max(12px, env(safe-area-inset-right));
+        bottom: calc(8px + env(safe-area-inset-bottom));
+        width: auto;
+        pointer-events: none;
+    }
+    .pad button {
+        pointer-events: auto;
+        width: clamp(54px, 9vw, 80px);
+        height: clamp(44px, 13dvh, 62px);
+        border-radius: 12px;
+    }
+    .pad button[data-key=jump] { width: clamp(88px, 14vw, 124px); }
+}

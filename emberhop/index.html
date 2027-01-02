@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="game-id" content="emberhop">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#0d1729">
+    <title>Ember Hop | NEURO_HUB</title>
+    <link rel="icon" href="fox.svg">
+    <link rel="stylesheet" href="../shared/theme.css">
+    <link rel="stylesheet" href="style.css">
+    <script src="../shared/settings.js"></script>
+    <script src="../timeLimit.js"></script>
+    <script defer src="art.js"></script>
+    <script defer src="game.js"></script>
+</head>
+<body>
+    <div class="scanlines" aria-hidden="true"></div>
+    <main>
+        <header>
+            <a href="../index.html" aria-label="Back to hub">
+                <svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span>Hub</span>
+            </a>
+            <h1><img src="fox.svg" alt=""><canvas id="logo" aria-label="Ember Hop" width="70" height="9">Ember Hop</canvas></h1>
+            <nav aria-label="Game controls">
+                <button id="sound" aria-label="Sound" title="Sound" aria-pressed="true">
+                    <svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9Z"/><path class="on" d="M16 8q3 4 0 8m3-11q6 7 0 14"/><path class="off" d="m16 10 5 5m0-5-5 5"/></svg>
+                </button>
+                <button id="btnToggleFullscreen" aria-label="Toggle fullscreen" title="Fullscreen">
+                    <svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>
+                </button>
+                <button id="pause" aria-label="Pause" title="Pause (P)">
+                    <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path class="pause-icon" d="M5 4h5v16H5zm9 0h5v16h-5z"/><path class="resume-icon" d="M6 4v16l14-8z"/></svg>
+                </button>
+            </nav>
+        </header>
+
+        <section class="stage" aria-label="Platform game">
+            <canvas id="world" width="480" height="252" tabindex="0" aria-label="Move right to reach the flag. Hold the on-screen arrows to run and tap Jump. On a keyboard use arrow keys, Space and Shift."></canvas>
+            <div id="panel" hidden role="dialog" aria-labelledby="heading" aria-describedby="detail">
+                <article>
+                    <h2 id="heading"></h2>
+                    <p id="detail"></p>
+                    <div class="options">
+                        <button id="primary"></button>
+                        <button id="restart">Restart run</button>
+                    </div>
+                </article>
+            </div>
+            <span role="status" class="visually-hidden" id="status"></span>
+        </section>
+
+        <footer>
+            <div class="keys">
+                <span><kbd>←</kbd><kbd>→</kbd> Move</span>
+                <span><kbd>Space</kbd> Jump</span>
+                <span><kbd>Shift</kbd> Run</span>
+                <span><kbd>P</kbd> Pause</span>
+            </div>
+            <div class="pad" role="group" aria-label="Touch controls">
+                <button data-key="left" aria-label="Move left"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+                <button data-key="right" aria-label="Move right"><svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+                <button data-key="jump">Jump</button>
+            </div>
+            <button id="help">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3c-1 .4-1 1-1 2m0 3v.1"/></svg>
+                How to play
+            </button>
+        </footer>
+    </main>
+</body>
+</html>

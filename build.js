@@ -931,6 +931,13 @@ window.DefinitionManager = {
     console.log('> Building Galaxies...');
     copyRecursiveWithLog(path.join(__dirname, 'galaxies'), path.join(distDir, 'galaxies'));
 
+    // 8z. Build Ember Hop (Static + Assets)
+    console.log('> Building Ember Hop...');
+    copyRecursiveWithLog(path.join(__dirname, 'emberhop'), path.join(distDir, 'emberhop'));
+
+    console.log('> Building Tidebell...');
+    copyRecursiveWithLog(path.join(__dirname, 'tidebell'), path.join(distDir, 'tidebell'));
+
     // 9. Copy Shared Scripts/Assets
     console.log('> Copying Shared Assets...');
     copyRecursiveWithLog(path.join(__dirname, 'shared'), path.join(distDir, 'shared'));
